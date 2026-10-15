@@ -631,9 +631,11 @@ api → {jobs, accounts}
 jobs → {projection, ingest, extract, hs, reference, export}
 projection → {checks, draft}
 {ingest, extract, hs, reference, export} → draft → facts → core
-checks → draft (model and field keys only) · llm ← {extract, hs}
+checks → draft (model and field keys only) · llm ← {extract, hs}; jobs only wires llm
 {facts, jobs, accounts} → db → core · nothing imports api
 ```
+
+`jobs` is the composition root: it builds providers and clients (`jobs/providers.py`) and passes them to the stages, but only `extract` and `hs` call models.
 
 `project()` lives in `projection/`, not in `draft/`, because step 8 runs the checks and the checks read the draft model. Keeping it in `draft/` would make `draft` and `checks` import each other.
 

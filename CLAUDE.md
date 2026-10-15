@@ -26,7 +26,7 @@ api → {jobs, accounts}
 jobs → {projection, ingest, extract, hs, reference, export}
 projection → {checks, draft}
 {ingest, extract, hs, reference, export} → draft → facts → core
-checks → draft (model and field keys only) · llm ← {extract, hs}
+checks → draft (model and field keys only) · llm ← {extract, hs}; jobs only wires llm
 {facts, jobs, accounts} → db → core · nothing imports api
 ```
 
@@ -34,7 +34,7 @@ checks → draft (model and field keys only) · llm ← {extract, hs}
 
 - **Bug.** First reproduce it as a failing unit test, or as a corpus packet if it depends on a real document. Then fix it. Keep the test.
 - **A new document quirk** (a layout or wording we don't handle yet). Add a corpus packet, then fix it by improving the prompt, schema, slot normalisation or rule data. Never fix it with a code branch.
-- **Corpus score.** Every change that touches extraction, the projection or checks reports the corpus score before and after (`uv run poe corpus`, from M1). CI fails on a regression against `main`.
+- **Corpus score.** Every change that touches extraction, the projection or checks reports the corpus score before and after (`uv run poe corpus`). The run fails on a regression against `corpus/baseline.json`.
 - **Snapshots.** Never update an expected value only to make a test pass. A score diff has to justify the change.
 - **Small changes.** One concern per change, about 400 changed lines at most (generated code excluded).
 - **The old repo** (`../customs_automation`) is read-only reference material. Never import from it. Port code only through the reviewed list in [docs/porting.md](docs/porting.md), and fix the issues listed there while porting.
@@ -70,7 +70,8 @@ uv run poe web-lint      # eslint (no `style` prop) + stylelint (no raw colours 
 uv run poe web-test      # vitest
 ```
 
-From M1: `uv run poe corpus` (replay every corpus packet and score it).
+uv run poe corpus        # replay the development packets through the pipeline and score them
+uv run poe corpus-record # live provider calls, refresh recordings (needs keys in .env)
 
 ## Definition of done
 

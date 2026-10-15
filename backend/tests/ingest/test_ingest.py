@@ -132,3 +132,9 @@ def test_pages_render_to_png() -> None:
 async def test_storage_keys_cannot_escape_the_root(storage: LocalDiskStorage) -> None:
     with pytest.raises(ValueError, match="escapes"):
         await storage.get("../../etc/passwd")
+
+
+async def test_corrupt_image_is_unreadable_not_a_crash(storage: LocalDiskStorage) -> None:
+    corrupt_png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    with pytest.raises(UnreadableFileError):
+        await ingest_file(corrupt_png, "scan.png", storage)

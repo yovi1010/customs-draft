@@ -70,7 +70,11 @@ corpus/packets/<packet-id>/
 | HS@10 / HS@6 | % of lines whose top suggestion matches at 10 / 6 digits |
 | time to draft | wall-clock from drop to first complete projection (live runs only) |
 
-`uv run poe corpus` (from M1, when there is a pipeline to replay) runs every packet in replay mode and writes `corpus/report.json`, plus a diff against the last report from `main`.
+`uv run poe corpus` runs every development packet through the production pipeline (`jobs/pipeline.py`) in replay mode and writes `corpus/report.json` (git-ignored: it holds document values).
+- `uv run poe corpus --holdout` scores the holdout packets instead (end of a milestone only).
+- `uv run poe corpus-record` calls the providers and refreshes `recordings/` (needs API keys; recordings are git-ignored like `files/`).
+- `uv run poe corpus --save-baseline` writes `corpus/baseline.json` (scores only, committed). A later run fails when a packet's field accuracy drops below it.
+- A packet without recordings reports `not_recorded`; it is never scored as zero and never called live by accident.
 
 ## Anonymising
 - **Replace:** company names, addresses, EORI/VAT numbers, person names and bank details. Use consistent fake values within a packet (the same fake EORI everywhere it appears).

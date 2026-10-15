@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     )
     mistral_base_url: str = "https://api.mistral.ai/v1"
     ocr_model: str = "mistral-ocr-latest"
+    # Chosen by the M1 bake-off; these are starting points, not decisions.
+    segment_model: str = "mistral-small-latest"
+    extract_model: str = "mistral-large-latest"
 
 
 @lru_cache

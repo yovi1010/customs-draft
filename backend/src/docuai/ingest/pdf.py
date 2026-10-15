@@ -18,6 +18,8 @@ _MAGIC: tuple[tuple[bytes, MediaType], ...] = (
     (b"\x89PNG\r\n\x1a\n", "image/png"),
     (b"\xff\xd8\xff", "image/jpeg"),
 )
+# Every way PyMuPDF reports a file it can't read: its own error types and MuPDF's.
+_PYMUPDF_ERRORS = (pymupdf.FileDataError, pymupdf.mupdf.FzErrorBase, RuntimeError, ValueError)
 _UNREADABLE = {chr(0xFFFD)}  # the replacement character: text the PDF could not map
 
 
@@ -50,20 +52,25 @@ def read_pages(
 ) -> tuple[Page, ...]:
     policy = policy or TextLayerPolicy()
     try:
-        document = pymupdf.open(stream=data, filetype=media_type.split("/")[1])
-    except (pymupdf.FileDataError, RuntimeError, ValueError) as exc:
+        return _read_pages(data, media_type, sha256=sha256, file_id=file_id, policy=policy)
+    except UnreadableFileError:
+        raise
+    except _PYMUPDF_ERRORS as exc:
         raise UnreadableFileError(str(exc)) from exc
-    with document:
+
+
+def _read_pages(
+    data: bytes, media_type: MediaType, *, sha256: str, file_id: str, policy: TextLayerPolicy
+) -> tuple[Page, ...]:
+    with pymupdf.open(stream=data, filetype=media_type.split("/")[1]) as document:
         if document.needs_pass:
             raise UnreadableFileError("the file is password protected")
         if media_type != "application/pdf":
             pixmap = pymupdf.Pixmap(data)  # pixel size; the opened page is in 96-dpi points
             return (_image_page(pixmap.width, pixmap.height, sha256=sha256, file_id=file_id),)
         return tuple(
-            _pdf_page(
-                document[index], number=index + 1, sha256=sha256, file_id=file_id, policy=policy
-            )
-            for index in range(document.page_count)
+            _pdf_page(document[i], number=i + 1, sha256=sha256, file_id=file_id, policy=policy)
+            for i in range(document.page_count)
         )
 
 

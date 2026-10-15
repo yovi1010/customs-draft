@@ -40,6 +40,8 @@ imports = "lint-imports"
 file-size = "python tools/check_file_size.py"
 no-regex = "python tools/check_no_regex.py"
 corpus-check = "python tools/check_corpus.py"
+corpus = "python -m tools.corpus"
+corpus-record = "python -m tools.corpus --live"
 api-types = "python tools/api_types.py"
 api-types-check = "python tools/api_types.py --check"
 api = "uvicorn docuai.api.app:app --reload --port 8000"
@@ -77,7 +79,7 @@ known-first-party = ["docuai"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "backend/src"
+mypy_path = ["backend/src", "backend/tests"]
 
 [[tool.mypy.overrides]]
 # PyMuPDF's hints are partial (open, get_text are untyped). This module is the only
@@ -186,12 +188,14 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Only extract and hs use llm"
+# jobs is the composition root: it builds the LLM client and hands it to extract/hs,
+# but never calls a model itself (ARCHITECTURE.md §13).
+name = "Only extract and hs use llm (jobs only wires it)"
 type = "forbidden"
 source_modules = [
     "docuai.core", "docuai.db", "docuai.facts", "docuai.draft", "docuai.checks",
     "docuai.projection", "docuai.ingest", "docuai.reference", "docuai.export",
-    "docuai.jobs", "docuai.accounts", "docuai.api",
+    "docuai.accounts", "docuai.api",
 ]
 forbidden_modules = ["docuai.llm"]
 

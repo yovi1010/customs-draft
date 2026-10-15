@@ -15,6 +15,7 @@ Things code can't settle. Each item says what is blocked until it's done. Keep t
 
 | What | Why |
 |---|---|
+| `uv run poe corpus-record --packet tr-soap-noodles-sea-2020` first (one packet), check `corpus/report.json`, then `uv run poe corpus-record` for all development packets and `uv run poe corpus --save-baseline` | Gives M1 its first real score and the baseline that later changes are compared against. |
 | Run one live Mistral OCR call on a development packet and check the response shape against `ingest/mistral_ocr.py` (blocks + bboxes + HTML tables; markdown fallback) | The parser follows the shape the old app consumed; the current API may differ. ARCHITECTURE.md §8.1 also asks to confirm the geometry granularity. |
 
 ## Decisions (not blocking yet)

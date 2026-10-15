@@ -1,0 +1,162 @@
+"""The packet pipeline: ingest -> OCR -> segment -> extract -> project (ARCHITECTURE.md §7, §8).
+
+One path: the worker and the corpus runner both call ``run_packet``. Failures are isolated
+per file and per document: they become problems and the packet still gets a draft.
+Providers sit behind record/replay, so a corpus run in replay mode is deterministic.
+"""
+
+import asyncio
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict
+
+from docuai.checks.catalogue import Tolerances
+from docuai.core.recording import RecordingMissingError
+from docuai.core.retry import ProviderError
+from docuai.draft.commands import Command
+from docuai.draft.document_types import load_document_types
+from docuai.draft.documents import DocumentInfo
+from docuai.draft.model import DraftState
+from docuai.draft.precedence import PrecedenceTable
+from docuai.extract.evidence import DocumentPages
+from docuai.extract.invoice import InvoiceResult, extract_invoice
+from docuai.extract.segment import segment_file
+from docuai.facts.observations import Observation
+from docuai.ingest.ocr import OcrProvider, apply_ocr
+from docuai.ingest.pdf import UnreadableFileError
+from docuai.ingest.service import ingest_file
+from docuai.ingest.storage import Storage
+from docuai.llm.client import CallTrace, LlmClient
+from docuai.llm.interface import StructuredOutputError
+from docuai.projection.project import ProjectionInputs, project
+
+type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[InvoiceResult]]
+
+# Registry extractor name -> implementation. A new extractor is a new entry (rule 6).
+EXTRACTORS: dict[str, Extractor] = {"extract_invoice.v1": extract_invoice}
+
+
+@dataclass(frozen=True)
+class PipelineDeps:
+    """The providers and data a run needs (built from settings by jobs/providers.py)."""
+
+    storage: Storage
+    ocr: OcrProvider
+    llm: LlmClient
+    segment_model: str
+    extract_model: str
+    precedence: PrecedenceTable
+    tolerances: Tolerances
+
+
+class DocumentRun(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    info: DocumentInfo
+    filename: str
+    pages: tuple[int, int]
+    type_confidence: Decimal
+    extractor_version: str | None = None
+
+
+class PacketRun(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    documents: tuple[DocumentRun, ...]
+    observations: tuple[Observation, ...]
+    traces: tuple[CallTrace, ...]
+    problems: tuple[str, ...]
+    missing_recordings: int
+    state: DraftState
+
+
+class _FileRun(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    documents: tuple[DocumentRun, ...] = ()
+    observations: tuple[Observation, ...] = ()
+    traces: tuple[CallTrace, ...] = ()
+    problems: tuple[str, ...] = ()
+    missing_recordings: int = 0
+
+
+async def run_packet(
+    files: Sequence[tuple[str, bytes]], deps: PipelineDeps, commands: Sequence[Command] = ()
+) -> PacketRun:
+    runs = await asyncio.gather(*(_run_file(name, data, deps) for name, data in files))
+    documents = tuple(d for run in runs for d in run.documents)
+    observations = tuple(o for run in runs for o in run.observations)
+    state = project(
+        ProjectionInputs(
+            documents=tuple(d.info for d in documents),
+            observations=observations,
+            commands=tuple(commands),
+            precedence=deps.precedence,
+            tolerances=deps.tolerances,
+        )
+    )
+    return PacketRun(
+        documents=documents,
+        observations=observations,
+        traces=tuple(t for run in runs for t in run.traces),
+        problems=tuple(p for run in runs for p in run.problems),
+        missing_recordings=sum(run.missing_recordings for run in runs),
+        state=state,
+    )
+
+
+async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
+    try:
+        ingested = await ingest_file(data, name, deps.storage)
+        ingested = await apply_ocr(ingested, data, deps.ocr)
+        segmentation = await segment_file(ingested, deps.llm, deps.segment_model)
+    except RecordingMissingError:
+        return _FileRun(problems=(f"{name}: no recording",), missing_recordings=1)
+    except (UnreadableFileError, ProviderError, StructuredOutputError) as exc:
+        return _FileRun(problems=(f"{name}: {exc}",))
+
+    types = load_document_types()
+    documents: list[DocumentRun] = []
+    observations: list[Observation] = []
+    traces = [segmentation.trace] if segmentation.trace else []
+    problems = [f"{name}: {p}" for p in segmentation.problems]
+    missing = 0
+    for segment in segmentation.segments:
+        document = segment.document
+        extractor_name = types.extractor(document.doc_type)
+        extractor = EXTRACTORS.get(extractor_name) if extractor_name else None
+        result: InvoiceResult | None = None
+        if extractor is not None:
+            try:
+                result = await extractor(document, deps.llm, deps.extract_model)
+            except RecordingMissingError:
+                missing += 1
+                problems.append(f"{name} {document.document_id}: no recording")
+            except (ProviderError, StructuredOutputError) as exc:
+                problems.append(f"{name} {document.document_id}: {exc}")
+        if result is not None:
+            observations.extend(result.observations)
+            traces.append(result.trace)
+            problems.extend(f"{name}: {p}" for p in result.problems)
+        documents.append(
+            DocumentRun(
+                info=DocumentInfo(
+                    document_id=document.document_id,
+                    doc_type=document.doc_type,
+                    decimal_separator=result.decimal_separator if result else None,
+                ),
+                filename=name,
+                pages=(document.pages[0].number, document.pages[-1].number),
+                type_confidence=segment.type_confidence,
+                extractor_version=result.extractor_version if result else None,
+            )
+        )
+    return _FileRun(
+        documents=tuple(documents),
+        observations=tuple(observations),
+        traces=tuple(traces),
+        problems=tuple(problems),
+        missing_recordings=missing,
+    )
