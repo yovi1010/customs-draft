@@ -6,6 +6,7 @@ import pytest
 from builders import choose, clear, doc, obs, row, set_value
 from pydantic import ValidationError
 
+from docuai.checks.catalogue import load_tolerances
 from docuai.draft.model import ChosenBy, FieldStatus, OutcomeStatus
 from docuai.draft.precedence import load_precedence
 from docuai.projection.project import ProjectionInputs, project
@@ -34,6 +35,7 @@ def run(observations=BASE, commands=(), documents=(INV, PL)):  # type: ignore[no
             observations=tuple(observations),
             commands=tuple(commands),
             precedence=TABLE,
+            tolerances=load_tolerances(),
         )
     )
 

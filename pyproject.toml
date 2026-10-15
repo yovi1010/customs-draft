@@ -147,6 +147,15 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "checks read the draft model only, not the projection steps"
+type = "forbidden"
+source_modules = ["docuai.checks"]
+forbidden_modules = [
+    "docuai.draft.apply_commands", "docuai.draft.documents", "docuai.draft.lines",
+    "docuai.draft.precedence", "docuai.draft.slots", "docuai.draft.commands",
+]
+
+[[tool.importlinter.contracts]]
 name = "projection depends on checks, draft, facts and core only"
 type = "forbidden"
 source_modules = ["docuai.projection"]

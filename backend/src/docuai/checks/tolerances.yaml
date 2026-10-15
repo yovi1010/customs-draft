@@ -1,0 +1,10 @@
+# Rule tolerances (ARCHITECTURE.md §9.1). Read by the rules, never duplicated in code.
+# A difference is tolerated when |a - b| <= max(absolute, relative * |reference|).
+version: 1
+rules:
+  VAL-01:  # Σ line amounts vs invoice total, in the invoice currency
+    absolute: "0.01"
+    relative: "0"
+  MASS-02:  # net mass may not exceed gross mass
+    absolute: "0"
+    relative: "0"

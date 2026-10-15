@@ -39,6 +39,7 @@ class Finding(BaseModel):
     params: Mapping[str, str] = Field(default_factory=dict)
     actions: tuple[CommandTemplate, ...] = Field(default=(), max_length=3)
     impact: Decimal = Decimal(0)  # estimated value or duty affected, for ordering
+    accepted: bool = False  # set by an AcceptFinding command; stays on the export cover sheet
 
     @computed_field  # type: ignore[prop-decorator]
     @property

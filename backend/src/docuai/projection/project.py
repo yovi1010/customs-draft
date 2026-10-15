@@ -4,12 +4,18 @@ Steps: 1 documents · 2 slots · 3 lines · 4 precedence · 5 commands · 8 chec
 Steps 6 (derived values) and 7 (grouping) arrive in M2/M3.
 """
 
+from collections.abc import Mapping, Sequence
+
 from pydantic import BaseModel, ConfigDict
 
+from docuai.checks.catalogue import CheckInput, Tolerances, run_checks
+from docuai.checks.rules import RULES
 from docuai.draft.apply_commands import apply_commands
-from docuai.draft.commands import Command
+from docuai.draft.commands import AcceptFinding, Command
 from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
-from docuai.draft.model import DraftState
+from docuai.draft.findings import Finding
+from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
+from docuai.draft.paths import HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.slots import build_slots
 from docuai.facts.observations import Observation
@@ -22,6 +28,7 @@ class ProjectionInputs(BaseModel):
     observations: tuple[Observation, ...]
     commands: tuple[Command, ...]  # in append order
     precedence: PrecedenceTable
+    tolerances: Tolerances
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -31,4 +38,60 @@ def project(inputs: ProjectionInputs) -> DraftState:
     draft, field_outcomes = apply_commands(machine_draft(slots, inputs.precedence), commands)
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
     outcomes = tuple(by_id[c.command_id] for c in commands if c.command_id in by_id)
-    return DraftState(draft=draft, documents=documents, commands=outcomes, findings=())
+
+    findings = run_checks(
+        RULES,
+        CheckInput(
+            draft=draft, documents=documents, commands=outcomes, tolerances=inputs.tolerances
+        ),
+    )
+    findings = _mark_accepted(findings, commands)
+    return DraftState(
+        draft=_attach_findings(draft, findings),
+        documents=documents,
+        commands=outcomes,
+        findings=findings,
+    )
+
+
+def _mark_accepted(findings: Sequence[Finding], commands: Sequence[Command]) -> tuple[Finding, ...]:
+    accepted = {c.finding_id for c in commands if isinstance(c, AcceptFinding)}
+    return tuple(
+        f.model_copy(update={"accepted": True}) if f.finding_id in accepted else f for f in findings
+    )
+
+
+def _attach_findings(
+    draft: ImportDeclarationDraft, findings: Sequence[Finding]
+) -> ImportDeclarationDraft:
+    """Record on each field the ids of the findings that target it."""
+    header: dict[str, list[str]] = {}
+    lines: dict[str, dict[str, list[str]]] = {}
+    for finding in findings:
+        for target in finding.targets:
+            path = parse_target(target)
+            if isinstance(path, HeaderPath):
+                header.setdefault(path.field, []).append(finding.finding_id)
+            elif isinstance(path, LinePath) and path.field is not None:
+                fields = lines.setdefault(path.line_key, {})
+                fields.setdefault(path.field, []).append(finding.finding_id)
+    return ImportDeclarationDraft(
+        header=_with_ids(draft.header, header),
+        lines=tuple(
+            line.model_copy(update={"fields": _with_ids(line.fields, lines.get(line.line_key, {}))})
+            for line in draft.lines
+        ),
+    )
+
+
+def _with_ids(
+    fields: Mapping[str, DraftField], ids: Mapping[str, list[str]]
+) -> dict[str, DraftField]:
+    return {
+        name: field.model_copy(
+            update={"decision": field.decision.model_copy(update={"finding_ids": tuple(ids[name])})}
+        )
+        if name in ids
+        else field
+        for name, field in fields.items()
+    }
