@@ -34,7 +34,7 @@ checks → draft (model and field keys only) · llm ← {extract, hs}
 
 - **Bug.** First reproduce it as a failing unit test, or as a corpus packet if it depends on a real document. Then fix it. Keep the test.
 - **A new document quirk** (a layout or wording we don't handle yet). Add a corpus packet, then fix it by improving the prompt, schema, slot normalisation or rule data. Never fix it with a code branch.
-- **Corpus score.** Every change that touches extraction, the projection or checks reports the corpus score before and after (`make corpus`). CI fails on a regression against `main`.
+- **Corpus score.** Every change that touches extraction, the projection or checks reports the corpus score before and after (`uv run poe corpus`, from M1). CI fails on a regression against `main`.
 - **Snapshots.** Never update an expected value only to make a test pass. A score diff has to justify the change.
 - **Small changes.** One concern per change, about 400 changed lines at most (generated code excluded).
 - **The old repo** (`../customs_automation`) is read-only reference material. Never import from it. Port code only through the reviewed list in [docs/porting.md](docs/porting.md), and fix the issues listed there while porting.
@@ -58,6 +58,7 @@ uv run poe typecheck     # mypy --strict backend/src tools
 uv run poe imports       # import-linter (contracts in pyproject.toml)
 uv run poe file-size     # no source file over 500 lines
 uv run poe no-regex      # `re` only in core/validators and core/numbers.py
+uv run poe corpus-check  # every corpus/packets/*/expected.json is schema-valid
 uv run poe test          # pytest (backend/tests, tools/tests)
 uv run poe api           # dev API server on :8000
 uv run poe web-install   # npm ci in frontend/ (Node 22+)
@@ -67,7 +68,7 @@ uv run poe web-lint      # eslint (no `style` prop) + stylelint (no raw colours 
 uv run poe web-test      # vitest
 ```
 
-Still to be added during M0: `uv run poe corpus`.
+From M1: `uv run poe corpus` (replay every corpus packet and score it).
 
 ## Definition of done
 

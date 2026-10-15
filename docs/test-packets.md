@@ -5,8 +5,10 @@ The corpus is the specification. A change that makes the corpus score worse does
 ## Layout
 
 ```
+corpus/expected.schema.json   JSON Schema for every expected.json
 corpus/packets/<packet-id>/
-  files/            original documents (anonymised)
+  files/            original documents (anonymised; kept out of git until they are)
+  reference/        the filed declaration, duty calculation and similar answers (never fed to the pipeline; kept out of git)
   expected.json     what the draft must contain
   notes.md          what this packet tests and where it came from
   recordings/       recorded LLM/OCR responses for replay (generated)
@@ -19,6 +21,8 @@ corpus/packets/<packet-id>/
 ```json
 {
   "packet": "tr-valves-fca-pallets",
+  "status": "draft",
+  "split": "development",
   "declaration_date": "2026-10-01",
   "documents": [
     {"file": "invoice.pdf", "pages": "1-2", "type": "commercial_invoice"},
@@ -30,7 +34,8 @@ corpus/packets/<packet-id>/
     "invoice_total": "48320.00",
     "incoterm": "FCA",
     "gross_mass_kg": "1226",
-    "packages": {"count": 10, "kind": "PX"},
+    "packages_count": "10",
+    "packages_kind": "PX",
     "country_of_dispatch": "TR"
   },
   "lines": [
@@ -41,15 +46,19 @@ corpus/packets/<packet-id>/
     "must": ["PKG-01", "INC-01"],
     "must_not": ["MASS-01"]
   },
-  "ignore": ["header.lodging_office"]
+  "ignore": ["header.declarant_eori"]
 }
 ```
 
 **Rules**
-- **Values are strings, normalised.** Decimals use `.`, no thousands separators, codes have no spaces.
+- **`status`.** `draft` means pre-filled (by a person or an agent reading the documents) and not yet checked by a broker. A draft is never ground truth: it is not used to accept or reject a change. A broker sets `verified`.
+- **`split`.** `development` packets may be looked at while tuning; `holdout` packets are scored only at the end of a milestone (see below).
+- **Field names are the draft field registry names** (`backend/src/docuai/draft/field_keys.py`). The schema lists them, and a gate fails if the two drift apart.
+- **Values are strings, normalised.** Decimals use `.`, no thousands separators, codes have no spaces, masses are in kg.
 - **Lines are matched by `match`, not by position.** Supported matchers: `description_contains`, `article_no`, `row` (1-based, last resort).
-- **Fields in `ignore`** are not scored. Use it for values a human must supply.
+- **Fields in `ignore`** (`header.<field>` or `lines.<field>`) are not scored. Use it for values a human must supply, and for party identifiers until the packet is anonymised.
 - **HS codes** are scored separately: exact 10 digits, 8-digit prefix, 6-digit prefix.
+- `uv run poe corpus-check` validates every packet (it is part of `uv run poe gates`).
 
 ## Score
 
@@ -61,7 +70,7 @@ corpus/packets/<packet-id>/
 | HS@10 / HS@6 | % of lines whose top suggestion matches at 10 / 6 digits |
 | time to draft | wall-clock from drop to first complete projection (live runs only) |
 
-`make corpus` runs every packet in replay mode and writes `corpus/report.json`, plus a diff against the last report from `main`.
+`uv run poe corpus` (from M1, when there is a pipeline to replay) runs every packet in replay mode and writes `corpus/report.json`, plus a diff against the last report from `main`.
 
 ## Anonymising
 - **Replace:** company names, addresses, EORI/VAT numbers, person names and bank details. Use consistent fake values within a packet (the same fake EORI everywhere it appears).
