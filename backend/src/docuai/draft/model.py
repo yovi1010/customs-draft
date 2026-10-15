@@ -37,6 +37,11 @@ class _Frozen(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class EvidencePoint(_Frozen):
+    x: float
+    y: float
+
+
 class Evidence(_Frozen):
     """Where a candidate is printed, for the inspector's page view (ARCHITECTURE.md §5.6).
 
@@ -46,7 +51,7 @@ class Evidence(_Frozen):
 
     file_sha256: str
     page_number: int
-    polygon: tuple[tuple[float, float], ...] = ()
+    polygon: tuple[EvidencePoint, ...] = ()
     printed: str
 
 

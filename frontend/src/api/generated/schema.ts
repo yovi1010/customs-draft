@@ -319,12 +319,16 @@ export interface components {
              * Polygon
              * @default []
              */
-            polygon: [
-                number,
-                number
-            ][];
+            polygon: components["schemas"]["EvidencePoint"][];
             /** Printed */
             printed: string;
+        };
+        /** EvidencePoint */
+        EvidencePoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** FieldDecision */
         FieldDecision: {

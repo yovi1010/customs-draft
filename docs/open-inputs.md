@@ -48,5 +48,6 @@ Things code can't settle. Each item says what is blocked until it's done. Keep t
 
 | # | What |
 |---|---|
+| 14 | **Intermittent gate failure:** twice `uv run poe gates` failed once with output discarded and then passed unchanged (3 of 3 reruns green). If it recurs, keep the output and find the step. |
 | 12 | **Anonymise the packets** before `files/`, `reference/` or `recordings/` leave this machine (they are git-ignored until then). |
 | 13 | **Branches:** `m0-foundations` and `m1-ingest` (stacked on it) are not merged into `main`; there is no remote yet. Merge when M0 is verified with Docker. |

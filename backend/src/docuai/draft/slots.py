@@ -16,7 +16,7 @@ from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
 from docuai.core.units import UnitFamily, canonical_unit, unit_family
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import FieldSpec, Scope, ValueKind, spec_for_observation_key
-from docuai.draft.model import ActiveDocument, Candidate, Evidence, FieldValue
+from docuai.draft.model import ActiveDocument, Candidate, Evidence, EvidencePoint, FieldValue
 from docuai.facts.observations import Observation
 
 _UPPER_CODE_KINDS = {ValueKind.CODE, ValueKind.CURRENCY, ValueKind.INCOTERM}
@@ -147,7 +147,7 @@ def _candidate(
         evidence=Evidence(
             file_sha256=source.file_sha256,
             page_number=source.page_number,
-            polygon=source.polygon or (),
+            polygon=tuple(EvidencePoint(x=x, y=y) for x, y in source.polygon or ()),
             printed=observation.raw_value,
         ),
     )
