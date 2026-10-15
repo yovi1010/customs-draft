@@ -12,6 +12,7 @@ dependencies = [
     "alembic>=1.14",
     "uvicorn[standard]>=0.32",
     "pyyaml>=6.0.2",
+    "argon2-cffi>=23.1",
 ]
 
 [build-system]
