@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Meta */
+        get: operations["get_meta_api_meta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/packets": {
         parameters: {
             query?: never;
@@ -237,6 +254,13 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** DocumentTypeMeta */
+        DocumentTypeMeta: {
+            /** Doc Type */
+            doc_type: string;
+            /** Tier */
+            tier: number;
+        };
         /** DraftField */
         DraftField: {
             /**
@@ -279,6 +303,20 @@ export interface components {
             finding_ids: string[];
             /** Rule */
             rule?: string | null;
+        };
+        /** FieldSpec */
+        FieldSpec: {
+            /** Eucdm */
+            eucdm?: string | null;
+            kind: components["schemas"]["ValueKind"];
+            /** Name */
+            name: string;
+            /**
+             * Required For Xml
+             * @default false
+             */
+            required_for_xml: boolean;
+            scope: components["schemas"]["Scope"];
         };
         /**
          * FieldStatus
@@ -377,6 +415,15 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** Meta */
+        Meta: {
+            /** Document Types */
+            document_types: components["schemas"]["DocumentTypeMeta"][];
+            /** Header Fields */
+            header_fields: components["schemas"]["FieldSpec"][];
+            /** Line Fields */
+            line_fields: components["schemas"]["FieldSpec"][];
+        };
         /**
          * OutcomeStatus
          * @enum {string}
@@ -407,6 +454,11 @@ export interface components {
             state: components["schemas"]["DraftState"];
         };
         /**
+         * Scope
+         * @enum {string}
+         */
+        Scope: "header" | "line";
+        /**
          * Severity
          * @enum {string}
          */
@@ -424,6 +476,11 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * ValueKind
+         * @enum {string}
+         */
+        ValueKind: "amount" | "mass" | "quantity" | "count" | "text" | "code" | "currency" | "country" | "incoterm" | "unit" | "package_kind";
     };
     responses: never;
     parameters: never;
@@ -542,6 +599,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    get_meta_api_meta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meta"];
                 };
             };
         };

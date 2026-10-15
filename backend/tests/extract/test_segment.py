@@ -104,3 +104,16 @@ def test_every_document_type_has_a_ui_label(language: str) -> None:
     )
     missing = [t for t in load_document_types().types if f"document.type.{t}" not in catalogue]
     assert missing == []
+
+
+@pytest.mark.parametrize("language", ["en", "bg"])
+def test_every_draft_field_has_a_ui_label(language: str) -> None:
+    from docuai.draft.field_keys import HEADER_FIELDS, LINE_FIELDS
+
+    catalogue = json.loads(
+        (REPO / "frontend" / "src" / "i18n" / f"{language}.json").read_text("utf-8")
+    )
+    keys = [f"field.header.{f.name}" for f in HEADER_FIELDS] + [
+        f"field.line.{f.name}" for f in LINE_FIELDS
+    ]
+    assert [key for key in keys if key not in catalogue] == []

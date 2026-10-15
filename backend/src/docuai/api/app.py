@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from docuai.api import auth, health, packets
+from docuai.api import auth, health, meta, packets
 
 
 def create_app() -> FastAPI:
@@ -10,6 +10,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(packets.router)
+    app.include_router(meta.router)
     return app
 
 
