@@ -22,8 +22,12 @@ DocuAI turns a dropped customs document packet into an import declaration draft.
 ## Dependency direction (enforced by import-linter)
 
 ```
-api → jobs → {ingest, extract, hs, reference, export} → draft → facts → core
-checks → draft (model only) · llm ← {extract, hs} · nothing imports api
+api → {jobs, accounts}
+jobs → {projection, ingest, extract, hs, reference, export}
+projection → {checks, draft}
+{ingest, extract, hs, reference, export} → draft → facts → core
+checks → draft (model and field keys only) · llm ← {extract, hs}
+{facts, jobs, accounts} → db → core · nothing imports api
 ```
 
 ## Workflow
@@ -43,19 +47,19 @@ checks → draft (model only) · llm ← {extract, hs} · nothing imports api
 
 ## Commands
 
-These are added during M0 scaffolding. Keep this section accurate.
+Run everything from the repository root. The task runner is poethepoet (works on Windows; no `make`). Keep this section accurate.
 
 ```
-# backend
-uv run pytest
-uv run mypy --strict src
-uv run ruff check . && uv run ruff format --check .
-uv run lint-imports
-# frontend
-npm run test && npm run typecheck && npm run lint
-# corpus (replay mode)
-make corpus
+uv sync                  # install backend + tooling (Python 3.12)
+uv run poe gates         # every quality gate; must be green before a commit
+uv run poe lint          # ruff check
+uv run poe format        # ruff format (format-check is the gate)
+uv run poe typecheck     # mypy --strict backend/src
+uv run poe test          # pytest
+uv run poe api           # dev API server on :8000
 ```
+
+Still to be added during M0: import-linter, the file-size and regex checks, the frontend gates and `uv run poe corpus`.
 
 ## Definition of done
 

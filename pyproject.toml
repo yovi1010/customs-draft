@@ -1,0 +1,67 @@
+# Workspace root: tooling config and the task runner (poethepoet).
+# Run every task from the repository root: `uv run poe <task>`.
+[project]
+name = "docuai-workspace"
+version = "0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["docuai"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "mypy>=1.13",
+    "poethepoet>=0.31",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["backend"]
+
+[tool.uv.sources]
+docuai = { workspace = true }
+
+# ---------------------------------------------------------------- tasks
+[tool.poe.tasks]
+lint = "ruff check ."
+format-check = "ruff format --check ."
+format = "ruff format ."
+typecheck = "mypy --strict backend/src"
+test = "pytest backend/tests"
+api = "uvicorn docuai.api.app:app --reload --port 8000"
+
+[tool.poe.tasks.gates]
+help = "Run every quality gate"
+sequence = ["lint", "format-check", "typecheck", "test"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["frontend", "corpus", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "ANN", "ASYNC", "PT", "DTZ"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["docuai"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/**" = ["ANN"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "backend/src"
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

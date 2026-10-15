@@ -582,7 +582,8 @@ Counts per category per extractor version show which component to improve. An ad
 - API types generated from FastAPI's OpenAPI (`openapi-typescript`). **Frontend shapes are generated, never hand-written**, so they can't drift.
 
 **Tooling**
-- `uv`, `ruff`, `mypy --strict`, `import-linter`.
+- `uv` (workspace at the repo root, `backend/` is the member), `ruff`, `mypy --strict`, `import-linter`.
+- `poethepoet` is the task runner (`uv run poe <task>`); it works on Windows, so there is no `make`.
 - pytest + pytest-asyncio.
 - Vitest, Playwright.
 
@@ -600,8 +601,11 @@ customs-draft/
     ingest/      storage, pages, text layer, OCR, layout lines                               (1.5k)
     extract/     segmentation, per-doc-type schemas, citation verification → observations    (2k)
     facts/       Observation, Suggestion, repositories                                       (1k)
-    draft/       field registry, slots, matching, precedence, projection, commands, model    (3k)
+    draft/       field registry, slots, matching, precedence, commands, model                (3k)
     checks/      rule catalogue, tolerances                                                  (1.5k)
+    projection/  project(): runs the draft steps, then the checks (§7)                       (0.5k)
+    db/          engine, ORM tables, Alembic migrations                                      (1k)
+    accounts/    companies, users, argon2id passwords, server-side sessions, admin CLI       (0.5k)
     hs/          suggestions: company memory, TARIC validation, BTI retrieval, LLM           (2k)
     reference/   TARIC measures, exchange rates, code lists (snapshots by date)             (1.5k)
     export/      bg415a/, excel, pdf                                                         (2k)
@@ -618,9 +622,15 @@ Budgets are in lines of code. The total target for the v1 backend is about 20k.
 **Allowed imports** (enforced by `import-linter`):
 
 ```
-api → jobs → {ingest, extract, hs, reference, export} → draft → facts → core
-checks → draft (model only) · llm ← {extract, hs} · nothing imports api
+api → {jobs, accounts}
+jobs → {projection, ingest, extract, hs, reference, export}
+projection → {checks, draft}
+{ingest, extract, hs, reference, export} → draft → facts → core
+checks → draft (model and field keys only) · llm ← {extract, hs}
+{facts, jobs, accounts} → db → core · nothing imports api
 ```
+
+`project()` lives in `projection/`, not in `draft/`, because step 8 runs the checks and the checks read the draft model. Keeping it in `draft/` would make `draft` and `checks` import each other.
 
 **Thin routes.** Routes validate input, call one service function and return a response model. No business logic lives in `api/`.
 

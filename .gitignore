@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Environment
+.env
+
+# Corpus: real documents stay local until anonymised (docs/test-packets.md)
+corpus/packets/*/files/
+corpus/packets/*/reference/
+corpus/report.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
