@@ -245,7 +245,7 @@ Packet ─┬─ SourceFile ── Page ── LayoutLine (text + polygon + toke
 ### 6.2 Facts
 - Facts use `Observation`, ported as-is from `customs_automation/src/customs_assistant/core/observations.py`. It is content-addressed and frozen, and carries the source polygon, the extractor and its version, and a config hash.
 - **Goods rows.** Row observations also carry `row_id`, built with `build_extraction_source_row_id(ExtractionSourceRowIdentity)`. That ID is derived only from source coordinates (document, page, table, row number), **never from text or values**.
-- **Field keys.** `field_key` comes from a controlled registry (`draft/field_keys.py`), for example `invoice.total_amount`, `row.quantity`, `row.unit` or `packing.gross_mass`. Values outside the registry are rejected at write time.
+- **Field keys.** `field_key` comes from a controlled registry (`draft/field_keys.py`), for example `header.invoice_total`, `header.gross_mass_kg`, `row.quantity` or `row.unit`. Keys name the draft field, not the document: which document a value came from is on the observation, and precedence (§9.2) chooses between documents. Values outside the registry are rejected at write time (in `extract`, since `facts` cannot import `draft`).
 
 ### 6.3 Quantity slots
 
@@ -268,8 +268,8 @@ This is how pallets vs pieces is solved. Observations are normalised into **sepa
 The draft is `ImportDeclarationDraft`. It mirrors BG415A / the H1 dataset, using EUCDM data-element numbers in the field metadata (§11).
 
 ```python
-class DraftField[T](BaseModel):
-    value: T | None
+class DraftField(BaseModel):
+    value: Decimal | str | None     # Decimal for numeric kinds, normalised str otherwise
     status: FieldStatus           # auto | check | decision | edited | missing
     decision: FieldDecision
 

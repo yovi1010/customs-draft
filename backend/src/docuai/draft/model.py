@@ -1,0 +1,92 @@
+"""The import declaration draft: the output of project() (ARCHITECTURE.md §6.4).
+
+Every field carries its value, its status and the decision behind it. Header
+and line fields are keyed by registry name (draft/field_keys.py), so targets,
+commands and corpus expectations all use the same names.
+"""
+
+from collections.abc import Mapping
+from decimal import Decimal
+from enum import StrEnum
+
+from pydantic import BaseModel, ConfigDict
+
+from docuai.draft.findings import Finding
+
+# Numeric kinds hold Decimal (never float); everything else holds a normalised string.
+type FieldValue = Decimal | str
+
+
+class FieldStatus(StrEnum):
+    AUTO = "auto"  # confident, from a source or a rule
+    CHECK = "check"  # worth a glance: low confidence, suggestion, unclear reading
+    DECISION = "decision"  # sources disagree; the draft picked one by precedence
+    EDITED = "edited"  # set by a user command
+    MISSING = "missing"
+
+
+class ChosenBy(StrEnum):
+    RULE = "rule"  # precedence or another catalogue rule picked a candidate
+    USER_COMMAND = "user_command"
+    DERIVED = "derived"  # computed from other fields (totals, conversions)
+    DEFAULT = "default"  # declaration template default
+    NO_SOURCE = "no_source"
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Candidate(_Frozen):
+    """One source's normalised value for a field."""
+
+    value: FieldValue
+    observation_ids: tuple[str, ...]
+    document_id: str
+    doc_type: str
+    confidence: Decimal
+
+
+class FieldDecision(_Frozen):
+    candidates: tuple[Candidate, ...] = ()
+    chosen_by: ChosenBy = ChosenBy.NO_SOURCE
+    rule: str | None = None  # e.g. "precedence:packing_list"
+    command_id: str | None = None
+    finding_ids: tuple[str, ...] = ()
+
+
+class DraftField(_Frozen):
+    value: FieldValue | None = None
+    status: FieldStatus = FieldStatus.MISSING
+    decision: FieldDecision = FieldDecision()
+
+
+class GoodsLine(_Frozen):
+    """One driver row (normally an invoice row). Line commands target ``line_key``."""
+
+    line_key: str
+    source_document_id: str | None  # None for manually added lines
+    fields: Mapping[str, DraftField]
+
+
+class ActiveDocument(_Frozen):
+    """A document after document commands (type fixes, exclusions) are applied."""
+
+    document_id: str
+    doc_type: str
+    excluded: bool = False
+    superseded_by: str | None = None
+
+
+class ImportDeclarationDraft(_Frozen):
+    header: Mapping[str, DraftField]
+    lines: tuple[GoodsLine, ...]
+
+    def line(self, line_key: str) -> GoodsLine | None:
+        return next((line for line in self.lines if line.line_key == line_key), None)
+
+
+class DraftState(_Frozen):
+    draft: ImportDeclarationDraft
+    documents: tuple[ActiveDocument, ...]
+    findings: tuple[Finding, ...]
