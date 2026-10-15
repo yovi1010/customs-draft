@@ -1,0 +1,140 @@
+"""Projection step 2: normalise observations into typed candidates per field (§6.3, §7).
+
+Each observation becomes at most one ``Candidate`` with a normalised value.
+Numbers go through ``ExactCustomsNumber`` with the document's decimal separator;
+an ambiguous reading ("1.226" with an unknown separator) gives no candidate
+rather than a guess. Comparison happens later, and only within one field.
+"""
+
+from collections.abc import Iterable, Mapping
+from decimal import Decimal
+
+from pydantic import BaseModel, ConfigDict
+
+from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
+from docuai.core.units import UnitFamily, canonical_unit, unit_family
+from docuai.draft.documents import DocumentInfo
+from docuai.draft.field_keys import FieldSpec, Scope, ValueKind, spec_for_observation_key
+from docuai.draft.model import ActiveDocument, Candidate, FieldValue
+from docuai.facts.observations import Observation
+
+_UPPER_CODE_KINDS = {ValueKind.CODE, ValueKind.CURRENCY, ValueKind.COUNTRY, ValueKind.INCOTERM}
+
+
+class RowSlots(BaseModel):
+    """Candidates for one source row; ``row_id`` becomes the goods line's ``line_key``."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    row_id: str
+    document_id: str
+    doc_type: str
+    fields: Mapping[str, tuple[Candidate, ...]]
+    position: tuple[int, int, int]  # document order, first page, first observation index
+
+
+class Slots(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    header: Mapping[str, tuple[Candidate, ...]]
+    rows: tuple[RowSlots, ...]
+
+
+def normalize(
+    kind: ValueKind, observation: Observation, separator: DecimalSeparator | None
+) -> FieldValue | None:
+    """Normalise one observed value for its field kind; None when it can't be read."""
+    if kind.is_numeric:
+        return _number(kind, observation, separator)
+    text = (observation.normalized_value or observation.raw_value).strip()
+    if not text:
+        return None
+    if kind in _UPPER_CODE_KINDS:
+        return "".join(text.split()).upper()
+    if kind is ValueKind.UNIT:
+        return canonical_unit(text)
+    if kind is ValueKind.PACKAGE_KIND:
+        return canonical_unit(text) if unit_family(text) is UnitFamily.PACKAGES else None
+    return " ".join(text.split())
+
+
+def _number(
+    kind: ValueKind, observation: Observation, separator: DecimalSeparator | None
+) -> Decimal | None:
+    try:
+        if observation.normalized_value is not None:
+            number = ExactCustomsNumber.parse(observation.normalized_value, decimal_separator=".")
+        else:
+            number = ExactCustomsNumber.parse(observation.raw_value, decimal_separator=separator)
+    except ValueError:
+        return None
+    value = number.value
+    if value is None or (kind is ValueKind.COUNT and value != value.to_integral_value()):
+        return None
+    return value
+
+
+def build_slots(
+    observations: Iterable[Observation],
+    documents: Iterable[DocumentInfo],
+    active: Iterable[ActiveDocument],
+) -> Slots:
+    """Candidates from usable documents only. Unregistered keys are ignored here."""
+    info = {doc.document_id: doc for doc in documents}
+    usable = [doc for doc in active if doc.usable and doc.document_id in info]
+    order = {doc.document_id: index for index, doc in enumerate(usable)}
+    doc_type = {doc.document_id: doc.doc_type for doc in usable}
+
+    header: dict[str, list[Candidate]] = {}
+    rows: dict[str, dict[str, list[Candidate]]] = {}
+    row_meta: dict[str, tuple[str, tuple[int, int, int]]] = {}
+    for index, observation in enumerate(observations):
+        document_id = observation.source.document_id
+        spec = spec_for_observation_key(observation.field_key)
+        if document_id not in order or spec is None:
+            continue
+        candidate = _candidate(spec, observation, info[document_id], doc_type[document_id])
+        if candidate is None:
+            continue
+        if spec.scope is Scope.HEADER:
+            header.setdefault(spec.name, []).append(candidate)
+        elif observation.row_id is not None:
+            rows.setdefault(observation.row_id, {}).setdefault(spec.name, []).append(candidate)
+            position = (order[document_id], observation.source.page_number, index)
+            known = row_meta.get(observation.row_id)
+            if known is None or position < known[1]:
+                row_meta[observation.row_id] = (document_id, position)
+
+    return Slots(
+        header={name: tuple(found) for name, found in header.items()},
+        rows=tuple(
+            sorted(
+                (
+                    RowSlots(
+                        row_id=row_id,
+                        document_id=row_meta[row_id][0],
+                        doc_type=doc_type[row_meta[row_id][0]],
+                        fields={name: tuple(found) for name, found in fields.items()},
+                        position=row_meta[row_id][1],
+                    )
+                    for row_id, fields in rows.items()
+                ),
+                key=lambda row: row.position,
+            )
+        ),
+    )
+
+
+def _candidate(
+    spec: FieldSpec, observation: Observation, document: DocumentInfo, doc_type: str
+) -> Candidate | None:
+    value = normalize(spec.kind, observation, document.decimal_separator)
+    if value is None:
+        return None
+    return Candidate(
+        value=value,
+        observation_ids=(observation.observation_id,),
+        document_id=document.document_id,
+        doc_type=doc_type,
+        confidence=observation.confidence,
+    )

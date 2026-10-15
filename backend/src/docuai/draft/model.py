@@ -77,6 +77,28 @@ class ActiveDocument(_Frozen):
     excluded: bool = False
     superseded_by: str | None = None
 
+    @property
+    def usable(self) -> bool:
+        return not self.excluded and self.superseded_by is None
+
+
+class OutcomeStatus(StrEnum):
+    APPLIED = "applied"
+    ORPHANED = "orphaned"  # the target no longer exists; the command is kept (CMD-01)
+    NOOP = "noop"  # accepted, but changes no value (e.g. AcceptFinding, MarkReviewed)
+
+
+class CommandOutcome(_Frozen):
+    """What projecting one command did. Checks turn these into CMD-01 / CMD-02 findings."""
+
+    command_id: str
+    kind: str
+    target: str
+    status: OutcomeStatus
+    before: str | None = None  # what the user saw when they issued the command
+    machine_value: FieldValue | None = None  # what the documents say now
+    stale: bool = False  # machine_value no longer matches before
+
 
 class ImportDeclarationDraft(_Frozen):
     header: Mapping[str, DraftField]
@@ -89,4 +111,5 @@ class ImportDeclarationDraft(_Frozen):
 class DraftState(_Frozen):
     draft: ImportDeclarationDraft
     documents: tuple[ActiveDocument, ...]
+    commands: tuple[CommandOutcome, ...]
     findings: tuple[Finding, ...]
