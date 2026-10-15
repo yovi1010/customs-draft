@@ -103,3 +103,12 @@ def test_lines_come_from_driver_rows_in_document_order() -> None:
     assert [r.row_id for r in rows] == [row("inv", 2), row("inv", 1)]
     assert set(rows[1].fields) == {"description", "amount"}
     assert driver_rows(slots, ["proforma_invoice"]) == ()
+
+
+def test_candidates_carry_their_evidence() -> None:
+    observation = obs("inv", "header.invoice_total", "48.320,00", page=2)
+    docs, _ = resolve_documents([INV], [])
+    candidate = build_slots([observation], [INV], docs).header["invoice_total"][0]
+    assert candidate.evidence is not None
+    assert (candidate.evidence.page_number, candidate.evidence.printed) == (2, "48.320,00")
+    assert candidate.evidence.file_sha256 == observation.source.file_sha256

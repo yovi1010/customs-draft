@@ -1,5 +1,6 @@
 """Upload -> worker -> draft -> command, through the API against Postgres (`poe test-db`)."""
 
+import hashlib
 import json
 from collections.abc import AsyncIterator
 from decimal import Decimal
@@ -116,6 +117,14 @@ async def test_upload_process_view_and_edit(
     )
 
     view = (await client.get(f"/api/packets/{packet_id}")).json()
+    candidate = view["state"]["draft"]["header"]["invoice_total"]["decision"]["candidates"][0]
+    evidence = candidate["evidence"]
+    assert (evidence["page_number"], evidence["printed"]) == (1, "18.240,00")
+    original = await client.get(f"/api/packets/{packet_id}/files/{evidence['file_sha256']}")
+    assert original.status_code == 200
+    assert original.headers["content-type"] == "application/pdf"
+    assert original.content == invoice_pdf()
+    assert (await client.get(f"/api/packets/{packet_id}/files/{'0' * 64}")).status_code == 404
     header = view["state"]["draft"]["header"]
     assert Decimal(header["invoice_total"]["value"]) == Decimal("18240.00")
     assert view["packet"]["status"] == "ready"
@@ -148,6 +157,8 @@ async def test_packets_are_invisible_to_other_companies(
     await client.post("/api/auth/logout")
     await client.post("/api/auth/login", json={"username": "b", "password": PASSWORD})
     assert (await client.get(f"/api/packets/{packet_id}")).status_code == 404
+    sha = hashlib.sha256(invoice_pdf()).hexdigest()
+    assert (await client.get(f"/api/packets/{packet_id}/files/{sha}")).status_code == 404
     assert (await client.get("/api/packets")).json() == []
 
 

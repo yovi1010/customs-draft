@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Response, UploadFile, status
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +17,7 @@ from docuai.jobs.packets import (
     PacketView,
     apply_command,
     create_from_upload,
+    read_file,
     view_packet,
 )
 from docuai.jobs.providers import build_storage
@@ -72,3 +73,27 @@ async def post_command(packet_id: str, body: CommandRequest, db: Db, user: User)
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="packet.not_found") from exc
     except (ValidationError, ValueError) as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="command.invalid") from exc
+
+
+Sha256 = Annotated[str, Path(pattern=r"^[0-9a-f]{64}$")]
+
+
+@router.get(
+    "/{packet_id}/files/{sha256}",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}, "image/png": {}, "image/jpeg": {}}}},
+)
+async def get_file(
+    packet_id: str, sha256: Sha256, db: Db, user: User, store: Annotated[Storage, Depends(storage)]
+) -> Response:
+    try:
+        found = await read_file(
+            db, store, company_id=user.company_id, packet_id=packet_id, sha256=sha256
+        )
+    except PacketNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="file.not_found") from exc
+    return Response(
+        content=found.data,
+        media_type=found.media_type,
+        headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
+    )

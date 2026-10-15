@@ -141,6 +141,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/packets/{packet_id}/files/{sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get File */
+        get: operations["get_file_api_packets__packet_id__files__sha256__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -178,6 +195,7 @@ export interface components {
             doc_type: string;
             /** Document Id */
             document_id: string;
+            evidence?: components["schemas"]["Evidence"] | null;
             /** Observation Ids */
             observation_ids: string[];
             value: components["schemas"]["FieldValue"];
@@ -284,6 +302,29 @@ export interface components {
             draft: components["schemas"]["ImportDeclarationDraft"];
             /** Findings */
             findings: components["schemas"]["Finding"][];
+        };
+        /**
+         * Evidence
+         * @description Where a candidate is printed, for the inspector's page view (ARCHITECTURE.md §5.6).
+         *
+         *     ``polygon`` is normalised 0..1 in the page's unrotated space; empty when the provider
+         *     gave no geometry. ``printed`` is the text alternative to the highlight (DESIGN.md §10).
+         */
+        Evidence: {
+            /** File Sha256 */
+            file_sha256: string;
+            /** Page Number */
+            page_number: number;
+            /**
+             * Polygon
+             * @default []
+             */
+            polygon: [
+                number,
+                number
+            ][];
+            /** Printed */
+            printed: string;
         };
         /** FieldDecision */
         FieldDecision: {
@@ -746,6 +787,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PacketView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_file_api_packets__packet_id__files__sha256__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packet_id: string;
+                sha256: string;
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
                 };
             };
             /** @description Validation Error */

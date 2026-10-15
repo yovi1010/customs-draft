@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.checks.catalogue import Tolerances, load_tolerances
 from docuai.core.ids import new_id
-from docuai.db.tables import Packet
+from docuai.db.tables import File, Packet
 from docuai.draft.commands import Command
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import PrecedenceTable, load_precedence
@@ -149,3 +149,27 @@ async def apply_command(
     await append_command(db, company_id=company_id, command=command)
     await db.commit()
     return await view_packet(db, company_id=company_id, packet_id=packet_id)
+
+
+class StoredFile(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    data: bytes
+    media_type: str
+    filename: str
+
+
+async def read_file(
+    db: AsyncSession, storage: Storage, *, company_id: str, packet_id: str, sha256: str
+) -> StoredFile:
+    """A packet's original file, for the inspector's page view. Company- and packet-scoped."""
+    row = await db.scalar(
+        select(File)
+        .where(File.company_id == company_id, File.packet_id == packet_id, File.sha256 == sha256)
+        .limit(1)
+    )
+    if row is None:
+        raise PacketNotFoundError(f"{packet_id}/{sha256}")
+    return StoredFile(
+        data=await storage.get(row.storage_key), media_type=row.media_type, filename=row.filename
+    )

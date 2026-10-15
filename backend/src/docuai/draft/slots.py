@@ -16,7 +16,7 @@ from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
 from docuai.core.units import UnitFamily, canonical_unit, unit_family
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import FieldSpec, Scope, ValueKind, spec_for_observation_key
-from docuai.draft.model import ActiveDocument, Candidate, FieldValue
+from docuai.draft.model import ActiveDocument, Candidate, Evidence, FieldValue
 from docuai.facts.observations import Observation
 
 _UPPER_CODE_KINDS = {ValueKind.CODE, ValueKind.CURRENCY, ValueKind.INCOTERM}
@@ -137,10 +137,17 @@ def _candidate(
     value = normalize(spec.kind, observation, document.decimal_separator)
     if value is None:
         return None
+    source = observation.source
     return Candidate(
         value=value,
         observation_ids=(observation.observation_id,),
         document_id=document.document_id,
         doc_type=doc_type,
         confidence=observation.confidence,
+        evidence=Evidence(
+            file_sha256=source.file_sha256,
+            page_number=source.page_number,
+            polygon=source.polygon or (),
+            printed=observation.raw_value,
+        ),
     )

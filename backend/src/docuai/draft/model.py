@@ -37,6 +37,19 @@ class _Frozen(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+class Evidence(_Frozen):
+    """Where a candidate is printed, for the inspector's page view (ARCHITECTURE.md §5.6).
+
+    ``polygon`` is normalised 0..1 in the page's unrotated space; empty when the provider
+    gave no geometry. ``printed`` is the text alternative to the highlight (DESIGN.md §10).
+    """
+
+    file_sha256: str
+    page_number: int
+    polygon: tuple[tuple[float, float], ...] = ()
+    printed: str
+
+
 class Candidate(_Frozen):
     """One source's normalised value for a field."""
 
@@ -45,6 +58,7 @@ class Candidate(_Frozen):
     document_id: str
     doc_type: str
     confidence: Decimal
+    evidence: Evidence | None = None
 
 
 class FieldDecision(_Frozen):
