@@ -1,0 +1,36 @@
+# Open inputs: what the project needs from a person
+
+Things code can't settle. Each item says what is blocked until it's done. Keep this list current: add an item when work stops on a human decision, and delete it once it's resolved.
+
+## Blocking
+
+| # | What | Why / what it unblocks | How |
+|---|---|---|---|
+| 1 | **Docker Desktop** running on the dev machine | `docker compose up`, the v1 migration, auth integration tests, end-to-end login (M0 exit), and from M1 the queue, API and workspace (M1-7 onwards) | Install Docker Desktop. Check that `docker version` works in a terminal, then restart the Claude app so the session picks up the new PATH. |
+| 2 | **Mistral API key** | M1-2 OCR on real pages (9 of 10 invoices are scans), recordings for replay | Add `MISTRAL_API_KEY=…` to `.env` at the repo root (gitignored). |
+| 3 | **Key for the extraction model** | M1-3/M1-4 live extraction, recordings, the corpus score | Add one of `MISTRAL_API_KEY` (already covers it), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` to `.env`. The default adapter is Mistral (EU); others are added if the bake-off needs them. |
+| 4 | **Consent to send the real (non-anonymised) packets to the providers**, and whether processing must stay in the EU | Any live OCR/LLM call on corpus packets | A yes/no from the company, plus EU-only yes/no. |
+
+## Decisions (not blocking yet)
+
+| # | What | Needed by |
+|---|---|---|
+| 5 | **Bake-off scope:** Azure Document Intelligence or Google Document AI accounts available? Otherwise M1 compares Mistral OCR with a vision model reading page images. | M1-11 bake-off |
+| 6 | **PyMuPDF licence (AGPL).** A hosted commercial product likely needs Artifex's commercial licence, or another PDF library. | before the pilot |
+| 7 | **WCO explanatory notes licence** (ARCHITECTURE.md §17.2) | before any paying customer |
+
+## Verification by a broker
+
+| # | What | Where |
+|---|---|---|
+| 8 | **Verify the 10 corpus `expected.json` files** and set `"status": "verified"`. Recurring doubts: package kind (filed PC vs documents' JB/PX), origin (filed EU vs BE/DE), the SET_4 second CMR, SET_3 `DOC-01` (are transit declarations transport documents?), SET_7 being an H2 warehousing declaration. | each packet's `notes.md` lists its doubts |
+| 9 | **Bulgarian UI glossary** (DESIGN.md §8) and the bg catalogue wording | `frontend/src/i18n/bg.json` |
+| 10 | **EUCDM DE numbers** marked "verify" in the field registry: delivery-terms sub-elements, item price, exporter | `backend/src/docuai/draft/field_keys.py` |
+| 11 | **SET_1 `files/11-atr.pdf`** (7 MB) was classified without being read: confirm it is the 10 German A.TRs | `corpus/packets/de-hdpe-granules-road-2024/notes.md` |
+
+## Housekeeping
+
+| # | What |
+|---|---|
+| 12 | **Anonymise the packets** before `files/`, `reference/` or `recordings/` leave this machine (they are git-ignored until then). |
+| 13 | **Branches:** `m0-foundations` and `m1-ingest` (stacked on it) are not merged into `main`; there is no remote yet. Merge when M0 is verified with Docker. |
