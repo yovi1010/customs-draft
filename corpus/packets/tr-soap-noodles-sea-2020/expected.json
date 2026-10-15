@@ -1,0 +1,57 @@
+{
+  "packet": "tr-soap-noodles-sea-2020",
+  "status": "draft",
+  "split": "development",
+  "declaration_date": "2020-05-21",
+  "documents": [
+    {"file": "01-commercial-invoice.pdf", "pages": "1", "type": "commercial_invoice"},
+    {"file": "01-commercial-invoice.pdf", "pages": "2", "type": "other", "note": "credit note for damaged big bags, deducted on the invoice"},
+    {"file": "01-commercial-invoice.pdf", "pages": "3-6", "type": "other", "note": "e-mail correspondence about the damage and credit note"},
+    {"file": "01-commercial-invoice.pdf", "pages": "7-8", "type": "other", "note": "photos of damaged big bags"},
+    {"file": "02-packing-list.pdf", "type": "packing_list"},
+    {"file": "03-bill-of-lading.pdf", "type": "bill_of_lading"},
+    {"file": "04-atr.pdf", "type": "atr"},
+    {"file": "05-certificate-of-origin.pdf", "type": "certificate_of_origin"},
+    {"file": "06-certificate-of-analysis.pdf", "type": "certificate_of_analysis"},
+    {"file": "07-insurance.pdf", "type": "insurance"},
+    {"file": "08-arrival-notice.pdf", "type": "arrival_notice"},
+    {"file": "09-freight-invoice.pdf", "type": "freight_invoice", "note": "carrier agent local charges at Varna (THC, cleaning, delivery order fee), deducted from the customs value"},
+    {"file": "10-freight-invoice.pdf", "type": "freight_invoice", "note": "destination trucking Varna to warehouse, after import"},
+    {"file": "11-transport-order.pdf", "type": "transport_order"}
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "USD",
+    "invoice_total": "18581.20",
+    "incoterm": "CIF",
+    "incoterm_place": "VARNA",
+    "gross_mass_kg": "22440",
+    "packages_count": "22",
+    "packages_kind": "JB",
+    "country_of_dispatch": "TR"
+  },
+  "lines": [
+    {
+      "match": {"description_contains": "Soap Noodles 80/20"},
+      "quantity": "22000",
+      "unit": "KGM",
+      "amount": "18581.20",
+      "net_mass_kg": "22000",
+      "gross_mass_kg": "22440",
+      "commodity_code": "3401201000",
+      "origin": "TR",
+      "packages_count": "22"
+    }
+  ],
+  "findings": {
+    "must": [],
+    "must_not": ["PKG-01", "MASS-01", "MASS-02", "INC-01", "ORG-01", "ORG-02", "DOC-01"]
+  },
+  "ignore": [
+    "header.exporter_name",
+    "header.importer_name",
+    "header.importer_eori",
+    "header.declarant_eori"
+  ]
+}

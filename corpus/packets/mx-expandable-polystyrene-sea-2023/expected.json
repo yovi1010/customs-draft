@@ -1,0 +1,105 @@
+{
+  "packet": "mx-expandable-polystyrene-sea-2023",
+  "status": "draft",
+  "split": "development",
+  "declaration_date": "2023-04-26",
+  "documents": [
+    {"file": "01-commercial-invoice.pdf", "pages": "1-2", "type": "commercial_invoice", "note": "page 2 is an empty letterhead page"},
+    {"file": "02-packing-list.pdf", "pages": "1", "type": "packing_list", "note": "container MSCU2562488"},
+    {"file": "02-packing-list.pdf", "pages": "1", "type": "origin_declaration", "note": "approved-exporter origin statement printed on the packing list"},
+    {"file": "03-packing-list.pdf", "pages": "1", "type": "packing_list", "note": "container TRIU0234228"},
+    {"file": "03-packing-list.pdf", "pages": "1", "type": "origin_declaration", "note": "approved-exporter origin statement printed on the packing list"},
+    {"file": "04-sea-waybill.pdf", "pages": "1-3", "type": "sea_waybill", "note": "page 2 is the rider with per-container details, page 3 the terms"},
+    {"file": "05-certificate-of-analysis.pdf", "type": "certificate_of_analysis"},
+    {"file": "06-certificate-of-analysis.pdf", "pages": "1-2", "type": "certificate_of_analysis", "note": "two lots of BF395M, one per page"},
+    {"file": "07-certificate-of-analysis.pdf", "type": "certificate_of_analysis"},
+    {"file": "08-certificate-of-analysis.pdf", "type": "certificate_of_analysis"},
+    {"file": "09-certificate-of-analysis.pdf", "type": "certificate_of_analysis"},
+    {"file": "10-insurance.pdf", "type": "insurance"},
+    {"file": "11-arrival-notice.pdf", "type": "arrival_notice"},
+    {"file": "12-freight-invoice.pdf", "type": "freight_invoice", "note": "carrier agent local charges at Varna (THC, cleaning, delivery order fee)"},
+    {"file": "13-freight-invoice.pdf", "type": "freight_invoice", "note": "on-carriage Varna to warehouse, after import"},
+    {"file": "14-cargo-manifest.pdf", "type": "cargo_manifest", "note": "port website screenshot with the customs manifest number"},
+    {"file": "15-transport-order.pdf", "type": "transport_order"},
+    {"file": "16-storage-invoice.pdf", "type": "other", "note": "carrier agent invoice for 8 days storage, after clearance"}
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "USD",
+    "invoice_total": "50240.00",
+    "incoterm": "CIF",
+    "incoterm_place": "Varna",
+    "gross_mass_kg": "32520",
+    "packages_count": "40",
+    "packages_kind": "JB",
+    "country_of_dispatch": "MX"
+  },
+  "lines": [
+    {
+      "match": {"description_contains": "BF295"},
+      "quantity": "12.8",
+      "unit": "TNE",
+      "amount": "20096.00",
+      "net_mass_kg": "12800",
+      "gross_mass_kg": "13008",
+      "commodity_code": "3903110000",
+      "origin": "MX",
+      "packages_count": "16"
+    },
+    {
+      "match": {"description_contains": "BF395M"},
+      "quantity": "12.8",
+      "unit": "TNE",
+      "amount": "20096.00",
+      "net_mass_kg": "12800",
+      "gross_mass_kg": "13008",
+      "commodity_code": "3903110000",
+      "origin": "MX",
+      "packages_count": "16"
+    },
+    {
+      "match": {"row": 3},
+      "quantity": "3.2",
+      "unit": "TNE",
+      "amount": "5024.00",
+      "net_mass_kg": "3200",
+      "gross_mass_kg": "3252",
+      "commodity_code": "3903110000",
+      "origin": "MX",
+      "packages_count": "4"
+    },
+    {
+      "match": {"description_contains": "BF395S"},
+      "quantity": "1.6",
+      "unit": "TNE",
+      "amount": "2512.00",
+      "net_mass_kg": "1600",
+      "gross_mass_kg": "1626",
+      "commodity_code": "3903110000",
+      "origin": "MX",
+      "packages_count": "2"
+    },
+    {
+      "match": {"description_contains": "BF495"},
+      "quantity": "1.6",
+      "unit": "TNE",
+      "amount": "2512.00",
+      "net_mass_kg": "1600",
+      "gross_mass_kg": "1626",
+      "commodity_code": "3903110000",
+      "origin": "MX",
+      "packages_count": "2"
+    }
+  ],
+  "findings": {
+    "must": [],
+    "must_not": ["PKG-01", "MASS-01", "MASS-02", "VAL-01", "INC-01", "ORG-01", "ORG-02", "DOC-01"]
+  },
+  "ignore": [
+    "header.exporter_name",
+    "header.importer_name",
+    "header.importer_eori",
+    "header.declarant_eori"
+  ]
+}

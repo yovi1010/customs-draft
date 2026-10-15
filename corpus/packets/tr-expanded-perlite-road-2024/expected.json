@@ -1,0 +1,53 @@
+{
+  "packet": "tr-expanded-perlite-road-2024",
+  "status": "draft",
+  "split": "development",
+  "declaration_date": "2024-12-04",
+  "documents": [
+    {"file": "01-commercial-invoice.pdf", "pages": "1", "type": "commercial_invoice"},
+    {"file": "02-packing-list.pdf", "pages": "1", "type": "packing_list"},
+    {"file": "03-cmr.pdf", "pages": "1", "type": "cmr"},
+    {"file": "04-atr.pdf", "pages": "1", "type": "atr"},
+    {"file": "05-certificate-of-origin.pdf", "pages": "1", "type": "certificate_of_origin"},
+    {"file": "06-export-declaration.pdf", "pages": "1", "type": "export_declaration"},
+    {"file": "07-transit-declaration.pdf", "pages": "1-2", "type": "transit_declaration"},
+    {"file": "08-freight-invoice.pdf", "pages": "1", "type": "freight_invoice", "note": "Forwarder invoice EUR 280.00 / BGN 547.63, Istanbul to Devnya; filed in full as addition AK"},
+    {"file": "09-quality-certificate.pdf", "pages": "1", "type": "quality_certificate"},
+    {"file": "10-safety-data-sheet.pdf", "pages": "1-3", "type": "safety_data_sheet"}
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "EUR",
+    "invoice_total": "315.00",
+    "incoterm": "EXW",
+    "incoterm_place": "ISTANBUL",
+    "gross_mass_kg": "540",
+    "packages_count": "1",
+    "packages_kind": "PX",
+    "country_of_dispatch": "TR"
+  },
+  "lines": [
+    {
+      "match": {"description_contains": "Expanded Perlite"},
+      "quantity": "500",
+      "unit": "KGM",
+      "amount": "315.00",
+      "net_mass_kg": "500",
+      "gross_mass_kg": "540",
+      "commodity_code": "6806209000",
+      "origin": "TR",
+      "packages_count": "1"
+    }
+  ],
+  "findings": {
+    "must": [],
+    "must_not": ["PKG-01", "MASS-01", "MASS-02", "VAL-01", "INC-01", "ORG-02", "DOC-01"]
+  },
+  "ignore": [
+    "header.exporter_name",
+    "header.importer_name",
+    "header.importer_eori",
+    "header.declarant_eori"
+  ]
+}

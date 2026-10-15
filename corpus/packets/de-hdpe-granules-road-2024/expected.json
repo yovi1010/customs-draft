@@ -1,0 +1,52 @@
+{
+  "packet": "de-hdpe-granules-road-2024",
+  "status": "draft",
+  "split": "development",
+  "declaration_date": "2024-04-22",
+  "documents": [
+    {"file": "01-commercial-invoice.pdf", "pages": "1", "type": "commercial_invoice"},
+    {"file": "02-packing-list.pdf", "pages": "1", "type": "packing_list"},
+    {"file": "03-cmr.pdf", "pages": "1", "type": "cmr"},
+    {"file": "04-atr.pdf", "pages": "1", "type": "atr"},
+    {"file": "05-certificate-of-origin.pdf", "pages": "1", "type": "certificate_of_origin", "note": "Istanbul Chamber of Commerce, country of origin Germany"},
+    {"file": "06-transit-declaration.pdf", "pages": "1", "type": "transit_declaration", "note": "Turkish T1 transit accompanying document"},
+    {"file": "06-transit-declaration.pdf", "pages": "2", "type": "transit_declaration", "note": "T1 item list"},
+    {"file": "06-transit-declaration.pdf", "pages": "3", "type": "other", "note": "upstream Turkish bonded-warehouse entry declaration (10 containers, 247 500 kg, CIF Istanbul); not this shipment"},
+    {"file": "07-temporary-storage.pdf", "pages": "1", "type": "temporary_storage", "note": "Bulgarian temporary storage declaration / handover note"},
+    {"file": "08-bill-of-lading.pdf", "pages": "1-6", "type": "bill_of_lading", "note": "upstream sea B/L Antwerp to Ambarli for 10 containers; not the transport document of this import"},
+    {"file": "09-certificate-of-origin.pdf", "pages": "1", "type": "certificate_of_origin", "note": "upstream EU certificate of origin (Antwerp chamber), 247 500 kg, European Union (Germany)"},
+    {"file": "10-inspection-certificate.pdf", "pages": "1", "type": "inspection_certificate"},
+    {"file": "10-inspection-certificate.pdf", "pages": "2", "type": "commercial_invoice", "note": "upstream manufacturer invoice to the Turkish seller (247.5 MT, CIF, no amounts shown); not the import invoice"},
+    {"file": "11-atr.pdf", "pages": "1-10", "type": "atr", "note": "10 upstream German A.TR certificates (Germany to Turkey), one per container"}
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "EUR",
+    "invoice_total": "25712.50",
+    "incoterm": "DAP",
+    "incoterm_place": "SOFIA",
+    "gross_mass_kg": "23923",
+    "packages_count": "935",
+    "packages_kind": "PC",
+    "country_of_dispatch": "TR"
+  },
+  "lines": [
+    {
+      "match": {"description_contains": "HOSTALEN CRP100 BLACK"},
+      "quantity": "23.375",
+      "unit": "TNE",
+      "amount": "25712.50",
+      "net_mass_kg": "23375",
+      "gross_mass_kg": "23923",
+      "commodity_code": "3901209000",
+      "origin": "DE",
+      "packages_count": "935"
+    }
+  ],
+  "findings": {
+    "must": [],
+    "must_not": ["PKG-01", "MASS-01", "MASS-02", "VAL-01", "INC-01", "ORG-01", "ORG-02", "DOC-01"]
+  },
+  "ignore": ["header.exporter_name", "header.importer_name", "header.importer_eori", "header.declarant_eori"]
+}

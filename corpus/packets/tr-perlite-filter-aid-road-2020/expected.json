@@ -1,0 +1,51 @@
+{
+  "packet": "tr-perlite-filter-aid-road-2020",
+  "status": "draft",
+  "split": "development",
+  "declaration_date": "2020-03-23",
+  "documents": [
+    {"file": "01-commercial-invoice.pdf", "pages": "1", "type": "commercial_invoice"},
+    {"file": "02-packing-list.pdf", "pages": "1", "type": "packing_list"},
+    {"file": "03-cmr.pdf", "pages": "1", "type": "cmr"},
+    {"file": "04-atr.pdf", "pages": "1", "type": "atr"},
+    {"file": "05-export-declaration.pdf", "pages": "1", "type": "export_declaration"},
+    {"file": "06-tir-carnet.pdf", "pages": "1-2", "type": "tir_carnet"},
+    {"file": "07-transit-declaration.pdf", "pages": "1-2", "type": "transit_declaration"},
+    {"file": "08-freight-invoice.pdf", "pages": "1", "type": "freight_invoice", "note": "Bulgarian forwarder invoice for road freight Gaziantep to Varna-West, amount in BGN"},
+    {"file": "09-certificate-of-analysis.pdf", "pages": "1", "type": "certificate_of_analysis"},
+    {"file": "10-safety-data-sheet.pdf", "pages": "1-9", "type": "safety_data_sheet"}
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "USD",
+    "invoice_total": "5566.00",
+    "incoterm": "EXW",
+    "incoterm_place": "GAZIANTEP",
+    "gross_mass_kg": "20540",
+    "packages_count": "1012",
+    "packages_kind": "BG",
+    "country_of_dispatch": "TR"
+  },
+  "lines": [
+    {
+      "match": {"description_contains": "Expanded Perlite"},
+      "amount": "5566.00",
+      "net_mass_kg": "20240",
+      "gross_mass_kg": "20540",
+      "commodity_code": "6806209000",
+      "origin": "TR",
+      "packages_count": "1012"
+    }
+  ],
+  "findings": {
+    "must": [],
+    "must_not": ["PKG-01", "MASS-01", "MASS-02", "VAL-01", "ORG-02", "DOC-01"]
+  },
+  "ignore": [
+    "header.exporter_name",
+    "header.importer_name",
+    "header.importer_eori",
+    "header.declarant_eori"
+  ]
+}

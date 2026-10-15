@@ -1,0 +1,52 @@
+{
+  "packet": "tr-soap-noodles-road-2020",
+  "status": "draft",
+  "split": "holdout",
+  "declaration_date": "2020-04-24",
+  "documents": [
+    {"file": "01-commercial-invoice.pdf", "pages": "1", "type": "commercial_invoice"},
+    {"file": "02-e-invoice.pdf", "pages": "1", "type": "e_invoice", "note": "Turkish e-Fatura AKK2020000000173, same goods and total as the commercial invoice"},
+    {"file": "03-packing-list.pdf", "pages": "1", "type": "packing_list"},
+    {"file": "04-cmr.pdf", "pages": "1", "type": "cmr"},
+    {"file": "05-atr.pdf", "pages": "1", "type": "atr"},
+    {"file": "06-export-declaration.pdf", "pages": "1", "type": "export_declaration"},
+    {"file": "07-transit-declaration.pdf", "pages": "1-2", "type": "transit_declaration", "note": "Turkish NCTS T1 transit accompanying document plus item list"},
+    {"file": "08-insurance.pdf", "pages": "1", "type": "insurance"},
+    {"file": "09-certificate-of-analysis.pdf", "pages": "1", "type": "certificate_of_analysis"}
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "USD",
+    "invoice_total": "19800.00",
+    "incoterm": "CIP",
+    "incoterm_place": "DEVNYA",
+    "gross_mass_kg": "22440",
+    "packages_count": "22",
+    "country_of_dispatch": "TR"
+  },
+  "lines": [
+    {
+      "match": {"description_contains": "Soap Noodles 80/20"},
+      "quantity": "22000",
+      "unit": "KGM",
+      "amount": "19800.00",
+      "net_mass_kg": "22000",
+      "gross_mass_kg": "22440",
+      "commodity_code": "3401201000",
+      "origin": "TR",
+      "packages_count": "22"
+    }
+  ],
+  "findings": {
+    "must": [],
+    "must_not": ["PKG-01", "MASS-01", "MASS-02", "VAL-01", "INC-01", "ORG-02", "DOC-01"]
+  },
+  "ignore": [
+    "header.exporter_name",
+    "header.importer_name",
+    "header.importer_eori",
+    "header.declarant_eori",
+    "header.packages_kind"
+  ]
+}

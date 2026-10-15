@@ -1,0 +1,50 @@
+{
+  "packet": "be-pvc-granules-extra-cmr-road-2024",
+  "status": "draft",
+  "split": "holdout",
+  "declaration_date": "2024-02-15",
+  "documents": [
+    {"file": "01-commercial-invoice.pdf", "pages": "1", "type": "commercial_invoice"},
+    {"file": "02-e-invoice.pdf", "pages": "1", "type": "e_invoice"},
+    {"file": "03-packing-list.pdf", "pages": "1", "type": "packing_list"},
+    {"file": "04-cmr.pdf", "pages": "1", "type": "cmr", "note": "CMR 0902, truck of this consignment; referenced on the filed declaration"},
+    {"file": "05-cmr.pdf", "pages": "1", "type": "cmr", "note": "CMR 0904, other truck; belongs to a sister consignment, not to this declaration"},
+    {"file": "06-atr.pdf", "pages": "1-2", "type": "atr", "note": "page 2 is the printed reverse side"},
+    {"file": "07-certificate-of-origin.pdf", "pages": "1-2", "type": "certificate_of_origin", "note": "page 2 is the printed reverse side"},
+    {"file": "08-freight-invoice.pdf", "pages": "1", "type": "freight_invoice", "note": "freight for this truck; used as the AK addition"},
+    {"file": "09-freight-invoice.pdf", "pages": "1", "type": "freight_invoice", "note": "freight for the other truck (sister consignment)"},
+    {"file": "10-export-declaration.pdf", "pages": "1", "type": "export_declaration"},
+    {"file": "10-export-declaration.pdf", "pages": "2", "type": "transit_declaration", "note": "T1 item list (transit kalem listesi)"},
+    {"file": "11-transit-declaration.pdf", "pages": "1", "type": "transit_declaration"}
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "EUR",
+    "invoice_total": "20700.00",
+    "incoterm": "FCA",
+    "incoterm_place": "ISTANBUL",
+    "gross_mass_kg": "22840",
+    "packages_count": "18",
+    "packages_kind": "PX",
+    "country_of_dispatch": "TR"
+  },
+  "lines": [
+    {
+      "match": {"description_contains": "PVC INOVYN 267RD"},
+      "quantity": "22.5",
+      "unit": "TNE",
+      "amount": "20700.00",
+      "net_mass_kg": "22500",
+      "gross_mass_kg": "22840",
+      "commodity_code": "3904100080",
+      "origin": "BE",
+      "packages_count": "18"
+    }
+  ],
+  "findings": {
+    "must": [],
+    "must_not": ["PKG-01", "MASS-01", "MASS-02", "VAL-01", "INC-01", "ORG-01", "ORG-02", "DOC-01"]
+  },
+  "ignore": ["header.exporter_name", "header.importer_name", "header.importer_eori", "header.declarant_eori"]
+}

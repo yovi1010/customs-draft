@@ -1,0 +1,69 @@
+{
+  "packet": "cn-phosphoric-acid-sea-2020",
+  "status": "draft",
+  "split": "holdout",
+  "declaration_date": "2020-10-02",
+  "documents": [
+    {"file": "01-commercial-invoice.pdf", "pages": "1", "type": "commercial_invoice"},
+    {"file": "02-packing-list.pdf", "pages": "1", "type": "packing_list"},
+    {"file": "03-bill-of-lading.pdf", "pages": "1-2", "type": "bill_of_lading"},
+    {"file": "04-certificate-of-origin.pdf", "pages": "1", "type": "certificate_of_origin"},
+    {"file": "05-health-certificate.pdf", "pages": "1-2", "type": "health_certificate"},
+    {"file": "06-quality-certificate.pdf", "pages": "1-2", "type": "quality_certificate"},
+    {"file": "07-certificate-of-analysis.pdf", "pages": "1", "type": "certificate_of_analysis"},
+    {"file": "08-insurance.pdf", "pages": "1", "type": "insurance"},
+    {"file": "09-arrival-notice.pdf", "pages": "1", "type": "arrival_notice"},
+    {"file": "10-freight-invoice.pdf", "pages": "1", "type": "freight_invoice", "note": "Local terminal, documentation and cleaning charges at Varna (BGN 803.06)"},
+    {"file": "11-freight-invoice.pdf", "pages": "1", "type": "freight_invoice", "note": "Inland haulage Varna to Devnya (post-arrival)"},
+    {"file": "12-delivery-order.pdf", "pages": "1", "type": "delivery_order"},
+    {"file": "13-safety-data-sheet.pdf", "pages": "1-10", "type": "safety_data_sheet"}
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "USD",
+    "invoice_total": "41859.00",
+    "incoterm": "CIF",
+    "incoterm_place": "VARNA",
+    "gross_mass_kg": "54838",
+    "packages_count": "404",
+    "packages_kind": "PC",
+    "country_of_dispatch": "CN"
+  },
+  "lines": [
+    {
+      "match": {"row": 1},
+      "description": "PHOSPHORIC ACID 85% FOOD GRADE",
+      "quantity": "13.3",
+      "unit": "TNE",
+      "amount": "10773.00",
+      "net_mass_kg": "13300",
+      "gross_mass_kg": "13870",
+      "commodity_code": "2809200010",
+      "origin": "CN",
+      "packages_count": "380"
+    },
+    {
+      "match": {"row": 2},
+      "description": "PHOSPHORIC ACID 85% FOOD GRADE",
+      "quantity": "39.6",
+      "unit": "TNE",
+      "amount": "31086.00",
+      "net_mass_kg": "39600",
+      "gross_mass_kg": "40968",
+      "commodity_code": "2809200010",
+      "origin": "CN",
+      "packages_count": "24"
+    }
+  ],
+  "findings": {
+    "must": [],
+    "must_not": ["PKG-01", "MASS-01", "MASS-02", "VAL-01", "INC-01", "ORG-02", "DOC-01"]
+  },
+  "ignore": [
+    "header.exporter_name",
+    "header.importer_name",
+    "header.importer_eori",
+    "header.declarant_eori"
+  ]
+}
