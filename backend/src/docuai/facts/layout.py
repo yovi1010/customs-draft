@@ -1,4 +1,6 @@
-"""Ingest entities (ARCHITECTURE.md §6.1): source files, pages and layout lines.
+"""Layout facts (ARCHITECTURE.md §6.1): source files, pages and layout lines.
+
+Ingest produces them; extraction cites them; they live in facts so every stage can read them.
 
 Geometry is normalised to 0..1 in the page's unrotated coordinate space; ``rotation``
 tells the viewer how to turn the page. A layout line is the unit extraction cites.

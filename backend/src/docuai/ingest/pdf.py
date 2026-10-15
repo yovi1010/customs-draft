@@ -11,7 +11,7 @@ from decimal import Decimal
 import pymupdf
 from pydantic import BaseModel, ConfigDict
 
-from docuai.ingest.models import LayoutLine, MediaType, Page, Point, Token
+from docuai.facts.layout import LayoutLine, MediaType, Page, Point, Token
 
 _MAGIC: tuple[tuple[bytes, MediaType], ...] = (
     (b"%PDF-", "application/pdf"),

@@ -605,7 +605,7 @@ customs-draft/
     llm/         provider interface, adapters, record/replay, prompts/                       (2k)
     ingest/      storage, pages, text layer, OCR, layout lines                               (1.5k)
     extract/     segmentation, per-doc-type schemas, citation verification → observations    (2k)
-    facts/       Observation, Suggestion, repositories                                       (1k)
+    facts/       Observation, Suggestion, layout (files, pages, lines), repositories         (1k)
     draft/       field registry, slots, matching, precedence, commands, model                (3k)
     checks/      rule catalogue, tolerances                                                  (1.5k)
     projection/  project(): runs the draft steps, then the checks (§7)                       (0.5k)

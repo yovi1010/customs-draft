@@ -6,7 +6,7 @@ which is what makes the stage cacheable by sha256 (ARCHITECTURE.md §8).
 
 import asyncio
 
-from docuai.ingest.models import IngestedFile, SourceFile
+from docuai.facts.layout import IngestedFile, SourceFile
 from docuai.ingest.pdf import TextLayerPolicy, UnreadableFileError, read_pages, sniff_media_type
 from docuai.ingest.storage import Storage, content_key
 

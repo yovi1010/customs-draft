@@ -16,7 +16,7 @@ from pydantic import JsonValue, SecretStr
 
 from docuai.core.recording import Recorder, RecordingMode, recorded_call
 from docuai.core.retry import ProviderError, RetryPolicy, with_retries
-from docuai.ingest.models import MediaType, Point
+from docuai.facts.layout import MediaType, Point
 from docuai.ingest.ocr import OcrLine, OcrPage, OcrResult
 
 type Json = dict[str, JsonValue]

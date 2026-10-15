@@ -10,7 +10,7 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from docuai.ingest.models import IngestedFile, LayoutLine, MediaType, Point
+from docuai.facts.layout import IngestedFile, LayoutLine, MediaType, Point
 
 
 class OcrLine(BaseModel):
