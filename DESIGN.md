@@ -1,0 +1,276 @@
+# DocuAI: design system
+
+Status: draft for review · 2026-10-15
+
+This is how the app looks, reads and behaves. Read it before you build or change any UI.
+
+- The **values** live in `frontend/src/styles/tokens.css`. This document names the tokens and says when to use them.
+- If this document and the CSS disagree, fix one of them in the same change.
+- Origin: the old `customs_automation/DESIGN.md` palette and the Draft screen (summary tiles, value chips with provenance, grouped TARIC codes), turned into real tokens with one meaning per colour.
+
+---
+
+## 1. Principles
+
+1. **Calm screen for an expert.** The UI is dense, aligned and quiet. Users process many packets a day, so efficiency beats friendliness.
+2. **Colour means something, or it isn't there.** Neutral slate everywhere. Colour is for status and the one primary action. If everything is amber, nothing is.
+3. **Every value shows where it came from.** A provenance line ("from invoice p2", "suggestion · 82%", "edited by you") goes under every value that matters.
+4. **One thing selected, one place to look.** Selecting a field, finding or document shows it in the inspector. There are no modals in the core flow.
+5. **Never move content under the user.** Live updates fill in around the user. They never change the field the user is editing, and they never shift the row under the cursor.
+6. **Keyboard first, mouse friendly.** Everything a broker repeats can be done without the mouse.
+
+## 2. How coherence is enforced
+
+A document alone doesn't keep a UI consistent. These do:
+
+- **Tokens only.** Raw colours, sizes and shadows exist only in `tokens.css`.
+  - Stylelint rejects hex/rgb values and `!important` everywhere else.
+  - ESLint rejects the `style` prop.
+- **Semantic names in components.** Components use semantic tokens (`--color-border`), never primitives (`--slate-200`). Primitives are visible only inside `tokens.css`. That way dark mode or a rebrand later is a token swap.
+- **Shared components.** Screens are composed only from components in `frontend/src/ui/`. A new visual pattern means three things in the same change:
+  - a new component;
+  - an entry on the `/design` page;
+  - a section here.
+- **The `/design` page.** It is a route in the app showing every component in every state, in both languages. In CI, Playwright screenshots it, so visual drift fails the build.
+- **One formatter.** Numbers, money, mass, dates and codes are formatted only through `frontend/src/format.ts` (§7). No `toFixed` and no string concatenation in components.
+
+## 3. Tokens
+
+### 3.1 Colour: neutrals and action
+
+| Token | Value | Use |
+|---|---|---|
+| `--color-chrome` | `#1E293B` | top navigation bar only |
+| `--color-canvas` | `#F8FAFC` | app background, table header, tile strip |
+| `--color-surface` | `#FFFFFF` | panes, cards, inputs |
+| `--color-surface-hover` | `#F1F5F9` | row and control hover, ghost input hover |
+| `--color-border` | `#E2E8F0` | 1px hairlines, the main divider |
+| `--color-border-strong` | `#CBD5E1` | pane separators, input borders when shown |
+| `--color-ink` | `#0F172A` | titles, keys, values that must be read first |
+| `--color-body` | `#334155` | body text, cell values |
+| `--color-muted` | `#64748B` | labels, provenance lines, metadata |
+| `--color-action` | `#2563EB` | the primary button, links, active tab, focus ring |
+| `--color-action-hover` | `#1D4ED8` | hover on action elements |
+| `--color-action-subtle` | `#EFF6FF` | selected row, chip or finding |
+| `--color-action-border` | `#93C5FD` | hover border on selectable items |
+
+### 3.2 Colour: status
+
+Each colour has one meaning.
+
+| Token set | Values (fg / bg / bar) | Meaning | Used for |
+|---|---|---|---|
+| `--status-attention-*` | `#92400E` / `#FFFBEB` / `#D97706` | **needs your input** | decision and missing fields, decision findings |
+| `--status-check-*` | `#92400E` / — / `#D97706` (ring only) | **worth a glance** | low-confidence values, machine suggestions |
+| `--status-edited-*` | `#1D4ED8` / — / — | **your value** | fields set by a user command |
+| `--status-error-*` | `#991B1B` / `#FEE2E2` / `#DC2626` | **broken or blocking** | the 3 blockers, unreadable documents, XML invalid |
+| `--status-ok-*` | `#166534` / `#DCFCE7` / — | **done** | "Saved", export complete. Use sparingly. |
+| `--color-evidence-*` | stroke `#CA8A04`, fill `rgba(250,204,21,.30)` | **"it's here"** | polygon highlight on the document page only |
+
+Confident, automatic values have **no status colour**. That is intentional: quiet is the normal state.
+
+### 3.3 Typography
+- **Sans:** `Inter` (self-hosted, variable), falling back to `Segoe UI, Roboto, sans-serif`. **Mono:** `JetBrains Mono`, falling back to `SF Mono, monospace`.
+- **Tabular numbers:** `font-variant-numeric: tabular-nums` on every number.
+- **Mono is for codes only:** TARIC/CN codes, EORI, LRN and document numbers.
+
+| Token | Size / line height | Weight | Use |
+|---|---|---|---|
+| `--text-xs` | 11 / 16 | 500 | chip provenance line, badges |
+| `--text-sm` | 12 / 16 | 500 | labels (tiles: uppercase, tracking .04em), table header (600), metadata |
+| `--text-base` | 14 / 20 | 400 | body, cells, inputs |
+| `--text-md` | 16 / 24 | 600 | section and pane headers |
+| `--text-lg` | 20 / 28 | 600 | inspector title |
+| `--text-xl` | 24 / 32 | 700 | page title (Inbox only, since the workspace uses the packet bar) |
+
+### 3.4 Spacing, radius, elevation, motion
+- **Spacing.** A 4px base with an 8px rhythm: `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-6` 24, `-8` 32, `-12` 48. Use 4 and 12 only inside dense components (cells, chips).
+- **Radius.** `--radius-control` 6 (buttons, inputs, chips), `--radius-card` 8 (cards, panes), `--radius-pill` 999 (badges, counts). Nothing larger.
+- **Elevation.**
+  - `--shadow-card` is `0 1px 2px rgba(15,23,42,.05)`.
+  - `--shadow-overlay` is `0 10px 15px -3px rgba(15,23,42,.10)`, for menus, popovers and the export dialog only.
+  - Panes are separated by borders, not shadows.
+- **Motion.** `--duration-fast` 120ms (hover, focus), `--duration-base` 200ms (pane and inspector transitions). Live-filled values flash `--color-action-subtle` once, for 600ms. Under `prefers-reduced-motion`, everything is instant.
+
+## 4. Field and finding status
+
+This is the most important table in the document. Every screen uses the same mapping.
+
+| Field status | Dot | Left bar | Provenance line (examples) |
+|---|---|---|---|
+| auto | none | none | `from invoice p1` · `from packing list` · `Σ of lines` |
+| check | amber ring | none | `suggestion · 82%` · `low confidence` |
+| decision | amber filled | amber 3px, on `--status-attention-bg` | `2 sources disagree` |
+| missing | amber filled | amber 3px, on `--status-attention-bg` | `Missing · required for XML` |
+| edited | blue filled | none | `edited by you` |
+| stale edit | blue ring | amber 3px | `edited by you · document now reads 12` |
+
+| Finding severity | Where | Visual |
+|---|---|---|
+| blocker | banner at the top of the workspace (packet-level, rare) | error colours, icon, one action |
+| decision | attention queue | card with amber left bar |
+| check | attention queue | card, amber ring icon, no bar |
+| info | attention queue (collapsed group "n notes") | muted card |
+
+**Rules**
+- **Colour is never the only signal.** Every dot has text: the provenance line, or a label for screen readers.
+- **The amber bar always means "needs your input"**, nothing else. The old app used a similar amber bar for "edited". Don't repeat that.
+- **The primary button and the action blue** are for actions. The edited dot is the only non-action use of blue, and it is small.
+
+## 5. Layout
+
+- **Desktop first.** The minimum supported width is 1280px; the design targets 1440–1920. Many brokers use two monitors, and the inspector can be popped out later (M4).
+- **App shell:** a top bar (48px, `--color-chrome`), then content.
+- **Inbox:** one column, max width 1200px. The whole window is the drop target: dragging files in shows a full-window overlay, "Drop to create a packet".
+- **Workspace:** a CSS grid, with each pane scrolling on its own. The page itself never scrolls.
+  ```
+  [ packet bar 48px: name · document chips · status counts · Export ]
+  [ attention 300px | draft minmax(0,1fr) | inspector 440px (resizable 360–720, remembered) ]
+  [ footer 40px: "Unsigned local draft · not a filing" · Saving… / Saved ]
+  ```
+  - Below 1440px, the attention pane collapses to a 56px rail showing counts.
+  - Below 1280px, the inspector becomes a drawer over the draft.
+  - Dropping files on the workspace adds them to the current packet.
+- **Draft pane, top to bottom:**
+  1. Tile strip: Shipment · Parties · Values · Packages and mass · Customs office.
+  2. Goods table.
+  3. Nothing else; source comparison lives in the inspector.
+- **Goods table:**
+  - Columns: Line | Description | Packages | Net (kg) | Gross (kg) | TARIC | Origin | Value | Duty (est.).
+  - Numeric columns are right-aligned. Fixed column widths. The header is sticky.
+  - Row height is 48px (two-line chips). Compact mode is 36px, with the provenance line shown on hover.
+  - Horizontal scroll happens inside the table only.
+
+## 6. Components
+
+All components live in `frontend/src/ui/`. Each one appears on `/design` in every state listed here.
+
+- **Button.**
+  - Variants: `primary` (one per view; in the workspace it's Export), `secondary`, `ghost`, `danger-ghost`.
+  - Heights: 28px (sm), 32px (md).
+  - Icon-only buttons must have an `aria-label`. Icons come from `lucide-react`; don't mix in another icon set.
+- **Ghost input** (cell and inspector editing).
+  - It looks like plain text until hover (`--color-surface-hover`) or focus (white, with a 2px focus ring).
+  - **Saves on blur or Enter. Esc reverts.** There are no Save buttons anywhere.
+  - An invalid value shows a red ring, and the message appears in the inspector.
+- **ValueChip.** The core pattern, two lines:
+  - top line: the value (mono for codes, tabular numbers);
+  - bottom line: provenance (`--text-xs`, muted);
+  - a status dot on the left.
+
+  Clicking it selects the field. States: default, hover, selected, attention, check, edited, loading (skeleton), stale.
+- **StatusDot.** 8px. Variants as in §4. Always paired with text.
+- **SummaryTile.**
+  - Content: an uppercase label with "›", a value line (`--text-base`, 600, ellipsis), and a sub-line (`--text-sm`, muted).
+  - The attention variant adds the amber bar.
+  - Clicking it opens the header group in the inspector.
+- **DocumentChip.**
+  - Content: a document-type icon, the type label and the page range, with a dropdown to change the type.
+  - States: processing (inline spinner), ready, failed (error ring, "couldn't read"), excluded (muted, struck through).
+- **FindingCard.**
+  - A severity icon.
+  - A title: one line, at most 8 words.
+  - A body: what each source says, and which value the draft used and why.
+  - Up to 3 actions, the first being the recommended one.
+  - States: default, selected, resolved (collapses to one line with "Undo").
+- **Inspector.** Top to bottom:
+  1. a header (field label, EUCDM DE number in muted text, status);
+  2. the value editor;
+  3. candidates, one row per source (document chip, value, "Use this");
+  4. the rule explanation;
+  5. the DocumentViewer.
+- **DocumentViewer.**
+  - A PDF.js page, fitted to width, with page navigation and zoom.
+  - The evidence polygon is drawn with `--color-evidence-*` and auto-scrolled into view.
+  - When sources disagree, one tab per candidate source.
+  - Images use the same overlay.
+- **Banner.** Two kinds: info ("Recalculating…") and blocker. At most one on screen.
+- **Skeleton.** Static blocks the same size as the final content. No shimmer and no spinners in tables.
+- **Dialog.** Used only for Export and for destructive confirmations (removing a line, excluding a document).
+- **Toast.** Only for events that happen in the background, such as "Export ready". "Saved" lives in the footer.
+- **EmptyState.** Inbox: "Drop a packet to start". One line of explanation, no illustrations.
+
+## 7. Formatting (`format.ts`)
+
+The format follows the UI locale. The default is **bg**; **en** is also supported.
+
+| Kind | bg | en | Notes |
+|---|---|---|---|
+| Number | `1 234,56` | `1,234.56` | `Intl.NumberFormat`; bg groups with a narrow no-break space |
+| Money | `48 320,00 EUR` | `48,320.00 EUR` | ISO code after the amount in both locales; 2 decimals |
+| Mass | `1 226,5 kg` | `1,226.5 kg` | up to 3 decimals, trailing zeros trimmed; exact value in the inspector |
+| Quantity | `240 PCE` | `240 PCE` | unit code, with the human-readable unit name on hover |
+| TARIC / CN | `8481 80 81 90` | same | grouped 4-2-2-2 with thin spaces, mono; copying gives digits only |
+| Date | `01.10.2026` | `1 Oct 2026` | exports use ISO 8601 |
+| Country | `TR` | `TR` | ISO-2 code, full name on hover |
+| Percent | `2,2 %` | `2.2%` | |
+
+**Never show raw enums, internal keys or IDs.** Every enum value has an i18n label, and a unit test checks that no enum value lacks one.
+
+## 8. Content and voice
+
+- **i18n everywhere.** Every string goes through i18n, keyed by component (`workspace.finding.PKG-01.title`). A test fails if a key is missing in bg or en.
+  - Catalogues use ICU MessageFormat, so plurals work per language.
+  - Adding a language (ro, sk, it …) means adding one catalogue file and a reviewed glossary, with no code changes (ARCHITECTURE.md §5.7).
+  - Layouts must tolerate text up to 40% longer than English: no fixed-width labels.
+- **Style:** sentence case, no exclamation marks, no "please", no "successfully".
+- **Findings follow one pattern:**
+  - **Title:** the problem, e.g. "Package count differs".
+  - **Body:** what each source says, and what the draft used and why, e.g. "Packing list 10 PX · CMR 12 PX. Draft uses packing list (precedence)."
+  - **Actions:** verbs, e.g. "Use CMR", "Keep packing list", "Enter value".
+- **Honest labels:**
+  - Estimates say "estimate".
+  - Suggestions say "suggestion".
+  - The app never implies filing; the footer always reads "Unsigned local draft · not a filing".
+- **Terminology.** Use the official Bulgarian customs terms. A broker should confirm the glossary below before M1 copy is final.
+
+| en | bg (verify) |
+|---|---|
+| customs value | митническа стойност |
+| supplementary units | допълнителни мерни единици |
+| gross / net mass | бруто / нето маса |
+| country of origin | държава на произход |
+| commodity code | код на стоката (КН / TARIC) |
+| customs office | митническо учреждение |
+| declarant / importer | декларатор / вносител |
+| packages | опаковки (колети) |
+
+## 9. Interaction
+
+- **Selection.** One selected thing at a time: a field, finding or document. The URL reflects it (`?sel=lines.<key>.commodity_code`), so a link opens that exact field.
+- **Saving and undo.**
+  - Saves are automatic and immediate. The footer shows "Saving…", then "Saved".
+  - `Ctrl+Z` undoes the last command by appending a `Revert` command.
+  - Resolved findings keep an "Undo" link.
+- **Keyboard:**
+
+  | Key | Action |
+  |---|---|
+  | `J` / `K` | next / previous finding |
+  | `↑ ↓ ← →` | move between table cells |
+  | `Enter` | edit or accept |
+  | `Esc` | cancel or close |
+  | `1`–`3` | choose a candidate |
+  | `E` | edit the selected field |
+  | `/` | search lines |
+  | `?` | show all shortcuts |
+
+- **Live updates.**
+  - New values fade in, with one flash.
+  - A row being edited is never re-rendered.
+  - If the value in the focused field changes on the server, an inline note appears: "updated while you were editing · use new value". The user's input is not overwritten.
+- **Drag and drop.** Supported everywhere. Dropping on the Inbox creates a packet; dropping on a workspace adds files to it.
+
+## 10. Accessibility
+
+- **Contrast.** WCAG 2.2 AA for text and controls. Amber text uses `#92400E`, not the bar colour.
+- **Focus ring.** Always visible on keyboard focus: 2px `--color-action`, with a 2px offset.
+- **Real elements.** Everything interactive is a real `button` or `a`. Grids use the ARIA grid pattern.
+- **Evidence has a text alternative.** The inspector shows the cited text line, not only the polygon.
+- **Motion.** `prefers-reduced-motion` is respected.
+
+## 11. Out of scope for v1, but already planned for
+
+- **Dark mode.** Semantic tokens make it a matter of writing a second token file.
+- **Comfortable density.** Toggling it changes the row height and spacing tokens only.
+- **Mobile capture (M4).** It reuses the tokens and the DocumentChip, FindingCard and Button components.

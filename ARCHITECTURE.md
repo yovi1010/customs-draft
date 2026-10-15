@@ -1,0 +1,712 @@
+# DocuAI: architecture
+
+Status: draft for review · 2026-10-15
+
+This is the foundation document. Read it before you change structure, add a module or add a dependency.
+The engineering rules in §3 are not optional. They exist because the previous codebase (`customs_automation`) broke down without them. §15 explains why.
+
+---
+
+## 1. Product in one paragraph
+
+DocuAI helps customs brokers and trade compliance officers. You drop a document packet (invoice, packing list, CMR or B/L, proof of origin). In under a minute you get an **import declaration draft** you can download. Every value is linked to the place in the document it came from, and the few things that need a human are highlighted. It is a **helper, not a gate**: it almost never stops you from finishing.
+
+## 2. Product principles
+
+1. **Draft first.** Every packet produces a draft. Fill every field you can, and never leave a field blank just because you are unsure.
+2. **Attention, not permission.** Never ask the user to confirm intermediate steps. Show where the system is unsure and why, and let the user fix it in any order or not at all.
+3. **Every value has a source.** A value comes from a document region, a rule, a reference lookup or a user command, and the UI can always show which.
+4. **Blockers are rare.** There are only three hard stops:
+   - no invoice-like document in the packet;
+   - no readable goods lines;
+   - no readable files.
+
+   Everything else is a finding.
+5. **Fast.** Something visible within 2 s of the drop. A usable draft for a typical 4–6 document packet in under 60 s. Edits feel instant (under 100 ms).
+
+## 3. Engineering rules
+
+### The five rules
+
+1. **Facts are immutable.** Extraction writes `Observation`s: a value plus its source (document, page, polygon), confidence, and the extractor version. Nothing downstream changes them. Re-extraction writes new observations next to the old ones.
+2. **User decisions are commands.** Every user action is an append-only `Command`: choose a candidate, set a value, change a document type, accept an HS suggestion. To undo, append a new command. Commands are never pre-filled with machine values.
+3. **The draft is a projection.** `draft = project(facts, reference data, precedence, commands)`. It is a pure, deterministic function, fast enough to run on every keystroke. The draft is never edited directly, and it is never the source of truth.
+4. **No special cases in code.** Logic specific to one supplier, product, layout or language does not go in the code. It goes into one of:
+   - prompt hints (data);
+   - the rule catalogue (data);
+   - company memory;
+   - a corpus test packet.
+
+   Review rejects code like `if "inovyn" in description`.
+5. **LLMs perceive, code decides.** LLMs classify documents, extract values with citations and suggest HS codes. Deterministic code does all normalisation, arithmetic, comparison, precedence and unit conversion.
+
+### Guardrails
+
+- **One path.** There are no feature flags that fork the pipeline. An experimental extractor is a new `extractor_version`, compared on the corpus and then switched over. Old versions are deleted, not kept behind a flag.
+- **Small files.** No source file over 500 lines, enforced in CI. Each module has a line budget (§13). If we reach it, we stop and look at why.
+- **Types at boundaries.** Pydantic models cross module boundaries. Values typed `dict[str, object]`, `Any` or `object`, and `getattr` duck typing, are not allowed across modules. Money, mass and quantities use `Decimal`, never `float`.
+- **No regex on document text.** Finding values in documents is the LLM's job, with citations. Regex is allowed only:
+  - in `core/validators`, to check the format of values that have already been extracted (EORI, LRN, HS digits, ISO codes, MRN, container check digits);
+  - inside number parsing.
+
+  A CI check rejects `import re` anywhere else.
+- **Async I/O.** All I/O is async. CPU-heavy work (PDF rendering) goes through `asyncio.to_thread`. Threads never run their own event loops.
+
+## 4. Scope
+
+**v1 (the "switch-over" release, end of M3):**
+- **Declaration:** import, standard procedure, H1 dataset, Bulgarian BG415A XML (MISV 5.07). Default template is `H1 / IM / A / 40 / 00 / 000`.
+- **Documents:** every document is classified. Extraction effort is tiered by what the document changes in the declaration (§4.1).
+- **Inputs:** PDF (native or scanned), JPG and PNG. Merged multi-document PDFs are split.
+- **Outputs:** the draft on screen; BG415A XML (whenever the XSD validates); an Excel export of lines; a PDF summary with a cover sheet listing unresolved findings.
+- **Helpers:** HS code suggestions, a TARIC duty estimate (informational only, because MISV computes the real duty), and customs value with freight and insurance additions.
+- **Languages:** UI in Bulgarian and English from day one.
+
+**Not in v1:**
+- export and transit declarations;
+- chat;
+- the mobile app;
+- email intake;
+- multi-user review and assignment;
+- company memory beyond HS codes.
+
+### 4.1 Document types
+
+A document is worth extracting only if it changes at least one of:
+- a declaration value;
+- the duty outcome;
+- a document code required on the declaration (DE 12 03).
+
+Everything else is classified and stored, but not extracted.
+
+Document types and their extraction schemas live in a **registry (data)**. Adding a type means adding a schema, a prompt and a corpus packet; no pipeline code changes. The classifier can use a broad label set (the old app had 58 types), because extraction effort follows the tier, not the label.
+
+| Tier | Types | Extracted | Why it matters |
+|---|---|---|---|
+| 1 · full | commercial and proforma invoice, packing list, CMR, B/L, sea waybill, AWB, rail waybill | all header and line fields | the draft itself |
+| 2 · key fields | EUR.1, EUR-MED, origin statement on the invoice, certificate of origin | number, date, issuer, origin, invoices covered | preferential duty; non-preferential origin for anti-dumping and similar measures |
+| | A.TR | number, date, invoices covered | proves free-circulation status (EU–Turkey customs union), not origin; gives the duty exemption |
+| | freight invoice, insurance certificate or policy | amount, currency, route or place | customs value additions (EXW, FCA, FOB …) |
+| | transit declaration (T1/TAD), temporary storage, notice of arrival | MRN or reference, office, packages, gross mass | previous document on the declaration; cross-checks |
+| | phytosanitary, veterinary/health, CHED, CITES, import licence, inspection and conformity certificates | type, number, date, issuer, goods and quantity covered | documents required by TARIC measure conditions |
+| 3 · classify and store | certificate of analysis or quality, technical or safety data sheet, mill test, weight certificate, contracts, orders, payment documents | nothing by default | CoA and technical sheets go to the HS agent as context (composition, purity); otherwise archive |
+
+**TARIC measure conditions decide which certificates matter.**
+1. For each commodity code and origin, the `reference` stage loads the measures and their conditions, e.g. "N851 phytosanitary certificate required".
+2. The projection looks for a matching document in the packet.
+3. If it finds one, the document's code, number and date go onto the item.
+4. If it doesn't, the projection raises `DOC-02`, e.g. "TARIC requires a phytosanitary certificate (N851) for this code".
+
+That way certificates are checked against what the law requires for this code, instead of being extracted "just in case".
+
+## 5. User experience
+
+There are two screens. Export is a dialog.
+
+### 5.1 Inbox
+- Shows a list of packets with their status: *Processing · Needs attention (n) · Draft ready · Exported*.
+- **Dropping files anywhere in the app creates a new packet and opens its workspace immediately.** There is no confirmation screen in between.
+
+### 5.2 Workspace
+
+```
+┌ Packet TR-0412 · Import H1   [Invoice ▾][Packing list ▾][CMR ▾][+]   2 decisions · 1 check   [Export] ┐
+├──────────────┬────────────────────────────────────────────────┬──────────────────────────┤
+│ ATTENTION    │ Shipment │ Parties │ Values │ Packages & mass │ Office │ INSPECTOR                │
+│ queue        │ ──────────────────────────────────────────────── │  field detail + candidates│
+│ (by impact)  │ Line │ Description │ Pkgs │ Net │ Gross │ TARIC │ │  ───────────────────────  │
+│              │      │             │      │     │       │ Origin│ │  source page, bbox        │
+│              │      │             │      │     │       │ Value │ │  highlighted (PDF.js)     │
+├──────────────┴────────────────────────────────────────────────┴──────────────────────────┤
+│ Unsigned local draft · not a filing                         Saved ✓                          │
+└───────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Top bar**
+- **Document chips.** Each one shows the detected type with a dropdown to fix it inline. Fixing a type appends a `SetDocumentType` command and re-extracts only that document. **There is no step where the user approves each classified file.**
+- **Status counts:** decisions, checks and blockers.
+- **Export.** Always enabled.
+
+**Left: attention queue**
+- Shows findings sorted by impact (value or duty affected, then severity).
+- Each card says what the problem is, which value the draft used, and the rule behind that choice. It has 1–3 action buttons, and each button is a command template.
+- Keyboard: `J`/`K` to move between findings, `1`/`2`/`3` to pick a candidate, `Enter` to accept, `E` to edit.
+
+**Centre: the draft.** This carries over the current Draft screen, which the user likes:
+- **Summary tiles:** Shipment · Parties · Values · **Packages and mass** (new; the old screen had no weights) · Customs office. A tile opens its header fields in the inspector.
+- **Goods table:** Line | Description | Packages | Net (kg) | Gross (kg) | TARIC | Origin | Value | Duty (est.).
+- **Two-line value chips.** The value goes on top, and a provenance line goes underneath: "from invoice", "suggestion", "typed", "Art. 70".
+- TARIC codes are grouped 4-2-2-2.
+- **Field status.** Every field has a status dot:
+  - auto (confident);
+  - check;
+  - decision (sources disagree);
+  - edited (a user command);
+  - missing.
+
+  Missing and edited fields keep the amber left bar.
+- Inline editing saves on blur. Every input auto-saves, so there are no "Save" buttons.
+
+**Right: inspector.** This replaces the old modal "sheets", so there are no modals in the core flow.
+- Selecting a chip, tile or finding opens:
+  - the field's detail: chosen value, candidates from each document, the rule used, and actions;
+  - the **full source page with the evidence polygon highlighted**.
+- If documents disagree, there is one tab per candidate source.
+- The TARIC detail shows the code hierarchy, "why this code", alternatives and measures.
+- The value detail shows a ledger from item price, through additions and deductions, to the customs value.
+
+**Live fill**
+- The workspace streams in over SSE: document chips → header → lines → HS suggestions → findings.
+- Cells being refreshed show skeletons, and the "Recalculating…" banner is kept.
+- The user can work while processing continues.
+
+### 5.3 Export dialog
+- PDF summary and Excel are always available.
+- BG415A XML is available whenever it validates against the XSD. If it doesn't, the dialog lists the missing mandatory fields, each linked to the field in the workspace.
+- The cover sheet lists every unresolved finding.
+
+### 5.4 Design language
+**[DESIGN.md](DESIGN.md) covers this in full.** It defines tokens, status semantics, components, formatting, voice, interaction and accessibility, and how all of it is enforced (tokens only, a shared component library, the `/design` page with visual regression tests).
+
+### 5.5 Inconsistencies: draft first, then resolve
+- **An inconsistency never stops the draft.** Only the three blockers in §2 do. Instead, the projection:
+  - picks a value by precedence (§9.2);
+  - marks the field `decision`;
+  - shows every source's value in the inspector;
+  - raises a finding ranked by impact.
+- **For each finding, the user can:**
+  1. **Resolve it.** Choose a candidate or type a value. This is one command; the projection reruns in milliseconds and updates totals, customs value, the duty estimate and the checks. No LLM call is made.
+  2. **Accept it as is.** Keep the draft's value, optionally with a note. The finding is marked accepted and stays on the export cover sheet.
+  3. **Leave it open.** Export still works. The export dialog notes "n decisions still open", and the cover sheet lists them.
+
+  Some mismatches can't be resolved on screen (e.g. the CMR says 12 pallets and the packing list says 10). Options 2 and 3 exist for those.
+- **Recalculation is scoped to what changed** (target times):
+
+  | User action | What reruns | Target |
+  |---|---|---|
+  | choose or edit a value, accept a finding | projection only | < 100 ms |
+  | change origin or commodity code | projection + TARIC lookup for the affected lines | 1–3 s |
+  | change a document's type | re-extract that document only; the others come from cache | 10–30 s |
+  | add or replace a document | ingest + extract the new document | 10–30 s |
+
+- **Corrected documents.** When a supplier sends a corrected invoice, the user drops it into the same packet and marks it as replacing the old one (`SupersedeDocument`).
+  - Edits that still apply are kept.
+  - Edits whose underlying value changed become stale-edit findings (§6.5).
+  - Starting a new packet is always possible, but should rarely be needed.
+
+### 5.6 How this draft was prepared
+A **Preparation** summary sits at the top of the attention pane and is also page 1 of the PDF export. It covers:
+- the documents found: type, pages, and how each was read (text layer or OCR);
+- counts of fields from documents, derived by rules, suggested, edited and missing;
+- open decisions and checks;
+- the reference data used: TARIC date, exchange rate date and source;
+- extractor and model versions.
+
+Each field also has its own trace in the inspector:
+- the cited source line(s), with the box highlighted on the page;
+- what the other sources say;
+- the precedence rule or calculation used;
+- for HS codes, the reasoning steps with cited sources (§10.1).
+
+### 5.7 Languages
+
+These are three separate concerns.
+
+1. **UI language.**
+   - v1 ships bg and en. Strings live in ICU MessageFormat catalogues (`frontend/src/i18n/<lang>.json`), which handle plural rules (bg, ro, sk and it all differ).
+   - The backend sends findings and errors as message keys plus parameters, never as text.
+   - Numbers and dates go through `Intl` with the user's locale, so `ro-RO`, `sk-SK` and `it-IT` format correctly automatically.
+   - **Adding a language means adding one catalogue file and a reviewed customs glossary. No code changes.** CI fails if a key is missing.
+   - Language is a per-user setting, switchable from the top bar.
+2. **Document language.** Extraction is language-agnostic: the same prompts read Turkish, Chinese or German invoices. There are no per-language keyword lists or code. The corpus should include several languages.
+3. **Declaration country.** This is independent of UI language: a Romanian broker needs the Romanian national format.
+   - The draft is a canonical EUCDM model (§11), so another country means a new export adapter plus its code lists, not a rewrite.
+   - v1 ships BG415A only.
+
+## 6. Domain model
+
+All entities are Pydantic models with `frozen=True` unless stated otherwise. IDs are strings with a type prefix.
+
+```
+Packet ─┬─ SourceFile ── Page ── LayoutLine (text + polygon + token ids)
+        ├─ Document  (logical doc: file + page range + type)
+        ├─ Observation*   (immutable facts, cite LayoutLines)
+        ├─ Suggestion*    (immutable HS/TARIC/reference results, keyed by inputs)
+        ├─ Command*       (append-only user decisions)
+        └─ → project() → DraftState { draft: ImportDeclarationDraft, findings: Finding[] }
+```
+
+### 6.1 Ingest entities
+- `SourceFile`: `file_id`, `sha256`, `filename`, `media_type`, `size`, `storage_key`. Files are deduplicated by sha256 across packets.
+- `Page`: `page_id = f"{sha256}:{n}"`, plus `width`, `height`, `rotation`, `text_source` (`native` or `ocr`), and a render key.
+- `LayoutLine`: `line_id`, `page_id`, `text`, `polygon` (normalised 0–1), `token_ids`. This is the unit that extraction cites.
+- `Document`: `document_id = f"{sha256}:{first_page}-{last_page}"`, plus `doc_type`, `type_confidence`, `language`. Its identity is stable across re-runs.
+
+### 6.2 Facts
+- Facts use `Observation`, ported as-is from `customs_automation/src/customs_assistant/core/observations.py`. It is content-addressed and frozen, and carries the source polygon, the extractor and its version, and a config hash.
+- **Goods rows.** Row observations also carry `row_id`, built with `build_extraction_source_row_id(ExtractionSourceRowIdentity)`. That ID is derived only from source coordinates (document, page, table, row number), **never from text or values**.
+- **Field keys.** `field_key` comes from a controlled registry (`draft/field_keys.py`), for example `invoice.total_amount`, `row.quantity`, `row.unit` or `packing.gross_mass`. Values outside the registry are rejected at write time.
+
+### 6.3 Quantity slots
+
+This is how pallets vs pieces is solved. Observations are normalised into **separate slots** before anything is compared:
+
+| Slot | Content | Typical sources |
+|---|---|---|
+| `packages` | count + kind code (CL017, e.g. PX) + marks | packing list, CMR, B/L |
+| `commercial_qty` | value + unit as invoiced | invoice |
+| `supplementary_units` | value + unit **required by the TARIC measure** for the code | derived: commercial qty converted to the measure's unit, otherwise a finding |
+| `net_mass_kg` / `gross_mass_kg` | Decimal kg | packing list, CMR, B/L, invoice |
+| `amount` | Decimal + ISO currency | invoice |
+
+- Unit families come from the ported `measurement_units.py` (pallet is PACKAGES, pcs is COUNT, kg is MASS).
+- **A comparison only happens within a slot.** "480 PCS vs 10 PAL" is never a conflict.
+- Supplementary units are **never** copied from the commercial quantity unless the units match. The old exporter did this; see `docs/porting.md`.
+
+### 6.4 Draft
+
+The draft is `ImportDeclarationDraft`. It mirrors BG415A / the H1 dataset, using EUCDM data-element numbers in the field metadata (§11).
+
+```python
+class DraftField[T](BaseModel):
+    value: T | None
+    status: FieldStatus           # auto | check | decision | edited | missing
+    decision: FieldDecision
+
+class FieldDecision(BaseModel):
+    candidates: tuple[Candidate, ...]      # each: normalized value + observation_ids + source doc type
+    chosen_by: Rule | UserCommand | Derived | Default | NoSource
+    finding_ids: tuple[str, ...]
+```
+
+**Goods lines vs declaration items:**
+- **`GoodsLine`** is one per driver row, which is normally an invoice row. Its key is `line_key = row_id`. **All line-level commands target `line_key`.**
+- **`DeclarationItem`** is a group of goods lines that share commodity code, origin, preference and procedure. Its identity is the sorted set of its `line_key`s.
+  - Grouping is a projection step. It can be turned off per packet with a command.
+  - Because edits live on lines, regrouping never orphans an edit.
+- Manually added lines get `line_key = "manual-<uuid>"`.
+
+### 6.5 Commands
+- Fields: `command_id`, `packet_id`, `actor` (a user id, or `system:<name>` for automatic actions, **never disguised as a user**), `created_at`, `kind`, `target`, `payload`, and `before` (the projected value the user saw).
+- **Targets** are field paths:
+  - `header.gross_mass_kg`
+  - `lines[<line_key>].commodity_code`
+  - `documents[<document_id>].type`
+- **Kinds (v1):**
+  - `SetValue`
+  - `ChooseCandidate`
+  - `ClearValue`
+  - `SetDocumentType`
+  - `ExcludeDocument`
+  - `SupersedeDocument(old, new)`
+  - `AddLine`
+  - `RemoveLine`
+  - `AcceptSuggestion`
+  - `AcceptFinding` (accept as is, with an optional note; it stays on the export cover sheet)
+  - `MarkReviewed`
+  - `SetGrouping`
+  - `Revert(command_id)`
+- **Orphaned commands.** If re-extraction removes a command's target (its `line_key` no longer exists), the command is kept. The projection emits an **orphaned-command finding** that offers a re-attach target, matched by `before` value and description. Edits are never silently dropped.
+- **Stale commands.** If the current document value differs from `before`, the projection emits a **stale-edit** finding: "you set X; the document now reads Y".
+
+### 6.6 Findings
+- Fields: `finding_id = f"{rule_id}:{target}"` (deterministic), `rule_id`, `severity` (blocker, decision, check or info), `targets`, `observation_ids`, `message_key` plus parameters (i18n), `actions` (command templates), and `impact` (an estimate of the value or duty affected).
+
+## 7. The projection
+
+```python
+def project(inputs: ProjectionInputs) -> DraftState: ...
+# ProjectionInputs = observations + documents + suggestions + reference snapshot + precedence + commands + config
+```
+
+It runs in this order. Every step is deterministic, pure and unit-testable.
+
+1. **Documents.** Apply document commands (type, exclusion) to get the active documents.
+2. **Slots.** Normalise observations into slots: parse numbers (`ExactCustomsNumber`), units, currencies and countries.
+3. **Lines.** Build goods lines from driver rows. Match packing-list and B/L rows to invoice rows by article number, description similarity, quantity and position. The matcher is deterministic, and its scores are kept for findings.
+4. **Precedence.** Choose a value for each slot and field from the **single precedence table** (`draft/precedence.yaml`), per field and document type.
+5. **Commands.** Apply field commands in order.
+6. **Derived values.**
+   - totals;
+   - allocation of freight and insurance to lines;
+   - customs value (Art. 70 plus additions);
+   - statistical value;
+   - supplementary units from the TARIC measure snapshot;
+   - the indicative duty estimate.
+7. **Grouping.** Group lines into declaration items.
+8. **Checks.** Run the rule catalogue (§9) to produce findings.
+
+- **Speed.** Target under 50 ms for 200 lines.
+- **Commands are applied synchronously.** `POST /commands` returns the newly projected draft. There is no "Recalculate" button.
+- **I/O outside the projection.** HS suggestions, TARIC measures and exchange rates are fetched by pipeline stages and passed in as immutable `Suggestion`s and reference snapshots. The projection never does I/O.
+
+## 8. Pipeline and jobs
+
+Each stage is keyed by an input hash and stored in `stage_results(stage, input_hash, version) → output`. The cache is **global, not per packet**: the same file with the same extractor version is never processed twice. Failures are isolated per document. A failed document gets `status=failed` plus a finding, and the packet continues.
+
+| Stage | Input key | Output |
+|---|---|---|
+| `ingest` | file sha256 | pages + render + layout lines. Native text via PyMuPDF; Mistral OCR when the text layer is missing or poor. |
+| `segment` | file sha256 + segmenter version | documents (page ranges + type) |
+| `extract` | document id + doc type + extractor version | observations with citations |
+| `reread` | document id + field + page region + extractor version | a focused second look at one field, triggered only by a check (§10.1) |
+| `hs_suggest` | description + article + origin + date + suggester version | HS suggestions (company memory → invoice code → bounded HS agent, §10.1) |
+| `reference` | commodity code + origin + date | TARIC measures (duty, supplementary unit), exchange rate |
+
+**Orchestration**
+- **Queue.** A Postgres-backed queue (`jobs` table, `FOR UPDATE SKIP LOCKED`, lease plus heartbeat). One async worker process.
+- **Concurrency.** Limited per provider.
+- **Retries.** Retry with backoff. **Timeouts are derived, not configured separately**: stage timeout = call timeout × attempts + margin. A parent timeout can never be shorter than its child's.
+- **Durability.** A crash or restart re-claims expired leases. Nothing lives only in process memory.
+- **Events.** Stage completions `NOTIFY` the API, which pushes SSE events (`document.*`, `draft.updated{version}`, `findings.updated`, `hs.suggested`) to the browser. The browser never polls.
+- **Re-projection.** After every stage completion and every command, the draft is projected again and a version bumped.
+
+### 8.1 Reading documents: text layer, OCR and handwriting
+- **Native PDFs:** use the text layer via PyMuPDF. It gives exact text and word coordinates for free, so no OCR is needed.
+- **Scans and photos:** OCR through an `OcrProvider` interface. It returns layout lines with polygons, plus confidence per line or word.
+  - The default is Mistral OCR: good on printed text, and an EU-based provider.
+- **Geometry and confidence matter as much as the text.** Citations need line- or word-level boxes.
+  - Confirm what granularity Mistral OCR returns; the old code normalises block, token and table boxes (`batch/ocr.py:1102`).
+  - If it only returns blocks, highlights will cover a block rather than the exact value.
+- **Handwriting and poor scans** are common on CMRs: weights, plates, stamps. Low-confidence lines, and fields that fail a check, go to the targeted re-read (§10.1): a vision LLM reads the cropped image, and the citation keeps the crop's polygon.
+- **Bake-off in M1** on the 10 real packets. Compare:
+  - Mistral OCR;
+  - Azure Document Intelligence;
+  - Google Document AI;
+  - a vision LLM reading page images directly.
+
+  Azure and Google are both strong on handwriting and return word-level polygons. Measure:
+  - **downstream field accuracy**, not character accuracy;
+  - accuracy on handwritten fields;
+  - geometry granularity;
+  - latency and cost per page;
+  - EU data residency.
+
+  The default can differ by document class, e.g. one engine for print and another for handwriting-heavy CMRs.
+- **OCR is not "agentic".** The agentic part is the re-read, which runs when a check flags a problem.
+
+## 9. Coherence checks
+
+### 9.1 Rule catalogue
+
+Checks are a **catalogue**, not procedural code. Each rule is a small pure function registered with:
+- `rule_id` and severity;
+- the fields it covers;
+- its tolerance, read from `checks/tolerances.yaml`, never duplicated;
+- an i18n message key;
+- suggested actions.
+
+**Initial catalogue (M2):**
+
+| Rule | Check |
+|---|---|
+| `PKG-01` | Package count disagrees across packing list / CMR / B/L |
+| `PKG-02` | Package kind missing or not mappable to CL017 |
+| `MASS-01` | Gross mass disagrees across documents (tolerance 2%) |
+| `MASS-02` | Net mass > gross mass (line or total) |
+| `MASS-03` | Σ line gross ≠ header gross (BG rule RBG022) |
+| `VAL-01` | Σ line amounts ≠ invoice total |
+| `VAL-02` | Currency differs across invoice lines/totals |
+| `INC-01` | Incoterm requires freight/insurance addition (EXW, FCA, FAS, FOB…) and no amount is present |
+| `ORG-01` | Origin on invoice ≠ origin on proof of origin |
+| `ORG-02` | Preference claimed without proof of origin |
+| `PTY-01` | Declarant/importer EORI missing or malformed |
+| `DOC-01` | No transport document |
+| `DOC-02` | A TARIC measure condition requires a document (certificate, licence) that isn't in the packet |
+| `HS-01` | Printed HS code not valid in TARIC on the declaration date |
+| `HS-02` | Code incomplete (6/8 digits) → candidates offered |
+| `SUP-01` | TARIC requires supplementary units that can't be derived |
+| `LINE-01` | Invoice row without packing-list match (and vice versa) |
+| `CMD-01` | Orphaned command (§6.5) |
+| `CMD-02` | Stale edit (§6.5) |
+| `BLK-01..03` | The three blockers (§2) |
+
+### 9.2 Precedence
+
+There is **one precedence table**, used by both the projection and the UI:
+- gross/net mass and packages: packing list > CMR > B/L > invoice
+- value, currency, Incoterm and parties: invoice > proforma
+- origin: proof of origin > invoice
+- transport: CMR / B/L / AWB
+
+The ordering is configurable per company later, in M4.
+
+### 9.3 Flag precision
+
+The share of findings that lead to a change is a tracked metric. A rule whose findings are ignored more than 70% of the time on the corpus gets its tolerance tuned or is removed.
+
+## 10. LLM usage
+
+- **One provider interface** (`llm/`) with adapters for OpenAI, Anthropic, Google and Mistral, ported and slimmed from the old repo.
+  - **Structured outputs only:** JSON schema generated from the Pydantic model.
+  - The interface **never silently drops a parameter**. An unsupported parameter raises an error.
+- **One model per task, set in config:**
+  - `segment`: a cheap model;
+  - `extract` and `hs`: a strong model.
+
+  The models are chosen by a corpus bake-off in M1.
+- **Citation-based extraction**, the only path:
+  1. The model sees layout text with line ids (`[L12] Total gross weight 1.226,00 kg`).
+  2. It returns values that cite line ids and the exact substring.
+  3. Code checks that the substring is really in the cited line and attaches its polygon.
+  4. If the check fails, the value is kept but its confidence is lowered and a `check` finding is raised.
+  5. Tables cite row ids.
+- **Prompts are versioned files** (`llm/prompts/extract_invoice.v1.md`). `extractor_version` = hash(prompt + schema + model). Prompts never mention specific past packets or suppliers.
+- **Record and replay.** At the provider interface, every call is keyed by (model, prompt hash, schema hash, input hash), and the response is stored. Tests and CI run in replay mode. Determinism comes from caching and replay, not from `temperature=0`.
+
+### 10.1 Agentic where it pays, workflow everywhere else
+
+The application is a **deterministic workflow with LLM steps, not a free agent loop.**
+
+Autonomy comes from:
+- no gates (§2);
+- citation-checked extraction;
+- precedence defaults;
+- company memory.
+
+It does not come from letting a model decide the process. A fixed workflow gives:
+- the same kind of trace for every packet;
+- runs that can be reproduced on the corpus with record and replay;
+- parallel extraction per document, which is what makes it fast;
+- predictable cost.
+
+**Bounded agents** are used only where the task is open-ended research. Each has a fixed tool set, a step and time budget, and structured output, and every step is written into the trace:
+
+| Agent | Trigger | Tools | Output |
+|---|---|---|---|
+| HS classifier | a line without a valid, confirmed code | search the nomenclature (CN + TARIC on the declaration date), read section/chapter notes and explanatory notes, search BTI, look up company memory, check TARIC measures | top 3 codes, each with the nomenclature path, reasoning and cited sources |
+| Targeted re-read | a catalogue rule suggests an extraction error (e.g. Σ lines ≠ invoice total, or a citation failed to verify) | a higher-resolution page crop, the layout lines of that region | new observations for that field, with citations |
+
+- **Re-reads are triggered only by catalogue rules**, never by special cases.
+- **Their results are ordinary observations**, and the projection decides between them as usual.
+- **Later (M4+):** agents that act outward, such as drafting an email asking the supplier for a missing CMR. These are always suggestions; the user sends them.
+
+**RAG is for customs knowledge, not for the packet:**
+
+| Source | Access |
+|---|---|
+| packet documents | the whole document in context, with line ids (no retrieval) |
+| CN nomenclature, section/chapter notes, explanatory notes, BTI, classification regulations | RAG (keyword + embeddings, pgvector), cited by id |
+| TARIC measures, duty rates, supplementary units, exchange rates, code lists | exact lookups (API or synced tables), never RAG |
+| company memory | exact lookup (supplier + article), then similarity on the description |
+
+### 10.2 Trace and error attribution
+
+The trace is **data, not logs**.
+- **Every LLM and OCR call is stored**, in the same store as record and replay: provider, model, prompt and schema hashes, input, output, latency and cost.
+- **Every observation links** to the call that produced it (`call_id`) and to the layout lines it cites.
+- **Every layout line keeps** its OCR text, polygon and confidence.
+- **The HS agent stores every step:** tool, arguments, result ids and reasoning.
+
+For any value in the draft, the chain is:
+1. page region
+2. OCR line (text, confidence)
+3. LLM call (cited line ids, raw output)
+4. citation check
+5. normalisation
+6. precedence or rule
+7. commands
+8. final value
+
+**Two viewers read the same data:**
+- **User:** the inspector. Citations (document, page, highlighted box), the other sources, and the rule used.
+- **Developer:** a trace view at `/debug/packets/{id}`, admin only.
+  - It shows the page image with every OCR line overlaid, coloured by confidence.
+  - Clicking a line shows its text and the observations citing it.
+  - Clicking a field shows the whole chain, including the raw LLM call.
+
+**Automatic error attribution.** When a user corrects a value, the system works out where the error came from:
+
+| Signal | Attribution |
+|---|---|
+| the corrected value is in the OCR text of the cited or nearby lines | extraction error (wrong line chosen, or misread) |
+| the corrected value is visible on the page but not in the OCR text | OCR error |
+| the cited line doesn't contain the extracted value | hallucination (the citation check flags this when it happens) |
+| the right value was extracted, but another one was chosen | precedence or rule error |
+| the value isn't in any document | missing data, not an error |
+
+Counts per category per extractor version show which component to improve. An admin action, **"Save as test case"**, turns a corrected packet into a draft corpus packet (with the company's consent, anonymised).
+
+## 11. Declaration model and export
+
+`ImportDeclarationDraft` follows the BG415A XSD (`MISV 5.07`). Field metadata carries the **EUCDM 12-digit DE numbers** from the old `field_catalog.py`, with its known errors fixed (see `docs/porting.md`).
+
+**Header**
+- LRN (`^\d{15}H[09]\d{5}$`);
+- declaration type and additional type;
+- invoice currency and total;
+- total gross mass (= Σ items);
+- total packages;
+- declarant (EORI required), importer, exporter, seller, buyer, representative;
+- lodging office (CL141);
+- transport: mode at border and its nationality, inland mode, arrival means;
+- location of goods;
+- delivery terms (Incoterm + place);
+- country of dispatch;
+- nature of transaction;
+- transport documents (N730…), supporting documents (N380…), previous documents.
+
+**Item**
+- description;
+- CN/TARIC code (HS6 / CN2 / TARIC2) plus additional codes;
+- preference;
+- origin and preferential origin (both can be present);
+- procedure: requested, previous, and additional ×n;
+- gross mass, net mass, supplementary units;
+- packaging ×n (count, CL017 kind, marks);
+- item price;
+- valuation method plus additions and deductions;
+- statistical value;
+- item documents.
+
+**Exports**
+- **Adapters:** `export/bg415a/` (XML writer + XSD validator + bundled XSDs, ported and fixed), `export/excel.py`, `export/pdf.py`.
+- **Duty in the XML.** The XML carries no duty values; MISV computes duty. The in-app duty figure is an **estimate** and is labelled as one.
+- **Code lists** (CL017, CL141, NL0001, NL0005, NL0087, NL0093, NL0102, CL231) are **reference data**, versioned under `reference/codelists/`. The old repo has no list values, so they are built from public sources (§17.1).
+
+## 12. Tech stack
+
+**Backend**
+- Python 3.12, FastAPI, Pydantic v2.
+- SQLAlchemy 2 (async) + asyncpg, Alembic migrations.
+- PostgreSQL 16 for data, the job queue, LISTEN/NOTIFY, and pgvector (the customs knowledge index for the HS agent).
+- PyMuPDF for rendering and the text layer.
+- Mistral OCR for scans.
+- lxml for XML/XSD.
+- openpyxl and reportlab for exports.
+
+**Frontend**
+- React + TypeScript + Vite.
+- TanStack Query.
+- PDF.js (`pdfjs-dist`) with a polygon overlay layer.
+- API types generated from FastAPI's OpenAPI (`openapi-typescript`). **Frontend shapes are generated, never hand-written**, so they can't drift.
+
+**Tooling**
+- `uv`, `ruff`, `mypy --strict`, `import-linter`.
+- pytest + pytest-asyncio.
+- Vitest, Playwright.
+
+**Runtime and storage**
+- Runtime: `docker compose` (postgres, api, worker, web).
+- File storage: a `Storage` interface. Local disk in v1, S3-compatible later.
+
+## 13. Repository layout and dependency direction
+
+```
+customs-draft/
+  backend/src/docuai/
+    core/        ids, Decimal money/quantity types, units, countries, settings, errors      (budget 2k)
+    llm/         provider interface, adapters, record/replay, prompts/                       (2k)
+    ingest/      storage, pages, text layer, OCR, layout lines                               (1.5k)
+    extract/     segmentation, per-doc-type schemas, citation verification → observations    (2k)
+    facts/       Observation, Suggestion, repositories                                       (1k)
+    draft/       field registry, slots, matching, precedence, projection, commands, model    (3k)
+    checks/      rule catalogue, tolerances                                                  (1.5k)
+    hs/          suggestions: company memory, TARIC validation, BTI retrieval, LLM           (2k)
+    reference/   TARIC measures, exchange rates, code lists (snapshots by date)             (1.5k)
+    export/      bg415a/, excel, pdf                                                         (2k)
+    jobs/        queue, worker, stages, events                                               (1.5k)
+    api/         FastAPI routers (thin), SSE, auth                                           (1.5k)
+  backend/tests/
+  frontend/src/  app/, inbox/, workspace/ (attention, draft, inspector, viewer), ui/ (shared components), design/ (/design page), api/ (generated), i18n/, styles/tokens.css, format.ts
+  corpus/        packets/<id>/{files/, expected.json, notes.md, recordings/}
+  docs/          porting.md, test-packets.md, decisions/
+```
+
+Budgets are in lines of code. The total target for the v1 backend is about 20k.
+
+**Allowed imports** (enforced by `import-linter`):
+
+```
+api → jobs → {ingest, extract, hs, reference, export} → draft → facts → core
+checks → draft (model only) · llm ← {extract, hs} · nothing imports api
+```
+
+**Thin routes.** Routes validate input, call one service function and return a response model. No business logic lives in `api/`.
+
+## 14. Testing
+
+1. **Unit.** The projection, rules, slots, the matcher and number parsing. They are pure and fast, and make up the bulk of tests.
+2. **Corpus.** These are the specification: the 10 real packets (7 for development, 3 held out) plus synthetic packets, each with `expected.json` giving expected field values, expected findings, and findings that must *not* appear. See `docs/test-packets.md`.
+   - CI runs them in replay mode and reports field accuracy, finding precision and recall, and time-to-draft.
+   - **CI fails if the score drops against `main`.**
+   - The format is in `docs/test-packets.md`.
+3. **Live corpus run** (manual or nightly). Real providers, recordings refreshed, and a score diff report.
+4. **E2E** (Playwright): drop a packet, the draft appears, change a document type, edit a value, export.
+
+**Snapshots** are never updated just to make a test pass. A score-report diff has to justify every change to an expected value.
+
+**Baseline.** Each corpus packet is also scored once against the old app's export. The new app replaces the old one when it scores at least as well (end of M3).
+
+## 15. Lessons from customs_automation
+
+Each lesson maps to a rule above.
+
+| What happened there | Rule here |
+|---|---|
+| About 15 shapes of a goods line; edits re-applied by 12+ functions after every recompute; re-extraction dropped edits | Rules 1–3; commands target stable `line_key`s; orphaned or stale edits become findings |
+| Extraction was about 1 part LLM to 4–6 parts regex and patch-up code, with supplier- and product-specific branches | Rules 4–5; citation verification instead of repair passes |
+| Tests ran the regex path while production ran LLM-only | Corpus in replay mode on the production path; one path |
+| Three extraction paths and two decision paths behind flags; legacy UI still routed | One path; delete, don't flag |
+| Precedence defined in three places that disagreed | One `precedence.yaml` |
+| Supplementary units copied from the commercial quantity | Separate slots; supplementary units come from the TARIC measure |
+| One JSON blob per job, rewritten whole; threads with private event loops; in-memory state lost on restart | Per-stage results in tables; durable queue; one async worker |
+| 120 s outer timeout vs 180 s per-document timeout | Derived timeouts |
+| Automatic confirmations recorded as actor "reviewer" | `system:*` actors, never disguised |
+| Wizard with gates swinging between too loose and stuck | Findings instead of gates; three blockers only |
+| 14k-line `main.py`, 18k-line route file, business logic in routes | Thin routes; 500-line file cap; import contracts |
+
+## 16. Milestones
+
+| | Scope | Exit criteria |
+|---|---|---|
+| **M0 Foundations** | Scaffold; CI (ruff, mypy strict, import-linter, file-size and regex checks, pytest, vitest); compose; DB schema v1 with `company_id`; username/password auth; Observation/Command/Finding/Draft models; projection skeleton; tokens + `/design` page; corpus format + the 10 real packets | CI green; `project()` runs on hand-written facts; 10 real packets with expected.json (7 dev / 3 holdout) |
+| **M1 Minimal end-to-end** | Drop invoice → ingest → extract → draft header + lines → workspace with inspector evidence; SSE live fill; OCR and model bake-off (§8.1); trace store and debug view (§10.2) | Invoices from the 10 packets produce drafts; every value highlights its source; drop-to-draft < 60 s |
+| **M2 Packet coherence** | Packing list, CMR/B/L, tier-2 documents (§4.1); merged-PDF segmentation; line matching; precedence; rule catalogue; attention queue; commands incl. orphaned/stale handling; synthetic packet generator | 10 real + ≥ 20 synthetic packets; finding precision measured; no lost edits across re-extraction (property test) |
+| **M3 Declaration** | HS suggestions, TARIC validation, supplementary units, valuation, duty estimate, BG415A XML + Excel + PDF | XML validates on all corpus packets that have the mandatory data; corpus score ≥ old app → switch over |
+| **M4** | Company memory beyond HS, email intake, phone capture PWA, per-company precedence | — |
+
+## 17. Decisions and open questions
+
+**Decided (2026-10-15):**
+
+| Topic | Decision |
+|---|---|
+| Name | **DocuAI** |
+| Tenancy | MVP for 1–3 companies. `company_id` on every row from day one. |
+| Corpus | The 10 real packets available now (7 development, 3 holdout), plus synthetic packets and pilot corrections (`docs/test-packets.md`) |
+| Retention | Packets are kept 4 days. Corpus packets are kept permanently, anonymised. |
+| Auth | Username and password: passwords hashed with argon2id, server-side sessions, users created by an admin, no self sign-up |
+| Hosting | One VPS for the pilot, running everything in `docker compose` (postgres, api, worker, web). Kept portable for a later move: stateless containers, Postgres, and a storage interface that can switch to S3-compatible storage. |
+| Code lists | Built from public sources, with no MISV specification package available (§17.1) |
+| HS knowledge | BTI, legal notes and CN explanatory notes are indexed. WCO explanatory notes are indexed but flagged as needing a licence (§17.2). |
+
+### 17.1 Code lists without the MISV specification package
+
+BG415A requires some fields to hold codes from official lists. MISV rejects an XML whose codes aren't on those lists. The old repo only referenced the list ids: its XSDs contain no allowed values, and it accepted any two characters as a package kind.
+
+The plan is to build them under `reference/codelists/`. Each list is a versioned file recording its source and retrieval date.
+
+| List | Source |
+|---|---|
+| package kinds (CL017) | UN/ECE Recommendation 21 (public) |
+| countries, currencies | ISO 3166 / ISO 4217 |
+| customs offices (CL141) | EU Customs Office List (public, European Commission) |
+| procedure, additional procedure, transport mode, valuation and preference codes | UCC Delegated Regulation Annex B and TARIC guidance (public) |
+| document and certificate codes (N380, N730, N851, C640 …) | TARIC certificate types and measure conditions (public) |
+| Bulgarian national (NL) lists | Customs Agency website or helpdesk, plus **codes taken from declarations you have already submitted and had accepted** |
+
+**v1 scope.** Seed only the codes the v1 scope needs: H1 import, common package kinds, the Bulgarian offices, and the common document codes. A code that isn't in a list raises a `check` finding; it doesn't block. Lists grow as pilot packets need them.
+
+### 17.2 HS knowledge sources and licences
+
+| Source | In old repo | Licence | Use |
+|---|---|---|---|
+| EU BTI rulings (EBTI) | `data/bti.duckdb`: 1,018,354 rulings, of which 121,863 are valid; 52% German, 15% French, 12% English | public | Index the valid rulings, plus invalid ones from the last 5 years as weaker evidence. This needs a multilingual embedding model. About 0.5 GB of vectors, which fits the VPS. |
+| HS section and chapter legal notes | inside `customs_hierarchy.json` | part of the nomenclature (published in the CN regulation) | index |
+| CN explanatory notes | loaded by `classification/context.py` | free (EU Official Journal) | index |
+| WCO HS explanatory notes | `customs_hierarchy.json` (9.8 MB, parsed from a PDF by `data/hs_notes/parsers.py`; the text has encoding damage) | **WCO copyright; commercial use generally needs a licence** | Index, re-parsed with the encoding fixed, and tagged `licence: wco`. **Before any paying customer uses the app, confirm the licence terms of your copy, or turn the source off.** |
+
+Each knowledge source is registered with its licence, and can be turned off in config without code changes. Citations always name their source. The HS agent still works with the WCO notes switched off, using legal notes, CN notes and BTI, though with somewhat weaker reasoning.
+
+**Open:** none blocking M0. The remaining work is collecting the Bulgarian NL lists (§17.1) and checking the WCO licence before commercial use.

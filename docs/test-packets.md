@@ -1,0 +1,82 @@
+# Test packets (corpus)
+
+The corpus is the specification. A change that makes the corpus score worse doesn't merge.
+
+## Layout
+
+```
+corpus/packets/<packet-id>/
+  files/            original documents (anonymised)
+  expected.json     what the draft must contain
+  notes.md          what this packet tests and where it came from
+  recordings/       recorded LLM/OCR responses for replay (generated)
+```
+
+`<packet-id>` is short and descriptive, e.g. `tr-valves-fca-pallets`, `cn-textiles-bl-merged-pdf`.
+
+## expected.json
+
+```json
+{
+  "packet": "tr-valves-fca-pallets",
+  "declaration_date": "2026-10-01",
+  "documents": [
+    {"file": "invoice.pdf", "pages": "1-2", "type": "commercial_invoice"},
+    {"file": "invoice.pdf", "pages": "3", "type": "packing_list"},
+    {"file": "cmr.jpg", "type": "cmr"}
+  ],
+  "header": {
+    "invoice_currency": "EUR",
+    "invoice_total": "48320.00",
+    "incoterm": "FCA",
+    "gross_mass_kg": "1226",
+    "packages": {"count": 10, "kind": "PX"},
+    "country_of_dispatch": "TR"
+  },
+  "lines": [
+    {"match": {"description_contains": "Ball valve"}, "quantity": "240", "unit": "PCE",
+     "net_mass_kg": "980.5", "amount": "18240.00", "commodity_code": "8481808190", "origin": "TR"}
+  ],
+  "findings": {
+    "must": ["PKG-01", "INC-01"],
+    "must_not": ["MASS-01"]
+  },
+  "ignore": ["header.lodging_office"]
+}
+```
+
+**Rules**
+- **Values are strings, normalised.** Decimals use `.`, no thousands separators, codes have no spaces.
+- **Lines are matched by `match`, not by position.** Supported matchers: `description_contains`, `article_no`, `row` (1-based, last resort).
+- **Fields in `ignore`** are not scored. Use it for values a human must supply.
+- **HS codes** are scored separately: exact 10 digits, 8-digit prefix, 6-digit prefix.
+
+## Score
+
+| Metric | Meaning |
+|---|---|
+| field accuracy | % of expected header + line fields that match exactly after normalisation |
+| finding recall | % of `must` findings raised |
+| finding precision | 1 − (raised `must_not` findings / raised findings) |
+| HS@10 / HS@6 | % of lines whose top suggestion matches at 10 / 6 digits |
+| time to draft | wall-clock from drop to first complete projection (live runs only) |
+
+`make corpus` runs every packet in replay mode and writes `corpus/report.json`, plus a diff against the last report from `main`.
+
+## Anonymising
+- **Replace:** company names, addresses, EORI/VAT numbers, person names and bank details. Use consistent fake values within a packet (the same fake EORI everywhere it appears).
+- **Keep:** amounts, quantities, weights, units, HS codes, countries, Incoterms and layout. These are what we test.
+- **Scans:** redact by drawing boxes, not by retyping.
+
+## Working with only 10 real packets
+
+1. **Real packets: all 10.** A broker writes `expected.json` for each one once. That file is the ground truth.
+2. **Holdout: 3 of the 10.** Never look at them while tuning prompts or rules. Score them only at the end of each milestone. This protects against quietly tuning the system to the other 7.
+3. **Synthetic packets** (from M2). A generator (`corpus/generator/`) renders invoices, packing lists and CMRs as PDFs, and as degraded "scans", from a YAML spec with known ground truth.
+   - They are a cheap way to cover each rule: pallets vs pieces, EXW without freight, origin mismatch, merged PDFs, other languages, handwriting-style fields.
+   - They can also contain deliberate inconsistencies.
+   - They test logic and layout variety, but they don't replace real packets, and they're scored separately.
+4. **Pilot corrections.** Use "Save as test case" (ARCHITECTURE.md §10.2) to turn a corrected pilot packet into a candidate corpus packet, with the company's consent, anonymised.
+5. **The old repo.** Repros that describe real documents (`docs/porting.md`, "Harvest as data") are recreated as synthetic packets.
+
+A synthetic set must never make up for a drop on the real packets. The real-packet score is reported on its own.
