@@ -1,0 +1,85 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-left: var(--size-bar) solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-body);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.chip:hover,
+:global(.design-force-hover) .chip {
+  border-color: var(--color-action-border);
+  background: var(--color-surface-hover);
+}
+
+.attention {
+  border-left-color: var(--status-attention-bar);
+  background: var(--status-attention-bg);
+}
+
+.selected,
+.selected:hover {
+  border-color: var(--color-action);
+  background: var(--color-action-subtle);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.value {
+  overflow: hidden;
+  color: var(--color-ink);
+  font: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.provenance {
+  overflow: hidden;
+  color: var(--color-muted);
+  font: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loading {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  cursor: default;
+}
+
+.skeletonValue,
+.skeletonProvenance {
+  display: block;
+  border-radius: var(--radius-control);
+  background: var(--color-border);
+}
+
+.skeletonValue {
+  width: var(--space-12);
+  height: var(--space-3);
+}
+
+.skeletonProvenance {
+  width: var(--space-8);
+  height: var(--space-2);
+}

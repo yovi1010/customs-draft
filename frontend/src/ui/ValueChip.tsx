@@ -1,0 +1,55 @@
+import { cx } from "./cx";
+import { needsInput, type FieldDisplayStatus } from "./status";
+import { StatusDot } from "./StatusDot";
+import styles from "./ValueChip.module.css";
+
+export type ValueChipProps = {
+  /** Already formatted through format.ts; null shows an em dash. */
+  value: string | null;
+  /** "from invoice p1", "suggestion · 82%", "edited by you" … (already translated). */
+  provenance: string;
+  status: FieldDisplayStatus;
+  /** Codes (CN/TARIC, EORI, LRN, document numbers) use the mono font. */
+  mono?: boolean;
+  selected?: boolean;
+  loading?: boolean;
+  onSelect?: () => void;
+};
+
+/** The core pattern: value on top, provenance underneath, status dot on the left. */
+export function ValueChip({
+  value,
+  provenance,
+  status,
+  mono = false,
+  selected = false,
+  loading = false,
+  onSelect,
+}: ValueChipProps) {
+  if (loading) {
+    return (
+      <span className={cx(styles.chip, styles.loading)} aria-busy="true">
+        <span className={styles.skeletonValue} />
+        <span className={styles.skeletonProvenance} />
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={cx(
+        styles.chip,
+        needsInput(status) && styles.attention,
+        selected && styles.selected,
+      )}
+      aria-pressed={selected}
+      onClick={onSelect}
+    >
+      <StatusDot status={status} />
+      <span className={styles.text}>
+        <span className={cx(styles.value, mono && styles.mono)}>{value ?? "—"}</span>
+        <span className={styles.provenance}>{provenance}</span>
+      </span>
+    </button>
+  );
+}

@@ -1,0 +1,29 @@
+.wrapper {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: var(--size-dot);
+}
+
+.dot {
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: var(--radius-pill);
+}
+
+.check {
+  border: 2px solid var(--status-check-bar);
+}
+
+.decision,
+.missing {
+  background: var(--status-attention-bar);
+}
+
+.edited {
+  background: var(--status-edited-fg);
+}
+
+.stale {
+  border: 2px solid var(--status-edited-fg);
+}
