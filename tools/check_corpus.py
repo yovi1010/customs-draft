@@ -11,6 +11,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
+from docuai.draft.document_types import load_document_types
 from docuai.draft.field_keys import HEADER_FIELDS, LINE_FIELDS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,6 +73,11 @@ def packet_errors(packet_dir: Path, validator: Draft202012Validator) -> tuple[li
             errors.append(f"{packet_dir.name}: packet id does not match the folder name")
         if not (packet_dir / "notes.md").is_file():
             errors.append(f"{packet_dir.name}: missing notes.md")
+        known = load_document_types()
+        for document in expected.get("documents", []):
+            doc_type = document.get("type") if isinstance(document, dict) else None
+            if isinstance(doc_type, str) and not known.known(doc_type):
+                errors.append(f"{packet_dir.name}: document type {doc_type!r} is not registered")
         files_dir = packet_dir / "files"
         if not files_dir.is_dir():
             warnings.append(f"{packet_dir.name}: files/ not present (kept out of git)")

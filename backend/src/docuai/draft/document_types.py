@@ -1,0 +1,37 @@
+"""The document type registry, loaded from document_types.yaml (data, not code)."""
+
+from collections.abc import Mapping
+from functools import lru_cache
+from importlib.resources import files
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict
+
+
+class DocumentType(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    tier: Literal[1, 2, 3]
+    extractor: str | None
+    description: str
+
+
+class DocumentTypes(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    version: int
+    types: Mapping[str, DocumentType]
+
+    def known(self, doc_type: str) -> bool:
+        return doc_type in self.types
+
+    def extractor(self, doc_type: str) -> str | None:
+        found = self.types.get(doc_type)
+        return found.extractor if found else None
+
+
+@lru_cache(maxsize=1)
+def load_document_types() -> DocumentTypes:
+    text = files(__package__).joinpath("document_types.yaml").read_text(encoding="utf-8")
+    return DocumentTypes.model_validate(yaml.safe_load(text))

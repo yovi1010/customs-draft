@@ -1,0 +1,37 @@
+# Document type registry (ARCHITECTURE.md §4.1). Adding a type is data: an entry here,
+# a UI label (frontend i18n document.type.<id>), and for tier 1–2 an extraction prompt.
+# tier 1: full extraction · 2: key fields · 3: classify and store only.
+# `extractor` names the prompt (llm/prompts/<extractor>.md); null = not extracted yet.
+version: 1
+types:
+  commercial_invoice: {tier: 1, extractor: extract_invoice.v1, description: "Seller's invoice for the goods: line items, prices, total."}
+  proforma_invoice: {tier: 1, extractor: extract_invoice.v1, description: "Invoice issued before shipment, marked proforma."}
+  e_invoice: {tier: 3, extractor: null, description: "National electronic invoice (e.g. Turkish e-Fatura) issued next to the commercial invoice."}
+  packing_list: {tier: 1, extractor: null, description: "Packages, weights and contents per package or line."}
+  cmr: {tier: 1, extractor: null, description: "CMR international road consignment note."}
+  bill_of_lading: {tier: 1, extractor: null, description: "Bill of lading for sea freight."}
+  sea_waybill: {tier: 1, extractor: null, description: "Sea waybill (non-negotiable)."}
+  air_waybill: {tier: 1, extractor: null, description: "Air waybill (AWB)."}
+  rail_waybill: {tier: 1, extractor: null, description: "Rail consignment note (CIM/SMGS)."}
+  eur1: {tier: 2, extractor: null, description: "EUR.1 movement certificate (preferential origin)."}
+  eur_med: {tier: 2, extractor: null, description: "EUR-MED movement certificate."}
+  atr: {tier: 2, extractor: null, description: "A.TR movement certificate (EU–Turkey customs union, free circulation)."}
+  origin_declaration: {tier: 2, extractor: null, description: "Statement on origin / invoice declaration by the exporter."}
+  certificate_of_origin: {tier: 2, extractor: null, description: "Non-preferential certificate of origin from a chamber of commerce."}
+  freight_invoice: {tier: 2, extractor: null, description: "Invoice for transport or forwarding charges."}
+  insurance: {tier: 2, extractor: null, description: "Insurance certificate or policy for the cargo."}
+  transit_declaration: {tier: 2, extractor: null, description: "Transit declaration / accompanying document (T1, TAD, NCTS)."}
+  tir_carnet: {tier: 2, extractor: null, description: "TIR carnet."}
+  export_declaration: {tier: 2, extractor: null, description: "Export declaration from the country of dispatch."}
+  arrival_notice: {tier: 2, extractor: null, description: "Notice of arrival from the carrier or agent."}
+  temporary_storage: {tier: 2, extractor: null, description: "Temporary storage declaration."}
+  health_certificate: {tier: 2, extractor: null, description: "Health or veterinary certificate."}
+  phytosanitary_certificate: {tier: 2, extractor: null, description: "Phytosanitary certificate."}
+  inspection_certificate: {tier: 2, extractor: null, description: "Inspection or conformity certificate."}
+  cargo_manifest: {tier: 3, extractor: null, description: "Cargo manifest."}
+  delivery_order: {tier: 3, extractor: null, description: "Delivery order."}
+  transport_order: {tier: 3, extractor: null, description: "Transport or trucking order."}
+  certificate_of_analysis: {tier: 3, extractor: null, description: "Certificate of analysis (composition, purity)."}
+  quality_certificate: {tier: 3, extractor: null, description: "Quality certificate."}
+  safety_data_sheet: {tier: 3, extractor: null, description: "Safety data sheet (SDS/MSDS) or technical data sheet."}
+  other: {tier: 3, extractor: null, description: "Anything else: letters, payment documents, contracts, orders."}
