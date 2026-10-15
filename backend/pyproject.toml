@@ -14,6 +14,7 @@ dependencies = [
     "pyyaml>=6.0.2",
     "argon2-cffi>=23.1",
     "pymupdf>=1.25",
+    "httpx>=0.28",
 ]
 
 [build-system]

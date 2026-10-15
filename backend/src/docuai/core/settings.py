@@ -1,18 +1,38 @@
-"""Application settings, read from the environment (prefix ``DOCUAI_``)."""
+"""Application settings, read from the environment and ``.env`` (gitignored).
+
+Provider API keys use their conventional names (MISTRAL_API_KEY …); everything else
+is prefixed ``DOCUAI_``. Keys are SecretStr so they never end up in logs or reprs.
+"""
 
 from functools import lru_cache
+from pathlib import Path
 
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from docuai.core.recording import RecordingMode
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="DOCUAI_", frozen=True)
+    model_config = SettingsConfigDict(
+        env_prefix="DOCUAI_", env_file=".env", extra="ignore", frozen=True
+    )
 
     database_url: str = "postgresql+asyncpg://docuai:docuai@localhost:5432/docuai"
     session_cookie_name: str = "docuai_session"
     session_ttl_hours: int = 12
     # Browsers accept Secure cookies on http://localhost, so this stays on everywhere.
     secure_cookies: bool = True
+
+    storage_root: Path = Path("data/files")
+    recordings_root: Path = Path("data/recordings")
+    recording_mode: RecordingMode = RecordingMode.LIVE
+
+    mistral_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("MISTRAL_API_KEY", "DOCUAI_MISTRAL_API_KEY")
+    )
+    mistral_base_url: str = "https://api.mistral.ai/v1"
+    ocr_model: str = "mistral-ocr-latest"
 
 
 @lru_cache

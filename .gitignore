@@ -11,12 +11,14 @@ __pycache__/
 node_modules/
 frontend/dist/
 
-# Environment
+# Environment and local data (stored files, live recordings)
 .env
+data/
 
 # Corpus: real documents stay local until anonymised (docs/test-packets.md)
 corpus/packets/*/files/
 corpus/packets/*/reference/
+corpus/packets/*/recordings/
 corpus/report.json
 
 # OS / editors
