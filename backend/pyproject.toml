@@ -15,6 +15,7 @@ dependencies = [
     "argon2-cffi>=23.1",
     "pymupdf>=1.25",
     "httpx>=0.28",
+    "babel>=2.16",
 ]
 
 [build-system]

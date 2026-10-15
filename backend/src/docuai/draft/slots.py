@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
+from docuai.core.countries import country_code
 from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
 from docuai.core.units import UnitFamily, canonical_unit, unit_family
 from docuai.draft.documents import DocumentInfo
@@ -18,7 +19,7 @@ from docuai.draft.field_keys import FieldSpec, Scope, ValueKind, spec_for_observ
 from docuai.draft.model import ActiveDocument, Candidate, FieldValue
 from docuai.facts.observations import Observation
 
-_UPPER_CODE_KINDS = {ValueKind.CODE, ValueKind.CURRENCY, ValueKind.COUNTRY, ValueKind.INCOTERM}
+_UPPER_CODE_KINDS = {ValueKind.CODE, ValueKind.CURRENCY, ValueKind.INCOTERM}
 
 
 class RowSlots(BaseModel):
@@ -58,6 +59,8 @@ def normalize_value(
         return None
     if kind.is_numeric:
         return _number(kind, text, separator)
+    if kind is ValueKind.COUNTRY:
+        return country_code(text)
     if kind in _UPPER_CODE_KINDS:
         return "".join(text.split()).upper()
     if kind is ValueKind.UNIT:
