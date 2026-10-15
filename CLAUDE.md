@@ -54,12 +54,15 @@ uv sync                  # install backend + tooling (Python 3.12)
 uv run poe gates         # every quality gate; must be green before a commit
 uv run poe lint          # ruff check
 uv run poe format        # ruff format (format-check is the gate)
-uv run poe typecheck     # mypy --strict backend/src
-uv run poe test          # pytest
+uv run poe typecheck     # mypy --strict backend/src tools
+uv run poe imports       # import-linter (contracts in pyproject.toml)
+uv run poe file-size     # no source file over 500 lines
+uv run poe no-regex      # `re` only in core/validators and core/numbers.py
+uv run poe test          # pytest (backend/tests, tools/tests)
 uv run poe api           # dev API server on :8000
 ```
 
-Still to be added during M0: import-linter, the file-size and regex checks, the frontend gates and `uv run poe corpus`.
+Still to be added during M0: the frontend gates and `uv run poe corpus`.
 
 ## Definition of done
 

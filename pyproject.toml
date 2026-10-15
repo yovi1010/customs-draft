@@ -9,6 +9,7 @@ dependencies = ["docuai"]
 [dependency-groups]
 dev = [
     "httpx>=0.28",
+    "import-linter>=2.1",
     "mypy>=1.13",
     "poethepoet>=0.31",
     "pytest>=8.3",
@@ -30,13 +31,16 @@ docuai = { workspace = true }
 lint = "ruff check ."
 format-check = "ruff format --check ."
 format = "ruff format ."
-typecheck = "mypy --strict backend/src"
-test = "pytest backend/tests"
+typecheck = "mypy --strict backend/src tools"
+test = "pytest"
+imports = "lint-imports"
+file-size = "python tools/check_file_size.py"
+no-regex = "python tools/check_no_regex.py"
 api = "uvicorn docuai.api.app:app --reload --port 8000"
 
 [tool.poe.tasks.gates]
 help = "Run every quality gate"
-sequence = ["lint", "format-check", "typecheck", "test"]
+sequence = ["lint", "format-check", "typecheck", "imports", "file-size", "no-regex", "test"]
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
@@ -52,6 +56,7 @@ known-first-party = ["docuai"]
 
 [tool.ruff.lint.per-file-ignores]
 "backend/tests/**" = ["ANN"]
+"tools/tests/**" = ["ANN"]
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
@@ -62,6 +67,133 @@ mypy_path = "backend/src"
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
-testpaths = ["backend/tests"]
+testpaths = ["backend/tests", "tools/tests"]
+pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+# ---------------------------------------------------------------- import-linter
+# The dependency direction from ARCHITECTURE.md §13, as contracts.
+[tool.importlinter]
+root_package = "docuai"
+
+[[tool.importlinter.contracts]]
+name = "Nothing imports api"
+type = "forbidden"
+source_modules = [
+    "docuai.core", "docuai.db", "docuai.facts", "docuai.draft", "docuai.checks",
+    "docuai.projection", "docuai.llm", "docuai.ingest", "docuai.extract", "docuai.hs",
+    "docuai.reference", "docuai.export", "docuai.jobs", "docuai.accounts",
+]
+forbidden_modules = ["docuai.api"]
+
+[[tool.importlinter.contracts]]
+name = "core imports no other docuai module"
+type = "forbidden"
+source_modules = ["docuai.core"]
+forbidden_modules = [
+    "docuai.db", "docuai.facts", "docuai.draft", "docuai.checks", "docuai.projection",
+    "docuai.llm", "docuai.ingest", "docuai.extract", "docuai.hs", "docuai.reference",
+    "docuai.export", "docuai.jobs", "docuai.accounts",
+]
+
+[[tool.importlinter.contracts]]
+name = "db depends on core only"
+type = "forbidden"
+source_modules = ["docuai.db"]
+forbidden_modules = [
+    "docuai.facts", "docuai.draft", "docuai.checks", "docuai.projection", "docuai.llm",
+    "docuai.ingest", "docuai.extract", "docuai.hs", "docuai.reference", "docuai.export",
+    "docuai.jobs", "docuai.accounts",
+]
+
+[[tool.importlinter.contracts]]
+name = "facts depends on db and core only"
+type = "forbidden"
+source_modules = ["docuai.facts"]
+forbidden_modules = [
+    "docuai.draft", "docuai.checks", "docuai.projection", "docuai.llm", "docuai.ingest",
+    "docuai.extract", "docuai.hs", "docuai.reference", "docuai.export", "docuai.jobs",
+    "docuai.accounts",
+]
+
+[[tool.importlinter.contracts]]
+name = "draft depends on facts and core only"
+type = "forbidden"
+source_modules = ["docuai.draft"]
+forbidden_modules = [
+    "docuai.db", "docuai.checks", "docuai.projection", "docuai.llm", "docuai.ingest",
+    "docuai.extract", "docuai.hs", "docuai.reference", "docuai.export", "docuai.jobs",
+    "docuai.accounts",
+]
+
+[[tool.importlinter.contracts]]
+name = "checks depend on draft, facts and core only"
+type = "forbidden"
+source_modules = ["docuai.checks"]
+forbidden_modules = [
+    "docuai.db", "docuai.projection", "docuai.llm", "docuai.ingest", "docuai.extract",
+    "docuai.hs", "docuai.reference", "docuai.export", "docuai.jobs", "docuai.accounts",
+]
+
+[[tool.importlinter.contracts]]
+name = "projection depends on checks, draft, facts and core only"
+type = "forbidden"
+source_modules = ["docuai.projection"]
+forbidden_modules = [
+    "docuai.db", "docuai.llm", "docuai.ingest", "docuai.extract", "docuai.hs",
+    "docuai.reference", "docuai.export", "docuai.jobs", "docuai.accounts",
+]
+
+[[tool.importlinter.contracts]]
+name = "llm depends on core only"
+type = "forbidden"
+source_modules = ["docuai.llm"]
+forbidden_modules = [
+    "docuai.db", "docuai.facts", "docuai.draft", "docuai.checks", "docuai.projection",
+    "docuai.ingest", "docuai.extract", "docuai.hs", "docuai.reference", "docuai.export",
+    "docuai.jobs", "docuai.accounts",
+]
+
+[[tool.importlinter.contracts]]
+name = "Only extract and hs use llm"
+type = "forbidden"
+source_modules = [
+    "docuai.core", "docuai.db", "docuai.facts", "docuai.draft", "docuai.checks",
+    "docuai.projection", "docuai.ingest", "docuai.reference", "docuai.export",
+    "docuai.jobs", "docuai.accounts", "docuai.api",
+]
+forbidden_modules = ["docuai.llm"]
+
+[[tool.importlinter.contracts]]
+name = "Stages sit below jobs and above draft"
+type = "forbidden"
+source_modules = [
+    "docuai.ingest", "docuai.extract", "docuai.hs", "docuai.reference", "docuai.export",
+]
+forbidden_modules = [
+    "docuai.db", "docuai.checks", "docuai.projection", "docuai.jobs", "docuai.accounts",
+]
+
+[[tool.importlinter.contracts]]
+name = "Stages are independent of each other"
+type = "independence"
+modules = [
+    "docuai.ingest", "docuai.extract", "docuai.hs", "docuai.reference", "docuai.export",
+]
+
+[[tool.importlinter.contracts]]
+name = "accounts depends on db and core only"
+type = "forbidden"
+source_modules = ["docuai.accounts"]
+forbidden_modules = [
+    "docuai.facts", "docuai.draft", "docuai.checks", "docuai.projection", "docuai.llm",
+    "docuai.ingest", "docuai.extract", "docuai.hs", "docuai.reference", "docuai.export",
+    "docuai.jobs",
+]
+
+[[tool.importlinter.contracts]]
+name = "jobs does not use accounts"
+type = "forbidden"
+source_modules = ["docuai.jobs"]
+forbidden_modules = ["docuai.accounts"]
