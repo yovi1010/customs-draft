@@ -1,0 +1,123 @@
+"""Projection step 4: choose a value per field from the precedence table (§7, §9.2)."""
+
+from collections.abc import Mapping, Sequence
+from decimal import Decimal
+from importlib.resources import files
+from typing import Self
+
+import yaml
+from pydantic import BaseModel, ConfigDict, model_validator
+
+from docuai.draft.field_keys import HEADER_FIELDS, LINE_FIELDS, is_registered
+from docuai.draft.lines import driver_rows
+from docuai.draft.model import (
+    Candidate,
+    ChosenBy,
+    DraftField,
+    FieldDecision,
+    FieldStatus,
+    GoodsLine,
+    ImportDeclarationDraft,
+)
+from docuai.draft.slots import Slots
+
+
+class PrecedenceGroup(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    order: tuple[str, ...]
+    fields: tuple[str, ...]
+
+
+class PrecedenceTable(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    version: int
+    check_below_confidence: Decimal
+    line_drivers: tuple[str, ...]
+    default_order: tuple[str, ...]
+    groups: Mapping[str, PrecedenceGroup]
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> Self:
+        seen: set[str] = set()
+        for name, group in self.groups.items():
+            for key in group.fields:
+                if not is_registered(key):
+                    raise ValueError(f"precedence group {name}: unknown field {key}")
+                if key in seen:
+                    raise ValueError(f"precedence: {key} is in more than one group")
+                seen.add(key)
+        return self
+
+    def order_for(self, field_key: str) -> tuple[str, ...]:
+        for group in self.groups.values():
+            if field_key in group.fields:
+                return group.order
+        return self.default_order
+
+
+def load_precedence(text: str | None = None) -> PrecedenceTable:
+    """Parse the table; by default the bundled ``precedence.yaml``. Called outside project()."""
+    source = (
+        text
+        if text is not None
+        else files(__package__).joinpath("precedence.yaml").read_text(encoding="utf-8")
+    )
+    return PrecedenceTable.model_validate(yaml.safe_load(source))
+
+
+def choose(
+    candidates: Sequence[Candidate], order: Sequence[str], check_below: Decimal
+) -> DraftField:
+    """Rank candidates by document type order; disagreement makes the field a decision."""
+    if not candidates:
+        return DraftField()
+    ranked = sorted(
+        enumerate(candidates),
+        key=lambda item: (
+            order.index(item[1].doc_type) if item[1].doc_type in order else len(order),
+            -item[1].confidence,
+            item[0],
+        ),
+    )
+    ordered = tuple(candidate for _, candidate in ranked)
+    chosen = ordered[0]
+    if len({candidate.value for candidate in ordered}) > 1:
+        status = FieldStatus.DECISION
+    elif chosen.confidence < check_below:
+        status = FieldStatus.CHECK
+    else:
+        status = FieldStatus.AUTO
+    return DraftField(
+        value=chosen.value,
+        status=status,
+        decision=FieldDecision(
+            candidates=ordered, chosen_by=ChosenBy.RULE, rule=f"precedence:{chosen.doc_type}"
+        ),
+    )
+
+
+def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraft:
+    """The draft as the documents say, before any user command."""
+    threshold = table.check_below_confidence
+    header = {
+        spec.name: choose(
+            slots.header.get(spec.name, ()), table.order_for(spec.observation_key), threshold
+        )
+        for spec in HEADER_FIELDS
+    }
+    lines = tuple(
+        GoodsLine(
+            line_key=row.row_id,
+            source_document_id=row.document_id,
+            fields={
+                spec.name: choose(
+                    row.fields.get(spec.name, ()), table.order_for(spec.observation_key), threshold
+                )
+                for spec in LINE_FIELDS
+            },
+        )
+        for row in driver_rows(slots, table.line_drivers)
+    )
+    return ImportDeclarationDraft(header=header, lines=lines)

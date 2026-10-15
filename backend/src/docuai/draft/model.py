@@ -86,6 +86,7 @@ class OutcomeStatus(StrEnum):
     APPLIED = "applied"
     ORPHANED = "orphaned"  # the target no longer exists; the command is kept (CMD-01)
     NOOP = "noop"  # accepted, but changes no value (e.g. AcceptFinding, MarkReviewed)
+    INVALID = "invalid"  # the value can't be read for this field; nothing changes
 
 
 class CommandOutcome(_Frozen):

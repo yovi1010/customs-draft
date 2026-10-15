@@ -1,0 +1,39 @@
+# The single precedence table (ARCHITECTURE.md §9.2), used by the projection and the UI.
+# For each field, candidates are ranked by the document type order of its group;
+# document types not listed rank after the listed ones. Per-company ordering is M4.
+version: 1
+
+# A chosen value below this extraction confidence gets status "check".
+check_below_confidence: "0.80"
+
+# Goods lines are built from the rows of the first of these types present (§6.4).
+line_drivers: [commercial_invoice, proforma_invoice]
+
+# Fields not named in any group.
+default_order: [commercial_invoice, proforma_invoice, packing_list, cmr, bill_of_lading,
+                sea_waybill, air_waybill, rail_waybill]
+
+groups:
+  mass_and_packages:
+    order: [packing_list, cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill,
+            commercial_invoice, proforma_invoice]
+    fields: [header.gross_mass_kg, header.packages_count, header.packages_kind,
+             row.net_mass_kg, row.gross_mass_kg, row.packages_count]
+
+  value_currency_incoterm_parties:
+    order: [commercial_invoice, proforma_invoice]
+    fields: [header.invoice_currency, header.invoice_total, header.incoterm,
+             header.incoterm_place, header.exporter_name, header.importer_name,
+             header.importer_eori, row.amount, row.quantity, row.unit, row.description,
+             row.article_no]
+
+  origin:
+    # A.TR proves free-circulation status, not origin (§4.1), so it is not listed.
+    order: [eur1, eur_med, origin_declaration, certificate_of_origin, commercial_invoice,
+            proforma_invoice]
+    fields: [row.origin]
+
+  transport:
+    order: [cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill, commercial_invoice,
+            proforma_invoice]
+    fields: [header.country_of_dispatch]

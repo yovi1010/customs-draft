@@ -43,12 +43,21 @@ class Slots(BaseModel):
 def normalize(
     kind: ValueKind, observation: Observation, separator: DecimalSeparator | None
 ) -> FieldValue | None:
-    """Normalise one observed value for its field kind; None when it can't be read."""
-    if kind.is_numeric:
-        return _number(kind, observation, separator)
-    text = (observation.normalized_value or observation.raw_value).strip()
+    """Normalise one observed value; a pre-normalised value always uses "." decimals."""
+    if observation.normalized_value is not None:
+        return normalize_value(kind, observation.normalized_value, ".")
+    return normalize_value(kind, observation.raw_value, separator)
+
+
+def normalize_value(
+    kind: ValueKind, text: str, separator: DecimalSeparator | None
+) -> FieldValue | None:
+    """Normalise a value for its field kind; None when it can't be read unambiguously."""
+    text = text.strip()
     if not text:
         return None
+    if kind.is_numeric:
+        return _number(kind, text, separator)
     if kind in _UPPER_CODE_KINDS:
         return "".join(text.split()).upper()
     if kind is ValueKind.UNIT:
@@ -58,17 +67,11 @@ def normalize(
     return " ".join(text.split())
 
 
-def _number(
-    kind: ValueKind, observation: Observation, separator: DecimalSeparator | None
-) -> Decimal | None:
+def _number(kind: ValueKind, text: str, separator: DecimalSeparator | None) -> Decimal | None:
     try:
-        if observation.normalized_value is not None:
-            number = ExactCustomsNumber.parse(observation.normalized_value, decimal_separator=".")
-        else:
-            number = ExactCustomsNumber.parse(observation.raw_value, decimal_separator=separator)
+        value = ExactCustomsNumber.parse(text, decimal_separator=separator).value
     except ValueError:
         return None
-    value = number.value
     if value is None or (kind is ValueKind.COUNT and value != value.to_integral_value()):
         return None
     return value
