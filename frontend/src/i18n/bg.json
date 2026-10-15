@@ -16,7 +16,6 @@
   "inbox.empty.body": "Пуснете фактури, опаковъчни листове, транспортни документи и сертификати навсякъде в прозореца. Черновата се отваря веднага.",
   "inbox.drop.overlay": "Пуснете, за да създадете пратка",
   "inbox.drop.choose": "Изберете файлове",
-  "inbox.drop.received": "{count, plural, one {Получен е # файл} other {Получени са # файла}}. Обработката идва в следващ етап.",
   "status.auto": "От документ",
   "status.check": "За преглед",
   "status.decision": "Източниците се различават",
@@ -163,5 +162,8 @@
   "inbox.status.ready": "Черновата е готова",
   "inbox.status.exported": "Експортирана",
   "inbox.upload.failed": "Файловете не можаха да бъдат качени. Опитайте отново.",
-  "provenance.fromDocumentType": "от {document}"
+  "provenance.fromDocumentType": "от {document}",
+  "workspace.inspector.dataElement": "ЕД {number}",
+  "design.section.goodsTable": "GoodsTable",
+  "design.section.listRow": "ListRow"
 }

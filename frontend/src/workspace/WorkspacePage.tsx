@@ -1,0 +1,185 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router";
+import { useCommand, useMeta, usePacket, type PacketView } from "../api/packets";
+import { useLocale, useT } from "../i18n/i18n";
+import { DocumentChip } from "../ui/DocumentChip";
+import { GoodsTable, type GoodsColumn } from "../ui/GoodsTable";
+import { needsInput } from "../ui/status";
+import { SummaryTile } from "../ui/SummaryTile";
+import { ValueChip } from "../ui/ValueChip";
+import { AttentionPane } from "./AttentionPane";
+import { displayStatus, formatField, isMono, openFindings, specIndex, type DraftField } from "./fields";
+import { InspectorPane, type Selection } from "./InspectorPane";
+import { useProvenance } from "./provenance";
+import styles from "./WorkspacePage.module.css";
+
+const LINE_COLUMNS = [
+  ["description", "field.line.description", false],
+  ["packages_count", "field.line.packages_count", true],
+  ["net_mass_kg", "field.line.net_mass_kg", true],
+  ["gross_mass_kg", "field.line.gross_mass_kg", true],
+  ["commodity_code", "field.line.commodity_code", false],
+  ["origin", "field.line.origin", false],
+  ["amount", "field.line.amount", true],
+] as const;
+
+const TILES = [
+  ["tile.shipment", ["incoterm", "incoterm_place", "country_of_dispatch"]],
+  ["tile.parties", ["exporter_name", "importer_name", "importer_eori"]],
+  ["tile.values", ["invoice_total", "invoice_currency"]],
+  ["tile.packagesAndMass", ["gross_mass_kg", "packages_count", "packages_kind"]],
+  ["tile.customsOffice", ["declarant_eori"]],
+] as const;
+
+type FieldSelection = Exclude<Selection, { kind: "finding" }>;
+
+const MISSING: DraftField = {
+  value: null,
+  status: "missing",
+  decision: { candidates: [], chosen_by: "no_source", finding_ids: [] },
+};
+
+function keyOf(selection: Selection): string {
+  if (selection.kind === "line") return `line:${selection.lineKey}:${selection.field}`;
+  if (selection.kind === "header") return `header:${selection.field}`;
+  return `finding:${selection.findingId}`;
+}
+
+function pagesOf(documentId: string): [number, number] {
+  const range = documentId.split(":").at(-1) ?? "1-1";
+  const [first, last] = range.split("-").map(Number);
+  return [first || 1, last || first || 1];
+}
+
+export function WorkspacePage() {
+  const t = useT();
+  const { locale } = useLocale();
+  const { packetId = "" } = useParams();
+  const packet = usePacket(packetId);
+  const meta = useMeta();
+  const command = useCommand(packetId);
+  const provenance = useProvenance();
+  const [selection, setSelection] = useState<Selection | null>(null);
+
+  if (!packet.data || !meta.data) return <main className={styles.loading} aria-busy="true" />;
+  const view: PacketView = packet.data;
+  const { draft, documents, findings } = view.state;
+  const headerSpecs = specIndex(meta.data.header_fields);
+  const lineSpecs = specIndex(meta.data.line_fields);
+  const currency = draft.header.invoice_currency?.value ?? null;
+  const open = openFindings(findings);
+  const processing = view.packet.status === "processing";
+
+  const chip = (field: DraftField | undefined, sel: FieldSelection) => {
+    const spec = sel.kind === "header" ? headerSpecs.get(sel.field) : lineSpecs.get(sel.field);
+    const shown = field ?? MISSING;
+    return (
+      <ValueChip
+        value={formatField(spec?.kind, shown.value, locale, currency)}
+        provenance={provenance(shown)}
+        status={displayStatus(shown)}
+        mono={isMono(spec?.kind)}
+        selected={selection !== null && keyOf(selection) === keyOf(sel)}
+        loading={processing && !field?.value}
+        onSelect={() => setSelection(sel)}
+      />
+    );
+  };
+
+  const columns: GoodsColumn[] = [
+    { key: "line", label: t("workspace.table.line"), numeric: true },
+    ...LINE_COLUMNS.map(([key, label, numeric]) => ({ key, label: t(label), numeric })),
+    { key: "duty", label: t("workspace.table.duty"), numeric: true },
+  ];
+  const rows = draft.lines.map((line, index) => ({
+    key: line.line_key,
+    cells: {
+      line: formatField("count", String(index + 1), locale),
+      ...Object.fromEntries(
+        LINE_COLUMNS.map(([key]) => [
+          key,
+          chip(line.fields[key], { kind: "line", lineKey: line.line_key, field: key }),
+        ]),
+      ),
+      duty: "—",
+    },
+  }));
+
+  return (
+    <div className={styles.workspace}>
+      <header className={styles.packetBar}>
+        <Link to="/" className={styles.back}>
+          {t("workspace.back")}
+        </Link>
+        <span className={styles.packetName}>{view.packet.name}</span>
+        <div className={styles.documents}>
+          {documents.map((document) => {
+            const [first, last] = pagesOf(document.document_id);
+            return (
+              <DocumentChip
+                key={document.document_id}
+                docType={document.doc_type}
+                firstPage={first}
+                lastPage={last}
+                state={document.excluded ? "excluded" : "ready"}
+                docTypes={meta.data.document_types.map((d) => d.doc_type)}
+                onChangeType={(docType) =>
+                  command.mutate({
+                    kind: "SetDocumentType",
+                    target: `documents[${document.document_id}].type`,
+                    doc_type: docType,
+                    before: document.doc_type,
+                  })
+                }
+              />
+            );
+          })}
+        </div>
+        <span className={styles.counts}>
+          {t("workspace.status.counts", {
+            decisions: open.filter((f) => f.severity === "decision").length,
+            checks: open.filter((f) => f.severity === "check").length,
+          })}
+        </span>
+      </header>
+
+      <AttentionPane
+        findings={open}
+        selectedId={selection?.kind === "finding" ? selection.findingId : null}
+        onSelect={(findingId) => setSelection({ kind: "finding", findingId, field: "" })}
+        onCommand={(request) => command.mutate(request)}
+      />
+
+      <section className={styles.draft} aria-label={view.packet.name}>
+        {processing && <p className={styles.banner} role="status">{t("workspace.processing")}</p>}
+        <div className={styles.tiles}>
+          {TILES.map(([label, fields]) => {
+            const values = fields.map((name) => draft.header[name]);
+            const [first, second] = fields;
+            return (
+              <SummaryTile
+                key={label}
+                label={t(label)}
+                value={formatField(headerSpecs.get(first)?.kind, draft.header[first]?.value, locale, currency) ?? "—"}
+                sub={second ? formatField(headerSpecs.get(second)?.kind, draft.header[second]?.value, locale) ?? "" : ""}
+                attention={values.some((field) => field !== undefined && needsInput(displayStatus(field)))}
+                selected={selection?.kind === "header" && (fields as readonly string[]).includes(selection.field)}
+                onOpen={() => setSelection({ kind: "header", field: first })}
+              />
+            );
+          })}
+        </div>
+        <GoodsTable columns={columns} rows={rows} empty={t("workspace.empty")} />
+      </section>
+
+      <InspectorPane
+        view={view}
+        meta={meta.data}
+        selection={selection}
+        onCommand={(request) => command.mutate(request)}
+      />
+
+      <footer className={styles.footer}>{t("app.footer.notAFiling")}</footer>
+    </div>
+  );
+}

@@ -77,17 +77,21 @@ test("signing in opens the page the user asked for", async () => {
   expect(router.state.location.pathname).toBe("/design");
 });
 
-test("the Inbox shows the drop zone and accepts dropped files (no-op in M0)", async () => {
-  stubApi({ "GET /api/auth/me": { status: 200, body: ME } });
-  renderAt("/");
+test("dropping files on the Inbox creates a packet and opens it", async () => {
+  const calls = stubApi({
+    "GET /api/auth/me": { status: 200, body: ME },
+    "GET /api/packets": { status: 200, body: [] },
+    "POST /api/packets": { status: 201, body: { packet_id: "pkt-9" } },
+  });
+  const router = renderAt("/");
   expect(await screen.findByText("Drop a packet to start")).toBeInTheDocument();
   const files = [new File(["%PDF"], "invoice.pdf"), new File(["%PDF"], "cmr.pdf")];
   const dataTransfer = { types: ["Files"], files };
   fireEvent.dragEnter(window, { dataTransfer });
   expect(await screen.findByText("Drop to create a packet")).toBeInTheDocument();
   fireEvent.drop(window, { dataTransfer });
-  await waitFor(() => expect(screen.queryByText("Drop to create a packet")).toBeNull());
-  expect(screen.getByText(/2 files received/)).toBeInTheDocument();
+  await waitFor(() => expect(router.state.location.pathname).toBe("/packets/pkt-9"));
+  expect(calls.some((c) => c.method === "POST" && c.path === "/api/packets")).toBe(true);
 });
 
 test("signing out returns to the login page", async () => {

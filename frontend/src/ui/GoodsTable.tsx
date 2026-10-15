@@ -1,0 +1,52 @@
+import type { ReactNode } from "react";
+import { cx } from "./cx";
+import styles from "./GoodsTable.module.css";
+
+export type GoodsColumn = { key: string; label: string; numeric?: boolean };
+export type GoodsRow = { key: string; cells: Record<string, ReactNode> };
+
+/** The draft's goods table (DESIGN.md §5): sticky header, numbers right-aligned, scrolls inside. */
+export function GoodsTable({
+  columns,
+  rows,
+  empty,
+}: {
+  columns: readonly GoodsColumn[];
+  rows: readonly GoodsRow[];
+  empty: string;
+}) {
+  return (
+    <div className={styles.scroller}>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column.key} scope="col" className={cx(column.numeric && styles.numeric)}>
+                {column.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length} className={styles.empty}>
+                {empty}
+              </td>
+            </tr>
+          ) : (
+            rows.map((row) => (
+              <tr key={row.key}>
+                {columns.map((column) => (
+                  <td key={column.key} className={cx(column.numeric && styles.numeric)}>
+                    {row.cells[column.key]}
+                  </td>
+                ))}
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}

@@ -1,0 +1,148 @@
+import { useState, type FormEvent } from "react";
+import type { CommandRequest, Meta, PacketView } from "../api/packets";
+import { useLocale, useT, isMessageKey } from "../i18n/i18n";
+import { Button } from "../ui/Button";
+import { StatusDot } from "../ui/StatusDot";
+import { TextField } from "../ui/TextField";
+import { displayStatus, formatField, specIndex, type DraftField } from "./fields";
+import { parseTarget, useDocumentLabel } from "./provenance";
+import styles from "./WorkspacePage.module.css";
+
+export type Selection =
+  | { kind: "header"; field: string }
+  | { kind: "line"; lineKey: string; field: string }
+  | { kind: "finding"; findingId: string; field: "" };
+
+/** Field detail: value editor, what each document says, and the rule used (DESIGN.md §6). */
+export function InspectorPane({
+  view,
+  meta,
+  selection,
+  onCommand,
+}: {
+  view: PacketView;
+  meta: Meta;
+  selection: Selection | null;
+  onCommand: (request: CommandRequest) => void;
+}) {
+  const t = useT();
+  const target = resolve(view, selection);
+  if (!target) {
+    return (
+      <aside className={styles.inspector}>
+        <p className={styles.muted}>{t("workspace.inspector.empty")}</p>
+      </aside>
+    );
+  }
+  const specs = specIndex(target.scope === "header" ? meta.header_fields : meta.line_fields);
+  return (
+    <aside className={styles.inspector}>
+      <FieldDetail
+        key={target.path}
+        path={target.path}
+        name={target.name}
+        scope={target.scope}
+        field={target.field}
+        kind={specs.get(target.name)?.kind}
+        eucdm={specs.get(target.name)?.eucdm ?? null}
+        currency={view.state.draft.header.invoice_currency?.value ?? null}
+        onCommand={onCommand}
+      />
+    </aside>
+  );
+}
+
+function resolve(view: PacketView, selection: Selection | null) {
+  if (!selection) return null;
+  let place = selection.kind === "finding" ? null : selection;
+  if (selection.kind === "finding") {
+    const finding = view.state.findings.find((f) => f.finding_id === selection.findingId);
+    place = finding ? parseTarget(finding.targets[0] ?? "") : null;
+  }
+  if (!place) return null;
+  if (place.kind === "header") {
+    return { scope: "header" as const, name: place.field, path: `header.${place.field}`,
+      field: view.state.draft.header[place.field] };  // prettier-ignore
+  }
+  const lineKey = place.lineKey;
+  const line = view.state.draft.lines.find((l) => l.line_key === lineKey);
+  return { scope: "line" as const, name: place.field, path: `lines[${lineKey}].${place.field}`,
+    field: line?.fields[place.field] };  // prettier-ignore
+}
+
+function FieldDetail({
+  path, name, scope, field, kind, eucdm, currency, onCommand,
+}: {
+  path: string; name: string; scope: "header" | "line"; field: DraftField | undefined;
+  kind: Parameters<typeof formatField>[0]; eucdm: string | null; currency: string | null;
+  onCommand: (request: CommandRequest) => void;
+}) {  // prettier-ignore
+  const t = useT();
+  const { locale } = useLocale();
+  const documentLabel = useDocumentLabel();
+  const [draftValue, setDraftValue] = useState(field?.value ?? "");
+  const labelKey = `field.${scope}.${name}`;
+  const status = field ? displayStatus(field) : "missing";
+  const before = field?.value ?? null;
+  const decision = field?.decision;
+  const chosenDocument = decision?.candidates?.[0]?.doc_type;
+
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    onCommand({ kind: "SetValue", target: path, value: draftValue, before });
+  };
+
+  return (
+    <div className={styles.detail}>
+      <header>
+        <h2 className={styles.inspectorTitle}>
+          <StatusDot status={status} /> {isMessageKey(labelKey) ? t(labelKey) : name}
+        </h2>
+        {eucdm && (
+          <span className={styles.muted}>{t("workspace.inspector.dataElement", { number: eucdm })}</span>
+        )}
+      </header>
+      <form className={styles.editor} onSubmit={save}>
+        <TextField
+          label={t("workspace.inspector.edit")}
+          value={draftValue}
+          onChange={(event) => setDraftValue(event.target.value)}
+        />
+        <Button type="submit" size="sm" disabled={draftValue === (field?.value ?? "")}>
+          {t("workspace.inspector.save")}
+        </Button>
+      </form>
+      <h3 className={styles.paneTitle}>{t("workspace.inspector.candidates")}</h3>
+      <ul className={styles.candidates}>
+        {(decision?.candidates ?? []).map((candidate) => (
+          <li key={candidate.observation_ids[0]} className={styles.candidate}>
+            <span className={styles.muted}>{documentLabel(candidate.doc_type)}</span>
+            <span>{formatField(kind, candidate.value, locale, currency)}</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={candidate.value === field?.value}
+              onClick={() =>
+                onCommand({
+                  kind: "ChooseCandidate",
+                  target: path,
+                  observation_id: candidate.observation_ids[0] ?? "",
+                  before,
+                })
+              }
+            >
+              {t("workspace.inspector.useThis")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.muted}>
+        {decision?.chosen_by === "user_command"
+          ? t("workspace.inspector.rule.user")
+          : chosenDocument
+            ? t("workspace.inspector.rule.precedence", { document: documentLabel(chosenDocument) })
+            : t("workspace.inspector.rule.none")}
+      </p>
+    </div>
+  );
+}

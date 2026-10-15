@@ -16,7 +16,6 @@
   "inbox.empty.body": "Drop invoices, packing lists, transport documents and certificates anywhere in this window. A draft opens straight away.",
   "inbox.drop.overlay": "Drop to create a packet",
   "inbox.drop.choose": "Choose files",
-  "inbox.drop.received": "{count, plural, one {# file received} other {# files received}}. Processing arrives in a later milestone.",
   "status.auto": "From a document",
   "status.check": "Worth a glance",
   "status.decision": "Sources disagree",
@@ -163,5 +162,8 @@
   "inbox.status.ready": "Draft ready",
   "inbox.status.exported": "Exported",
   "inbox.upload.failed": "The files could not be uploaded. Try again.",
-  "provenance.fromDocumentType": "from {document}"
+  "provenance.fromDocumentType": "from {document}",
+  "workspace.inspector.dataElement": "DE {number}",
+  "design.section.goodsTable": "GoodsTable",
+  "design.section.listRow": "ListRow"
 }

@@ -1,13 +1,16 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { I18nProvider } from "../i18n/i18n";
 import { render } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { DesignPage } from "./DesignPage";
 
 describe("/design", () => {
   test("shows every component section and switches language", () => {
     render(
       <I18nProvider>
-        <DesignPage />
+        <MemoryRouter>
+          <DesignPage />
+        </MemoryRouter>
       </I18nProvider>,
     );
     for (const name of ["Button", "StatusDot", "ValueChip", "SummaryTile", "DocumentChip", "FindingCard"]) {
@@ -21,7 +24,9 @@ describe("/design", () => {
   test("shows no raw message keys", () => {
     const { container } = render(
       <I18nProvider locale="en">
-        <DesignPage />
+        <MemoryRouter>
+          <DesignPage />
+        </MemoryRouter>
       </I18nProvider>,
     );
     expect(container.textContent).not.toMatch(/\b(workspace|design|status|provenance|document)\.[a-zA-Z]/);

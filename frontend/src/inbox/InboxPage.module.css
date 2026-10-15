@@ -7,13 +7,25 @@
   padding: var(--space-8) var(--space-6);
 }
 
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .title {
   margin: 0;
   color: var(--color-ink);
   font: var(--text-xl);
 }
 
-.received {
+.list {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.error {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--status-error-fg);
 }

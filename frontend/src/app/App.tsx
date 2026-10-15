@@ -5,6 +5,7 @@ import { LoginPage } from "../auth/LoginPage";
 import { DesignPage } from "../design/DesignPage";
 import { I18nProvider } from "../i18n/i18n";
 import { InboxPage } from "../inbox/InboxPage";
+import { WorkspacePage } from "../workspace/WorkspacePage";
 import { AppShell } from "./AppShell";
 import { RequireAuth } from "./RequireAuth";
 
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/", element: <InboxPage /> },
       { path: "/design", element: <DesignPage /> },
+      { path: "/packets/:packetId", element: <WorkspacePage /> },
     ],
   },
 ];

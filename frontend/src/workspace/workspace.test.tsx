@@ -1,0 +1,130 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider } from "react-router";
+import type { Meta, PacketView } from "../api/packets";
+import { routes } from "../app/App";
+import { I18nProvider } from "../i18n/i18n";
+
+const candidate = (value: string, docType: string, id: string) => ({
+  value, doc_type: docType, document_id: docType, observation_ids: [id], confidence: "0.95",
+});  // prettier-ignore
+
+const field = (value: string | null, status: string, candidates = [] as ReturnType<typeof candidate>[], findingIds: string[] = []) => ({
+  value, status, decision: { candidates, chosen_by: value ? "rule" : "no_source", finding_ids: findingIds },
+});  // prettier-ignore
+
+const VIEW = {
+  packet: { packet_id: "pkt-1", name: "TR-0412", status: "needs_attention", created_at: "2026-10-01T10:00:00Z" },
+  state: {
+    documents: [{ document_id: "sha:1-2", doc_type: "commercial_invoice", excluded: false, superseded_by: null }],
+    commands: [],
+    findings: [{
+      finding_id: "VAL-01:header.invoice_total", rule_id: "VAL-01", severity: "decision",
+      targets: ["header.invoice_total"], observation_ids: [], message_key: "workspace.finding.VAL-01",
+      params: { sum: "1999.00", total: "2000.00", difference: "-1.00", currency: "EUR" },
+      actions: [
+        { kind: "SetValue", target: "header.invoice_total", payload: {}, label_key: "workspace.action.enter_value" },
+        { kind: "AcceptFinding", target: "header.invoice_total", payload: {}, label_key: "workspace.action.keep_as_is" },
+      ],
+      impact: "1.00", accepted: false,
+    }],
+    draft: {
+      header: {
+        invoice_currency: field("EUR", "auto", [candidate("EUR", "commercial_invoice", "o1")]),
+        invoice_total: field("2000.00", "auto", [candidate("2000.00", "commercial_invoice", "o2")], ["VAL-01:header.invoice_total"]),
+        gross_mass_kg: field("1226.00", "decision", [
+          candidate("1226.00", "packing_list", "o3"), candidate("1230.00", "commercial_invoice", "o4"),
+        ]),
+      },
+      lines: [{
+        line_key: "row-1", source_document_id: "sha:1-2",
+        fields: {
+          description: field("Ball valve DN50", "auto", [candidate("Ball valve DN50", "commercial_invoice", "o5")]),
+          amount: field("1999.00", "auto", [candidate("1999.00", "commercial_invoice", "o6")]),
+          commodity_code: field("8481808190", "auto", [candidate("8481808190", "commercial_invoice", "o7")]),
+        },
+      }],
+    },
+  },
+} as unknown as PacketView;  // prettier-ignore
+
+const spec = (name: string, scope: string, kind: string) => ({ name, scope, kind, eucdm: null, required_for_xml: false });
+const META: Meta = {
+  header_fields: [spec("invoice_currency", "header", "currency"), spec("invoice_total", "header", "amount"),
+    spec("gross_mass_kg", "header", "mass")],
+  line_fields: [spec("description", "line", "text"), spec("amount", "line", "amount"),
+    spec("commodity_code", "line", "code")],
+  document_types: [{ doc_type: "commercial_invoice", tier: 1 }, { doc_type: "packing_list", tier: 1 }],
+} as Meta;  // prettier-ignore
+
+function stub() {
+  const posted: unknown[] = [];
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+    if (path === "/api/auth/me") return json({ username: "broker", role: "admin", locale: "en" });
+    if (path === "/api/meta") return json(META);
+    if (path === "/api/packets/pkt-1/commands") {
+      posted.push(await request.json());
+      return json(VIEW);
+    }
+    if (path === "/api/packets/pkt-1") return json(VIEW);
+    return new Response(null, { status: 404 });
+  });  // prettier-ignore
+  return posted;
+}
+
+function renderWorkspace() {
+  render(
+    <I18nProvider locale="en">
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/packets/pkt-1"] })} />
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("shows tiles, formatted lines and the attention queue", async () => {
+  stub();
+  renderWorkspace();
+  expect(await screen.findByText("TR-0412")).toBeInTheDocument();
+  const table = screen.getByRole("table");
+  expect(within(table).getByText("Ball valve DN50")).toBeInTheDocument();
+  // Thin spaces group the code; Testing Library normalises them to plain spaces.
+  expect(within(table).getByText("8481 80 81 90")).toBeInTheDocument();
+  expect(screen.getByText("Line total differs from invoice total")).toBeInTheDocument();
+  expect(screen.getByText("Unsigned local draft · not a filing")).toBeInTheDocument();
+  expect(screen.getByText("1 decision · 0 checks")).toBeInTheDocument();
+});
+
+test("choosing another document's value sends ChooseCandidate", async () => {
+  const posted = stub();
+  renderWorkspace();
+  fireEvent.click(await screen.findByRole("button", { name: /Packages and mass/ }));
+  const inspector = screen.getByText("What each document says").parentElement as HTMLElement;
+  const rows = within(inspector).getAllByRole("listitem");
+  fireEvent.click(within(rows[1] as HTMLElement).getByRole("button", { name: "Use this" }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toEqual({ kind: "ChooseCandidate", target: "header.gross_mass_kg", observation_id: "o4", before: "1226.00" });
+});
+
+test("entering a value sends SetValue with what the user saw", async () => {
+  const posted = stub();
+  renderWorkspace();
+  fireEvent.click(await screen.findByRole("button", { name: /Line total differs/ }));
+  const input = screen.getByLabelText("Value");
+  fireEvent.change(input, { target: { value: "1999.00" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toEqual({ kind: "SetValue", target: "header.invoice_total", value: "1999.00", before: "2000.00" });
+});
+
+test("keeping a finding as is sends AcceptFinding", async () => {
+  const posted = stub();
+  renderWorkspace();
+  fireEvent.click(await screen.findByRole("button", { name: "Keep as is" }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toEqual({ kind: "AcceptFinding", target: "header.invoice_total", finding_id: "VAL-01:header.invoice_total" });
+});

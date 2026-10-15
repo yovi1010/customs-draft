@@ -1,0 +1,160 @@
+/* DESIGN.md §5: packet bar · attention | draft | inspector · footer; panes scroll on their own. */
+.workspace {
+  display: grid;
+  grid-template:
+    "bar bar bar" var(--size-topbar)
+    "attention draft inspector" minmax(0, 1fr)
+    "footer footer footer" var(--size-footer)
+    / var(--size-attention) minmax(0, 1fr) var(--size-inspector);
+  height: 100%;
+  overflow: hidden;
+}
+
+.loading {
+  height: 100%;
+}
+
+.packetBar {
+  display: flex;
+  grid-area: bar;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.back {
+  color: var(--color-action);
+  font: var(--text-sm);
+  text-decoration: none;
+}
+
+.packetName {
+  color: var(--color-ink);
+  font: var(--text-md);
+  white-space: nowrap;
+}
+
+.documents {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.counts {
+  color: var(--color-muted);
+  font: var(--text-sm);
+  white-space: nowrap;
+}
+
+.attention,
+.inspector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  background: var(--color-surface);
+}
+
+.attention {
+  grid-area: attention;
+  border-right: 1px solid var(--color-border-strong);
+}
+
+.inspector {
+  grid-area: inspector;
+  border-left: 1px solid var(--color-border-strong);
+}
+
+.draft {
+  display: flex;
+  grid-area: draft;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.banner {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-action-subtle);
+  color: var(--color-ink);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.footer {
+  display: flex;
+  grid-area: footer;
+  align-items: center;
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  color: var(--color-muted);
+  font: var(--text-sm);
+}
+
+.paneTitle {
+  margin: 0;
+  color: var(--color-ink);
+  font: var(--text-md);
+}
+
+.inspectorTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-ink);
+  font: var(--text-lg);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font: var(--text-sm);
+}
+
+.detail,
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.editor {
+  align-items: flex-start;
+}
+
+.candidates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}

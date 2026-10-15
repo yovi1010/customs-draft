@@ -103,6 +103,9 @@
   --size-topbar: 48px;
   --size-content-max: 1200px;
   --size-card-max: 360px;
+  --size-attention: 300px;
+  --size-inspector: 440px;
+  --size-footer: 40px;
 }
 
 @media (prefers-reduced-motion: reduce) {

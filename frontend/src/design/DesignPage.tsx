@@ -20,6 +20,8 @@ import { DocumentChip, type DocumentState } from "../ui/DocumentChip";
 import { DropOverlay } from "../ui/DropOverlay";
 import { EmptyState } from "../ui/EmptyState";
 import { FindingCard, type Severity } from "../ui/FindingCard";
+import { GoodsTable } from "../ui/GoodsTable";
+import { ListRow } from "../ui/ListRow";
 import { FIELD_DISPLAY_STATUSES } from "../ui/status";
 import { StatusDot } from "../ui/StatusDot";
 import { SummaryTile } from "../ui/SummaryTile";
@@ -221,6 +223,41 @@ export function DesignPage() {
       <Section title={t("design.section.dropOverlay")}>
         <div className={styles.wide}>
           <DropOverlay label={t("inbox.drop.overlay")} contained />
+        </div>
+      </Section>
+
+      <Section title={t("design.section.goodsTable")}>
+        <div className={styles.wide}>
+          <GoodsTable
+            columns={[
+              { key: "description", label: t("field.line.description") },
+              { key: "net", label: t("field.line.net_mass_kg"), numeric: true },
+              { key: "taric", label: t("field.line.commodity_code") },
+              { key: "value", label: t("field.line.amount"), numeric: true },
+            ]}
+            rows={[
+              {
+                key: "1",
+                cells: {
+                  description: <ValueChip value="Ball valve DN50" provenance={fromPackingList} status="auto" />,
+                  net: <ValueChip value={formatMass("980.5", locale)} provenance={t("provenance.sourcesDisagree", { count: 2 })} status="decision" />,
+                  taric: <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />,
+                  value: <ValueChip value={formatMoney("18240", "EUR", locale)} provenance={t("provenance.editedByYou")} status="edited" />,
+                },
+              },
+            ]}
+            empty={t("workspace.empty")}
+          />
+        </div>
+        <div className={styles.wide}>
+          <GoodsTable columns={[{ key: "description", label: t("field.line.description") }]} rows={[]} empty={t("workspace.empty")} />
+        </div>
+      </Section>
+
+      <Section title={t("design.section.listRow")}>
+        <div className={styles.wide}>
+          <ListRow to="/design" title="TR-0412" meta={formatDate("2026-10-01", locale)} status={t("inbox.status.ready")} />
+          <ListRow to="/design" title="CN-0099" meta={formatDate("2026-10-02", locale)} status={t("inbox.status.needs_attention")} attention />
         </div>
       </Section>
 

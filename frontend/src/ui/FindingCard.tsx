@@ -8,12 +8,6 @@ export type Severity = "blocker" | "decision" | "check" | "info";
 
 export type FindingAction = { label: string; onClick: () => void };
 
-/** Up to 3 actions; the first is the recommended one (DESIGN.md §6). */
-export type FindingActions =
-  | readonly []
-  | readonly [FindingAction]
-  | readonly [FindingAction, FindingAction]
-  | readonly [FindingAction, FindingAction, FindingAction];
 
 export type FindingCardProps = {
   severity: Severity;
@@ -21,7 +15,8 @@ export type FindingCardProps = {
   title: string;
   /** What each source says, and which value the draft used and why. */
   body: string;
-  actions?: FindingActions;
+  /** At most 3 are shown (DESIGN.md §6); the first is the recommended one. */
+  actions?: readonly FindingAction[];
   selected?: boolean;
   resolved?: boolean;
   onSelect?: () => void;
@@ -71,7 +66,7 @@ export function FindingCard({
       <p className={styles.body}>{body}</p>
       {actions.length > 0 && (
         <div className={styles.actions}>
-          {actions.map((action, index) => (
+          {actions.slice(0, 3).map((action, index) => (
             <Button
               key={action.label}
               size="sm"

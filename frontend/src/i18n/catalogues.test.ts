@@ -28,8 +28,8 @@ describe("i18n catalogues", () => {
   });
 
   test("bg plurals follow Bulgarian rules", () => {
-    const message = new IntlMessageFormat(CATALOGUES.bg["inbox.drop.received"], "bg");
-    expect(message.format({ count: 1 })).toContain("Получен е 1 файл");
-    expect(message.format({ count: 3 })).toContain("Получени са 3 файла");
+    const message = new IntlMessageFormat(CATALOGUES.bg["provenance.sourcesDisagree"], "bg");
+    expect(message.format({ count: 1 })).toBe("1 източник се различава");
+    expect(message.format({ count: 3 })).toBe("3 източника се различават");
   });
 });

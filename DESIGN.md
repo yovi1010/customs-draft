@@ -177,6 +177,8 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - A body: what each source says, and which value the draft used and why.
   - Up to 3 actions, the first being the recommended one.
   - States: default, selected, resolved (collapses to one line with "Undo").
+- **GoodsTable.** The draft's goods table (§5): a sticky header on `--color-canvas`, cells holding ValueChips, numeric columns right-aligned, rows 48px. It scrolls inside its own border; an empty table shows one muted line ("No goods lines yet").
+- **ListRow.** One row in a list of things to open (the Inbox's packets): title, muted metadata (date), and a status label. "Needs attention" uses the attention colours as a pill; other statuses are muted text. The whole row is one link.
 - **Inspector.** Top to bottom:
   1. a header (field label, EUCDM DE number in muted text, status);
   2. the value editor;
