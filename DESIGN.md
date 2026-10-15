@@ -153,6 +153,10 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - It looks like plain text until hover (`--color-surface-hover`) or focus (white, with a 2px focus ring).
   - **Saves on blur or Enter. Esc reverts.** There are no Save buttons anywhere.
   - An invalid value shows a red ring, and the message appears in the inspector.
+- **TextField.** A labelled form input, for forms such as login and, later, settings. In-place editing in the draft uses the ghost input instead.
+  - The label sits above the input. Height 32px, `--color-border-strong` border, a 2px focus ring.
+  - States: default, hover, focus, invalid (error border plus the message under the field, announced with `role="alert"`), disabled.
+- **TopBar.** The 48px app bar on `--color-chrome`: the product name on the left, and on the right the language switch and sign-out as ghost buttons in `--color-on-chrome`.
 - **ValueChip.** The core pattern, two lines:
   - top line: the value (mono for codes, tabular numbers);
   - bottom line: provenance (`--text-xs`, muted);
@@ -188,7 +192,8 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
 - **Skeleton.** Static blocks the same size as the final content. No shimmer and no spinners in tables.
 - **Dialog.** Used only for Export and for destructive confirmations (removing a line, excluding a document).
 - **Toast.** Only for events that happen in the background, such as "Export ready". "Saved" lives in the footer.
-- **EmptyState.** Inbox: "Drop a packet to start". One line of explanation, no illustrations.
+- **EmptyState.** Inbox: "Drop a packet to start". One line of explanation, no illustrations. It may carry one action ("Choose files").
+- **DropOverlay.** While files are dragged over the window: a full-window `--color-action-subtle` wash with a dashed `--color-action` panel saying "Drop to create a packet". It never intercepts clicks (`pointer-events: none`).
 
 ## 7. Formatting (`format.ts`)
 

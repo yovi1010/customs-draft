@@ -96,5 +96,10 @@
   "design.variant.small": "Малък",
   "design.variant.iconOnly": "Само икона",
   "design.sample.action": "Експорт",
-  "design.sample.remove": "Премахване на ред"
+  "design.sample.remove": "Премахване на ред",
+  "design.section.textField": "TextField",
+  "design.section.topBar": "TopBar",
+  "design.section.emptyState": "EmptyState",
+  "design.section.dropOverlay": "DropOverlay",
+  "design.state.invalid": "Невалидно"
 }

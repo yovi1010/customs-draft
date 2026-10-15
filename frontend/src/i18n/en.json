@@ -96,5 +96,10 @@
   "design.variant.small": "Small",
   "design.variant.iconOnly": "Icon only",
   "design.sample.action": "Export",
-  "design.sample.remove": "Remove line"
+  "design.sample.remove": "Remove line",
+  "design.section.textField": "TextField",
+  "design.section.topBar": "TopBar",
+  "design.section.emptyState": "EmptyState",
+  "design.section.dropOverlay": "DropOverlay",
+  "design.state.invalid": "Invalid"
 }

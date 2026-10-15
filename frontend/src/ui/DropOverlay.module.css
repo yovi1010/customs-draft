@@ -1,0 +1,33 @@
+.overlay,
+.contained {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8);
+  background: var(--color-action-subtle);
+  pointer-events: none;
+}
+
+.overlay {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+}
+
+.contained {
+  min-height: calc(var(--space-12) * 3);
+  border-radius: var(--radius-card);
+}
+
+.panel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-8);
+  border: 2px dashed var(--color-action);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-action);
+  font: var(--text-md);
+  box-shadow: var(--shadow-overlay);
+}

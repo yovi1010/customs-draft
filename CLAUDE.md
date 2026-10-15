@@ -61,6 +61,8 @@ uv run poe no-regex      # `re` only in core/validators and core/numbers.py
 uv run poe corpus-check  # every corpus/packets/*/expected.json is schema-valid
 uv run poe test          # pytest (backend/tests, tools/tests)
 uv run poe api           # dev API server on :8000
+uv run poe api-types     # regenerate frontend/src/api/generated from OpenAPI (api-types-check is the gate)
+uv run python -m docuai.accounts.cli create-company --name "…" --admin <username>   # first company + admin
 uv run poe web-install   # npm ci in frontend/ (Node 22+)
 uv run poe web           # Vite dev server on :5173 (proxies /api to :8000)
 uv run poe web-typecheck # tsc --noEmit

@@ -17,10 +17,14 @@ import {
 import { useLocale, useT, type MessageKey } from "../i18n/i18n";
 import { Button, type ButtonVariant } from "../ui/Button";
 import { DocumentChip, type DocumentState } from "../ui/DocumentChip";
+import { DropOverlay } from "../ui/DropOverlay";
+import { EmptyState } from "../ui/EmptyState";
 import { FindingCard, type Severity } from "../ui/FindingCard";
 import { FIELD_DISPLAY_STATUSES } from "../ui/status";
 import { StatusDot } from "../ui/StatusDot";
 import { SummaryTile } from "../ui/SummaryTile";
+import { TextField } from "../ui/TextField";
+import { TopBar } from "../ui/TopBar";
 import { ValueChip } from "../ui/ValueChip";
 import styles from "./DesignPage.module.css";
 
@@ -186,6 +190,38 @@ export function DesignPage() {
         <Example caption={t("workspace.finding.resolved")}>
           <FindingCard severity="decision" title={t("workspace.finding.VAL-01.title")} body="" resolved onUndo={() => {}} />
         </Example>
+      </Section>
+
+      <Section title={t("design.section.textField")}>
+        <Example caption={t("design.state.default")}>
+          <TextField label={t("login.username")} defaultValue="broker" />
+        </Example>
+        <Example caption={t("design.state.invalid")}>
+          <TextField label={t("login.password")} type="password" defaultValue="secret" error={t("login.error.invalid")} />
+        </Example>
+        <Example caption={t("design.state.disabled")}>
+          <TextField label={t("login.username")} disabled />
+        </Example>
+      </Section>
+
+      <Section title={t("design.section.topBar")}>
+        <div className={styles.wide}>
+          <TopBar title={t("app.name")}>
+            <Button size="sm" variant="ghost">{t("app.signOut")}</Button>
+          </TopBar>
+        </div>
+      </Section>
+
+      <Section title={t("design.section.emptyState")}>
+        <div className={styles.wide}>
+          <EmptyState title={t("inbox.empty.title")} body={t("inbox.empty.body")} action={<Button>{t("inbox.drop.choose")}</Button>} />
+        </div>
+      </Section>
+
+      <Section title={t("design.section.dropOverlay")}>
+        <div className={styles.wide}>
+          <DropOverlay label={t("inbox.drop.overlay")} contained />
+        </div>
       </Section>
 
       <Section title={t("design.section.format")}>

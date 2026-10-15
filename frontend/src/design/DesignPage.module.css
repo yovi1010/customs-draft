@@ -69,3 +69,7 @@
 .mono {
   font-family: var(--font-mono);
 }
+
+.wide {
+  width: 100%;
+}
