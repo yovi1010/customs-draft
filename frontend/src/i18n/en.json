@@ -165,5 +165,16 @@
   "provenance.fromDocumentType": "from {document}",
   "workspace.inspector.dataElement": "DE {number}",
   "design.section.goodsTable": "GoodsTable",
-  "design.section.listRow": "ListRow"
+  "design.section.listRow": "ListRow",
+  "viewer.previousPage": "Previous page",
+  "viewer.nextPage": "Next page",
+  "viewer.pageOf": "{page} / {pages}",
+  "viewer.zoomIn": "Zoom in",
+  "viewer.zoomOut": "Zoom out",
+  "viewer.failed": "The page could not be shown",
+  "viewer.noGeometry": "The reader gave no position for this value on the page",
+  "viewer.label": "{document}, page {page}",
+  "workspace.inspector.printed": "Printed: {text}",
+  "workspace.inspector.sources": "Sources",
+  "design.section.documentViewer": "DocumentViewer"
 }

@@ -17,6 +17,7 @@ import {
 import { useLocale, useT, type MessageKey } from "../i18n/i18n";
 import { Button, type ButtonVariant } from "../ui/Button";
 import { DocumentChip, type DocumentState } from "../ui/DocumentChip";
+import { DocumentViewer } from "../ui/DocumentViewer";
 import { DropOverlay } from "../ui/DropOverlay";
 import { EmptyState } from "../ui/EmptyState";
 import { FindingCard, type Severity } from "../ui/FindingCard";
@@ -29,6 +30,7 @@ import { TextField } from "../ui/TextField";
 import { TopBar } from "../ui/TopBar";
 import { ValueChip } from "../ui/ValueChip";
 import styles from "./DesignPage.module.css";
+import { SAMPLE_EVIDENCE, SAMPLE_PAGE_URL } from "./samplePage";
 
 const VARIANTS: [ButtonVariant, MessageKey][] = [
   ["primary", "design.variant.primary"],
@@ -258,6 +260,21 @@ export function DesignPage() {
         <div className={styles.wide}>
           <ListRow to="/design" title="TR-0412" meta={formatDate("2026-10-01", locale)} status={t("inbox.status.ready")} />
           <ListRow to="/design" title="CN-0099" meta={formatDate("2026-10-02", locale)} status={t("inbox.status.needs_attention")} attention />
+        </div>
+      </Section>
+
+      <Section title={t("design.section.documentViewer")}>
+        <div className={styles.viewer}>
+          <DocumentViewer
+            source={{ url: SAMPLE_PAGE_URL, page: 1, polygon: SAMPLE_EVIDENCE }}
+            label={t("viewer.label", { document: t("document.type.commercial_invoice"), page: 1 })}
+          />
+        </div>
+        <div className={styles.viewer}>
+          <DocumentViewer
+            source={{ url: SAMPLE_PAGE_URL, page: 1, polygon: [] }}
+            label={t("viewer.label", { document: t("document.type.cmr"), page: 1 })}
+          />
         </div>
       </Section>
 

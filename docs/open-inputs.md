@@ -17,7 +17,7 @@ Things code can't settle. Each item says what is blocked until it's done. Keep t
 |---|---|
 | `docker compose up -d db`, then `uv run poe test-db` (8 tests: schema, immutability trigger, auth, packet store). Fix what fails, then add `test-db` to the `gates` sequence in `pyproject.toml`. | The v1 migration was rendered offline and the DB code has never run against Postgres. |
 | `docker compose up --build`, create an admin with the CLI, log in at http://localhost:8080 | M0 exit criterion (end-to-end login). |
-| Look at /design and a processed packet's workspace in the browser (every screen is behind sign-in, which needs Postgres) | The workspace (packet bar, tiles, goods table, attention queue, inspector) is covered by tests with a stubbed API but has not been seen rendered. |
+| Look at /design and a processed packet's workspace in the browser (every screen is behind sign-in, which needs Postgres) | The workspace (packet bar, tiles, goods table, attention queue, inspector with the source-page viewer) is covered by tests with a stubbed API and a mocked PDF.js, but has not been seen rendered. Check a rotated page and a scan (OCR block geometry) in particular. |
 | Replace the workspace's re-fetch while a packet is processing with SSE on Postgres LISTEN/NOTIFY (`api/packets.ts` `PROCESSING_REFETCH_MS`) | Tracked deviation from ARCHITECTURE.md §8 ("the browser never polls"); SSE needs a database to build and test. |
 
 ## To do right after the keys arrive (no decision needed, just a live run)

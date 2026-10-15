@@ -1,0 +1,146 @@
+import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useT } from "../i18n/i18n";
+import { Button } from "./Button";
+import { cx } from "./cx";
+import styles from "./DocumentViewer.module.css";
+import { svgPoints, type Point } from "./evidenceGeometry";
+import type { LoadedFile } from "./pdfLoader";
+
+/** PDF.js is large: load it only when a page is first shown. */
+const loadFile = async (url: string) => (await import("./pdfLoader")).loadFile(url);
+
+export type ViewerSource = { url: string; page: number; polygon: readonly Point[] };
+
+const ZOOMS = ["zoom100", "zoom150", "zoom200"] as const;
+
+/**
+ * The source page with the evidence highlighted (DESIGN.md §6): fitted to width, page
+ * navigation and zoom, the polygon drawn with the evidence tokens and scrolled into view.
+ * Give it a new `key` for a different file.
+ */
+export function DocumentViewer({ source, label }: { source: ViewerSource; label: string }) {
+  const t = useT();
+  const [file, setFile] = useState<LoadedFile | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [page, setPage] = useState(source.page);
+  const [zoom, setZoom] = useState(0);
+  const [rotation, setRotation] = useState(0);
+  const [rendered, setRendered] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const highlight = useRef<SVGPolygonElement>(null);
+
+  useEffect(() => {
+    let open: LoadedFile | null = null;
+    let cancelled = false;
+    loadFile(source.url).then(
+      (loaded) => {
+        open = loaded;
+        if (cancelled) loaded.close();
+        else setFile(loaded);
+      },
+      () => {
+        if (!cancelled) setFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+      open?.close();
+    };
+  }, [source.url]);
+
+  useEffect(() => {
+    if (file?.kind !== "pdf" || !canvas.current) return;
+    let current = true;
+    file.render(page, canvas.current).then(
+      (pageRotation) => {
+        if (!current) return;
+        setRotation(pageRotation);
+        setRendered(true);
+      },
+      () => setFailed(true),
+    );
+    return () => {
+      current = false;
+      setRendered(false);
+    };
+  }, [file, page]);
+
+  const ready = file?.kind === "image" || rendered;
+  const onEvidencePage = page === source.page && source.polygon.length > 0;
+  useEffect(() => {
+    if (ready && onEvidencePage) highlight.current?.scrollIntoView?.({ block: "center" });
+  }, [ready, onEvidencePage, zoom]);
+
+  const pages = file?.kind === "pdf" ? file.pageCount : 1;
+  if (failed) return <p className={styles.note}>{t("viewer.failed")}</p>;
+
+  return (
+    <figure className={styles.viewer} aria-label={label} aria-busy={!ready}>
+      <div className={styles.toolbar}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={ChevronLeft}
+          aria-label={t("viewer.previousPage")}
+          disabled={page <= 1}
+          onClick={() => setPage(page - 1)}
+        />
+        <span className={styles.pageLabel}>{t("viewer.pageOf", { page, pages })}</span>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={ChevronRight}
+          aria-label={t("viewer.nextPage")}
+          disabled={page >= pages}
+          onClick={() => setPage(page + 1)}
+        />
+        <span className={styles.spacer} />
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Minus}
+          aria-label={t("viewer.zoomOut")}
+          disabled={zoom === 0}
+          onClick={() => setZoom(zoom - 1)}
+        />
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={Plus}
+          aria-label={t("viewer.zoomIn")}
+          disabled={zoom === ZOOMS.length - 1}
+          onClick={() => setZoom(zoom + 1)}
+        />
+      </div>
+      <div className={styles.scroller}>
+        <div className={cx(styles.page, styles[ZOOMS[zoom] ?? "zoom100"])}>
+          {file?.kind === "image" ? (
+            <img className={styles.image} src={file.url} alt={label} />
+          ) : (
+            <canvas ref={canvas} className={styles.canvas} role="img" aria-label={label} />
+          )}
+          {!ready && <div className={styles.skeleton} />}
+          {ready && onEvidencePage && (
+            <svg
+              className={styles.overlay}
+              viewBox="0 0 1 1"
+              preserveAspectRatio="none"
+              aria-hidden
+              data-testid="evidence"
+            >
+              <polygon
+                ref={highlight}
+                className={styles.evidence}
+                points={svgPoints(source.polygon, rotation)}
+              />
+            </svg>
+          )}
+        </div>
+      </div>
+      {source.polygon.length === 0 && (
+        <figcaption className={styles.note}>{t("viewer.noGeometry")}</figcaption>
+      )}
+    </figure>
+  );
+}

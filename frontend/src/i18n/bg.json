@@ -165,5 +165,16 @@
   "provenance.fromDocumentType": "от {document}",
   "workspace.inspector.dataElement": "ЕД {number}",
   "design.section.goodsTable": "GoodsTable",
-  "design.section.listRow": "ListRow"
+  "design.section.listRow": "ListRow",
+  "viewer.previousPage": "Предишна страница",
+  "viewer.nextPage": "Следваща страница",
+  "viewer.pageOf": "{page} / {pages}",
+  "viewer.zoomIn": "Увеличаване",
+  "viewer.zoomOut": "Намаляване",
+  "viewer.failed": "Страницата не може да бъде показана",
+  "viewer.noGeometry": "Няма отбелязано място на тази стойност на страницата",
+  "viewer.label": "{document}, страница {page}",
+  "workspace.inspector.printed": "Отпечатано: {text}",
+  "workspace.inspector.sources": "Източници",
+  "design.section.documentViewer": "DocumentViewer"
 }

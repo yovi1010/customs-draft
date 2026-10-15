@@ -73,3 +73,7 @@
 .wide {
   width: 100%;
 }
+
+.viewer {
+  width: var(--size-inspector);
+}

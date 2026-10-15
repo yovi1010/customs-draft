@@ -6,6 +6,7 @@ import { StatusDot } from "../ui/StatusDot";
 import { TextField } from "../ui/TextField";
 import { displayStatus, formatField, specIndex, type DraftField } from "./fields";
 import { parseTarget, useDocumentLabel } from "./provenance";
+import { SourcePanel } from "./SourcePanel";
 import styles from "./WorkspacePage.module.css";
 
 export type Selection =
@@ -46,6 +47,7 @@ export function InspectorPane({
         kind={specs.get(target.name)?.kind}
         eucdm={specs.get(target.name)?.eucdm ?? null}
         currency={view.state.draft.header.invoice_currency?.value ?? null}
+        packetId={view.packet.packet_id}
         onCommand={onCommand}
       />
     </aside>
@@ -71,10 +73,11 @@ function resolve(view: PacketView, selection: Selection | null) {
 }
 
 function FieldDetail({
-  path, name, scope, field, kind, eucdm, currency, onCommand,
+  path, name, scope, field, kind, eucdm, currency, packetId, onCommand,
 }: {
   path: string; name: string; scope: "header" | "line"; field: DraftField | undefined;
   kind: Parameters<typeof formatField>[0]; eucdm: string | null; currency: string | null;
+  packetId: string;
   onCommand: (request: CommandRequest) => void;
 }) {  // prettier-ignore
   const t = useT();
@@ -143,6 +146,7 @@ function FieldDetail({
             ? t("workspace.inspector.rule.precedence", { document: documentLabel(chosenDocument) })
             : t("workspace.inspector.rule.none")}
       </p>
+      <SourcePanel packetId={packetId} candidates={decision?.candidates ?? []} />
     </div>
   );
 }

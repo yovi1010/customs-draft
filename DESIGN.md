@@ -186,10 +186,11 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   4. the rule explanation;
   5. the DocumentViewer.
 - **DocumentViewer.**
-  - A PDF.js page, fitted to width, with page navigation and zoom.
-  - The evidence polygon is drawn with `--color-evidence-*` and auto-scrolled into view.
-  - When sources disagree, one tab per candidate source.
+  - A PDF.js page, fitted to width, with page navigation and zoom (100%, 150%, 200%; the page scrolls inside its frame).
+  - The evidence polygon is drawn with `--color-evidence-*` and auto-scrolled into view. Polygons are stored in the page's unrotated space and rotated with the page.
+  - When sources disagree, one tab per candidate source (in the inspector, above the viewer).
   - Images use the same overlay.
+  - The printed value is shown as text above the page ("Printed: 1.226,00"), and a value without a position says so instead of highlighting nothing silently.
 - **Banner.** Two kinds: info ("Recalculating…") and blocker. At most one on screen.
 - **Skeleton.** Static blocks the same size as the final content. No shimmer and no spinners in tables.
 - **Dialog.** Used only for Export and for destructive confirmations (removing a line, excluding a document).

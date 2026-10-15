@@ -1,0 +1,76 @@
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pageLabel,
+.note {
+  margin: 0;
+  color: var(--color-muted);
+  font: var(--text-sm);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.scroller {
+  max-height: calc(var(--space-12) * 12);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-canvas);
+}
+
+.page {
+  position: relative;
+}
+
+.zoom100 {
+  width: 100%;
+}
+
+.zoom150 {
+  width: 150%;
+}
+
+.zoom200 {
+  width: 200%;
+}
+
+.canvas,
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.skeleton {
+  position: absolute;
+  inset: 0;
+  background: var(--color-surface);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.evidence {
+  fill: var(--color-evidence-fill);
+  stroke: var(--color-evidence-stroke);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}

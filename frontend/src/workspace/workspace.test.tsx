@@ -4,9 +4,21 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import type { Meta, PacketView } from "../api/packets";
 import { routes } from "../app/App";
 import { I18nProvider } from "../i18n/i18n";
+import { loadFile } from "../ui/pdfLoader";
 
-const candidate = (value: string, docType: string, id: string) => ({
+vi.mock("../ui/pdfLoader", () => ({ loadFile: vi.fn() }));
+vi.mocked(loadFile).mockResolvedValue({
+  kind: "pdf",
+  pageCount: 2,
+  render: async () => 0,
+  close: () => {},
+});
+
+const SHA = "a".repeat(64);
+const candidate = (value: string, docType: string, id: string, page = 1) => ({
   value, doc_type: docType, document_id: docType, observation_ids: [id], confidence: "0.95",
+  evidence: { file_sha256: SHA, page_number: page, printed: value,
+    polygon: [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.1 }, { x: 0.2, y: 0.12 }, { x: 0.1, y: 0.12 }] },
 });  // prettier-ignore
 
 const field = (value: string | null, status: string, candidates = [] as ReturnType<typeof candidate>[], findingIds: string[] = []) => ({
@@ -33,7 +45,7 @@ const VIEW = {
         invoice_currency: field("EUR", "auto", [candidate("EUR", "commercial_invoice", "o1")]),
         invoice_total: field("2000.00", "auto", [candidate("2000.00", "commercial_invoice", "o2")], ["VAL-01:header.invoice_total"]),
         gross_mass_kg: field("1226.00", "decision", [
-          candidate("1226.00", "packing_list", "o3"), candidate("1230.00", "commercial_invoice", "o4"),
+          candidate("1226.00", "packing_list", "o3"), candidate("1.230,00", "commercial_invoice", "o4", 2),
         ]),
       },
       lines: [{
@@ -127,4 +139,22 @@ test("keeping a finding as is sends AcceptFinding", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Keep as is" }));
   await waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toEqual({ kind: "AcceptFinding", target: "header.invoice_total", finding_id: "VAL-01:header.invoice_total" });
+});
+
+test("the inspector shows each source's page with the value highlighted", async () => {
+  stub();
+  renderWorkspace();
+  fireEvent.click(await screen.findByRole("button", { name: /Packages and mass/ }));
+  const tabs = screen.getByRole("tablist", { name: "Sources" });
+  expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+    "Packing list",
+    "Invoice",
+  ]);
+  expect(await screen.findByRole("figure", { name: "Packing list, page 1" })).toBeInTheDocument();
+  expect(screen.getByText("Printed: 1226.00")).toBeInTheDocument();
+  expect(vi.mocked(loadFile)).toHaveBeenLastCalledWith(`/api/packets/pkt-1/files/${SHA}`);
+
+  fireEvent.click(within(tabs).getByRole("tab", { name: "Invoice" }));
+  expect(await screen.findByRole("figure", { name: "Invoice, page 2" })).toBeInTheDocument();
+  expect(screen.getByText("Printed: 1.230,00")).toBeInTheDocument();
 });
