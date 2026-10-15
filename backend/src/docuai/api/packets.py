@@ -1,0 +1,74 @@
+"""Packet routes (thin): upload, list, view, append a command."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from docuai.accounts.service import CurrentUser
+from docuai.api.auth import current_user
+from docuai.core.settings import get_settings
+from docuai.db.engine import db_session
+from docuai.ingest.storage import Storage
+from docuai.jobs.packets import (
+    CommandRequest,
+    PacketNotFoundError,
+    PacketView,
+    apply_command,
+    create_from_upload,
+    view_packet,
+)
+from docuai.jobs.providers import build_storage
+from docuai.jobs.store import PacketSummary, list_packets
+
+router = APIRouter(prefix="/api/packets", tags=["packets"])
+
+Db = Annotated[AsyncSession, Depends(db_session)]
+User = Annotated[CurrentUser, Depends(current_user)]
+
+
+def storage() -> Storage:
+    return build_storage(get_settings())
+
+
+class PacketCreated(BaseModel):
+    packet_id: str
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def post_packet(
+    files: list[UploadFile], db: Db, user: User, store: Annotated[Storage, Depends(storage)]
+) -> PacketCreated:
+    if not files:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="packet.no_files")
+    contents = [(f.filename or "file", await f.read()) for f in files]
+    packet_id = await create_from_upload(
+        db, store, company_id=user.company_id, user_id=user.user_id, files=contents
+    )
+    return PacketCreated(packet_id=packet_id)
+
+
+@router.get("")
+async def get_packets(db: Db, user: User) -> list[PacketSummary]:
+    return list(await list_packets(db, user.company_id))
+
+
+@router.get("/{packet_id}")
+async def get_packet(packet_id: str, db: Db, user: User) -> PacketView:
+    try:
+        return await view_packet(db, company_id=user.company_id, packet_id=packet_id)
+    except PacketNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="packet.not_found") from exc
+
+
+@router.post("/{packet_id}/commands")
+async def post_command(packet_id: str, body: CommandRequest, db: Db, user: User) -> PacketView:
+    try:
+        return await apply_command(
+            db, company_id=user.company_id, user_id=user.user_id, packet_id=packet_id, request=body
+        )
+    except PacketNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="packet.not_found") from exc
+    except (ValidationError, ValueError) as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="command.invalid") from exc

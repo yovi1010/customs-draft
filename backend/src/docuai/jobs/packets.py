@@ -1,0 +1,151 @@
+"""Packet services behind the API (thin routes call exactly one of these).
+
+The draft is projected on every read and after every command; it is never stored.
+"""
+
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from functools import lru_cache
+
+from pydantic import BaseModel, ConfigDict, JsonValue, TypeAdapter
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from docuai.checks.catalogue import Tolerances, load_tolerances
+from docuai.core.ids import new_id
+from docuai.db.tables import Packet
+from docuai.draft.commands import Command
+from docuai.draft.model import DraftState
+from docuai.draft.precedence import PrecedenceTable, load_precedence
+from docuai.facts.layout import SourceFile
+from docuai.ingest.pdf import sniff_media_type
+from docuai.ingest.storage import Storage, content_key
+from docuai.jobs.queue import enqueue
+from docuai.jobs.store import (
+    PacketSummary,
+    add_file,
+    append_command,
+    create_packet,
+    load_projection_data,
+)
+from docuai.projection.project import ProjectionInputs, project
+
+COMMANDS: TypeAdapter[Command] = TypeAdapter(Command)
+
+
+class PacketNotFoundError(LookupError):
+    pass
+
+
+class PacketView(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    packet: PacketSummary
+    state: DraftState
+
+
+class CommandRequest(BaseModel):
+    """A command as the browser sends it; the server adds id, actor, packet and time."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: str
+    target: str
+    before: str | None = None
+    value: str | None = None
+    observation_id: str | None = None
+    doc_type: str | None = None
+    new_document_id: str | None = None
+    suggestion_id: str | None = None
+    finding_id: str | None = None
+    note: str | None = None
+    enabled: bool | None = None
+    reverted_command_id: str | None = None
+
+
+@lru_cache(maxsize=1)
+def _rules() -> tuple[PrecedenceTable, Tolerances]:
+    return load_precedence(), load_tolerances()
+
+
+async def create_from_upload(
+    db: AsyncSession,
+    storage: Storage,
+    *,
+    company_id: str,
+    user_id: str,
+    files: Sequence[tuple[str, bytes]],
+) -> str:
+    """Store the files, create the packet and queue its processing. Returns the packet id."""
+    name = files[0][0].rsplit(".", 1)[0] if files else "packet"
+    packet_id = await create_packet(db, company_id=company_id, user_id=user_id, name=name)
+    for filename, data in files:
+        sha256, _ = content_key(data)
+        key = await storage.put(data)
+        await add_file(
+            db,
+            company_id=company_id,
+            packet_id=packet_id,
+            file=SourceFile(
+                file_id=f"file-{sha256[:24]}",
+                sha256=sha256,
+                filename=filename,
+                media_type=sniff_media_type(data) or "application/pdf",
+                size=len(data),
+                storage_key=key,
+            ),
+        )
+    await enqueue(db, company_id=company_id, stage="process_packet", packet_id=packet_id)
+    await db.commit()
+    return packet_id
+
+
+async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> PacketView:
+    packet = await db.scalar(
+        select(Packet).where(Packet.company_id == company_id, Packet.id == packet_id)
+    )
+    if packet is None:
+        raise PacketNotFoundError(packet_id)
+    data = await load_projection_data(db, company_id, packet_id)
+    precedence, tolerances = _rules()
+    state = project(
+        ProjectionInputs(
+            documents=data.documents,
+            observations=data.observations,
+            commands=data.commands,
+            precedence=precedence,
+            tolerances=tolerances,
+        )
+    )
+    return PacketView(
+        packet=PacketSummary(
+            packet_id=packet.id,
+            name=packet.name,
+            status=packet.status,
+            created_at=packet.created_at,
+        ),
+        state=state,
+    )
+
+
+async def apply_command(
+    db: AsyncSession, *, company_id: str, user_id: str, packet_id: str, request: CommandRequest
+) -> PacketView:
+    """Validate and append one user command, then return the newly projected packet."""
+    await view_packet(db, company_id=company_id, packet_id=packet_id)  # 404 before writing
+    fields: dict[str, JsonValue] = {
+        key: value for key, value in request.model_dump().items() if value is not None
+    }
+    command = COMMANDS.validate_python(
+        fields
+        | {
+            "command_id": new_id("cmd"),
+            "packet_id": packet_id,
+            "actor": user_id,
+            "created_at": datetime.now(UTC),
+        }
+    )
+    _ = command.path  # raises ValueError for an unknown or malformed target
+    await append_command(db, company_id=company_id, command=command)
+    await db.commit()
+    return await view_packet(db, company_id=company_id, packet_id=packet_id)

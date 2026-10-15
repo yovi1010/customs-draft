@@ -7,7 +7,7 @@ from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.core.settings import Settings
 from docuai.draft.precedence import load_precedence
 from docuai.ingest.mistral_ocr import MistralOcr
-from docuai.ingest.storage import LocalDiskStorage
+from docuai.ingest.storage import LocalDiskStorage, Storage
 from docuai.jobs.pipeline import PipelineDeps
 from docuai.llm.client import LlmClient
 from docuai.llm.mistral import MistralChat
@@ -36,3 +36,7 @@ def build_deps(
         precedence=load_precedence(),
         tolerances=load_tolerances(),
     )
+
+
+def build_storage(settings: Settings) -> Storage:
+    return LocalDiskStorage(settings.storage_root)

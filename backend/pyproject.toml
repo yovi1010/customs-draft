@@ -16,6 +16,7 @@ dependencies = [
     "pymupdf>=1.25",
     "httpx>=0.28",
     "babel>=2.16",
+    "python-multipart>=0.0.20",
 ]
 
 [build-system]

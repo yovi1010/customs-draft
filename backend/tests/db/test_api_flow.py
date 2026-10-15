@@ -1,0 +1,155 @@
+"""Upload -> worker -> draft -> command, through the API against Postgres (`poe test-db`)."""
+
+import json
+from collections.abc import AsyncIterator
+from decimal import Decimal
+from pathlib import Path
+
+import pymupdf
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+
+from docuai.accounts.service import create_company_with_admin
+from docuai.api import packets as packet_routes
+from docuai.api.app import create_app
+from docuai.checks.catalogue import load_tolerances
+from docuai.core.recording import FileRecorder, RecordingMode
+from docuai.db.engine import db_session
+from docuai.draft.precedence import load_precedence
+from docuai.ingest.ocr import OcrResult
+from docuai.ingest.storage import LocalDiskStorage
+from docuai.jobs.pipeline import PipelineDeps
+from docuai.jobs.process import process_packet
+from docuai.llm.client import LlmClient
+from docuai.llm.interface import LlmCompletion, LlmRequest, Usage
+
+PASSWORD = "correct horse battery"
+LINES = ["COMMERCIAL INVOICE No 7", "Valve DN50 240 PCS 18.240,00 EUR", "Total 18.240,00 EUR"]
+
+
+def invoice_pdf() -> bytes:
+    document = pymupdf.open()
+    page = document.new_page()
+    for index, line in enumerate(LINES * 4):  # enough words for a native text layer
+        page.insert_text((72, 100 + 20 * index), line, fontsize=10)
+    return bytes(document.tobytes())
+
+
+def cited(value: str, line: str) -> dict[str, str]:
+    return {"value": value, "line": line}
+
+
+class Scripted:
+    name = "scripted"
+    supported_params = frozenset({"max_output_tokens", "temperature"})
+
+    async def complete(self, request: LlmRequest) -> LlmCompletion:
+        if request.schema_name == "SegmentationAnswer":
+            invoice = {"first_page": 1, "last_page": 1, "doc_type": "commercial_invoice"}
+            answer: object = {"documents": [invoice | {"certainty": "high"}]}
+        else:
+            header = dict.fromkeys(
+                ["invoice_number", "invoice_date", "incoterm", "incoterm_place", "gross_mass",
+                 "net_mass", "packages_count", "packages_kind", "country_of_origin",
+                 "seller_name", "buyer_name"]
+            )  # fmt: skip
+            header |= {"currency": cited("EUR", "p1L3"), "total_amount": cited("18.240,00", "p1L3")}
+            row = dict.fromkeys(
+                ["article_no", "quantity", "net_mass", "gross_mass", "commodity_code", "origin",
+                 "packages_count"]
+            ) | {"lines": ["p1L2"], "description": cited("Valve DN50", "p1L2"),
+                 "amount": cited("18.240,00", "p1L2")}  # fmt: skip
+            answer = {"decimal_separator": ",", "header": header, "rows": [row]}
+        return LlmCompletion(text=json.dumps(answer), usage=Usage())
+
+
+class NoOcr:
+    name = "none"
+
+    async def read(
+        self, data: bytes, media_type: str, *, sha256: str, pages: tuple[int, ...]
+    ) -> OcrResult:  # type: ignore[override]
+        raise AssertionError("native PDF must not need OCR")
+
+
+@pytest.fixture
+async def client(engine: AsyncEngine, tmp_path: Path) -> AsyncIterator[AsyncClient]:
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def session() -> AsyncIterator[AsyncSession]:
+        async with sessions() as db:
+            yield db
+
+    app = create_app()
+    app.dependency_overrides[db_session] = session
+    app.dependency_overrides[packet_routes.storage] = lambda: LocalDiskStorage(tmp_path / "files")
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="https://test") as http:
+        yield http
+
+
+async def test_upload_process_view_and_edit(
+    client: AsyncClient, db: AsyncSession, tmp_path: Path
+) -> None:
+    admin = await create_company_with_admin(
+        db, company_name="A", username="broker", password=PASSWORD
+    )
+    login = await client.post("/api/auth/login", json={"username": "broker", "password": PASSWORD})
+    assert login.status_code == 200
+
+    created = await client.post(
+        "/api/packets", files=[("files", ("invoice.pdf", invoice_pdf(), "application/pdf"))]
+    )
+    assert created.status_code == 201
+    packet_id = created.json()["packet_id"]
+    assert [p["packet_id"] for p in (await client.get("/api/packets")).json()] == [packet_id]
+
+    deps = PipelineDeps(
+        storage=LocalDiskStorage(tmp_path / "files"),
+        ocr=NoOcr(),
+        llm=LlmClient(Scripted(), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE),
+        segment_model="s", extract_model="e",
+        precedence=load_precedence(), tolerances=load_tolerances(),
+    )  # fmt: skip
+    assert (
+        await process_packet(db, deps, company_id=admin.company_id, packet_id=packet_id) == "ready"
+    )
+
+    view = (await client.get(f"/api/packets/{packet_id}")).json()
+    header = view["state"]["draft"]["header"]
+    assert Decimal(header["invoice_total"]["value"]) == Decimal("18240.00")
+    assert view["packet"]["status"] == "ready"
+
+    edited = await client.post(
+        f"/api/packets/{packet_id}/commands",
+        json={"kind": "SetValue", "target": "header.incoterm", "value": "FCA", "before": None},
+    )
+    assert edited.status_code == 200
+    incoterm = edited.json()["state"]["draft"]["header"]["incoterm"]
+    assert (incoterm["value"], incoterm["status"]) == ("FCA", "edited")
+
+    bad = await client.post(
+        f"/api/packets/{packet_id}/commands",
+        json={"kind": "SetValue", "target": "header.nope", "value": "x"},
+    )
+    assert bad.status_code == 422
+
+
+async def test_packets_are_invisible_to_other_companies(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    await create_company_with_admin(db, company_name="A", username="a", password=PASSWORD)
+    await create_company_with_admin(db, company_name="B", username="b", password=PASSWORD)
+    await client.post("/api/auth/login", json={"username": "a", "password": PASSWORD})
+    created = await client.post(
+        "/api/packets", files=[("files", ("x.pdf", invoice_pdf(), "application/pdf"))]
+    )
+    packet_id = created.json()["packet_id"]
+    await client.post("/api/auth/logout")
+    await client.post("/api/auth/login", json={"username": "b", "password": PASSWORD})
+    assert (await client.get(f"/api/packets/{packet_id}")).status_code == 404
+    assert (await client.get("/api/packets")).json() == []
+
+
+async def test_packet_routes_need_a_session(client: AsyncClient) -> None:
+    assert (await client.get("/api/packets")).status_code == 401

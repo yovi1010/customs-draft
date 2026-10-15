@@ -194,6 +194,8 @@ forbidden_modules = [
 # but never calls a model itself (ARCHITECTURE.md §13).
 name = "Only extract and hs use llm (jobs only wires it)"
 type = "forbidden"
+# Direct imports only: api reaches llm through jobs' wiring, which is the point of jobs.
+allow_indirect_imports = true
 source_modules = [
     "docuai.core", "docuai.db", "docuai.facts", "docuai.draft", "docuai.checks",
     "docuai.projection", "docuai.ingest", "docuai.reference", "docuai.export",

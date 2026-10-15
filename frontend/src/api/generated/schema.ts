@@ -72,10 +72,273 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/packets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Packets */
+        get: operations["get_packets_api_packets_get"];
+        put?: never;
+        /** Post Packet */
+        post: operations["post_packet_api_packets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packets/{packet_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Packet */
+        get: operations["get_packet_api_packets__packet_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packets/{packet_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Command */
+        post: operations["post_command_api_packets__packet_id__commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ActiveDocument
+         * @description A document after document commands (type fixes, exclusions) are applied.
+         */
+        ActiveDocument: {
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /**
+             * Excluded
+             * @default false
+             */
+            excluded: boolean;
+            /** Superseded By */
+            superseded_by?: string | null;
+        };
+        /** Body_post_packet_api_packets_post */
+        Body_post_packet_api_packets_post: {
+            /** Files */
+            files: string[];
+        };
+        /**
+         * Candidate
+         * @description One source's normalised value for a field.
+         */
+        Candidate: {
+            /** Confidence */
+            confidence: string;
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /** Observation Ids */
+            observation_ids: string[];
+            value: components["schemas"]["FieldValue"];
+        };
+        /**
+         * ChosenBy
+         * @enum {string}
+         */
+        ChosenBy: "rule" | "user_command" | "derived" | "default" | "no_source";
+        /**
+         * CommandOutcome
+         * @description What projecting one command did. Checks turn these into CMD-01 / CMD-02 findings.
+         */
+        CommandOutcome: {
+            /** Before */
+            before?: string | null;
+            /** Command Id */
+            command_id: string;
+            /** Kind */
+            kind: string;
+            machine_value?: components["schemas"]["FieldValue"] | null;
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            status: components["schemas"]["OutcomeStatus"];
+            /** Target */
+            target: string;
+        };
+        /**
+         * CommandRequest
+         * @description A command as the browser sends it; the server adds id, actor, packet and time.
+         */
+        CommandRequest: {
+            /** Before */
+            before?: string | null;
+            /** Doc Type */
+            doc_type?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Finding Id */
+            finding_id?: string | null;
+            /** Kind */
+            kind: string;
+            /** New Document Id */
+            new_document_id?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Observation Id */
+            observation_id?: string | null;
+            /** Reverted Command Id */
+            reverted_command_id?: string | null;
+            /** Suggestion Id */
+            suggestion_id?: string | null;
+            /** Target */
+            target: string;
+            /** Value */
+            value?: string | null;
+        };
+        /**
+         * CommandTemplate
+         * @description A one-click action on a finding: the command the UI appends when it is pressed.
+         */
+        CommandTemplate: {
+            /** Kind */
+            kind: string;
+            /** Label Key */
+            label_key: string;
+            /** Payload */
+            payload?: {
+                [key: string]: string;
+            };
+            /** Target */
+            target: string;
+        };
+        /** DraftField */
+        DraftField: {
+            /**
+             * @default {
+             *       "candidates": [],
+             *       "chosen_by": "no_source",
+             *       "finding_ids": []
+             *     }
+             */
+            decision: components["schemas"]["FieldDecision"];
+            /** @default missing */
+            status: components["schemas"]["FieldStatus"];
+            value?: components["schemas"]["FieldValue"] | null;
+        };
+        /** DraftState */
+        DraftState: {
+            /** Commands */
+            commands: components["schemas"]["CommandOutcome"][];
+            /** Documents */
+            documents: components["schemas"]["ActiveDocument"][];
+            draft: components["schemas"]["ImportDeclarationDraft"];
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+        };
+        /** FieldDecision */
+        FieldDecision: {
+            /**
+             * Candidates
+             * @default []
+             */
+            candidates: components["schemas"]["Candidate"][];
+            /** @default no_source */
+            chosen_by: components["schemas"]["ChosenBy"];
+            /** Command Id */
+            command_id?: string | null;
+            /**
+             * Finding Ids
+             * @default []
+             */
+            finding_ids: string[];
+            /** Rule */
+            rule?: string | null;
+        };
+        /**
+         * FieldStatus
+         * @enum {string}
+         */
+        FieldStatus: "auto" | "check" | "decision" | "edited" | "missing";
+        FieldValue: string;
+        /** Finding */
+        Finding: {
+            /**
+             * Accepted
+             * @default false
+             */
+            accepted: boolean;
+            /**
+             * Actions
+             * @default []
+             */
+            actions: components["schemas"]["CommandTemplate"][];
+            /**
+             * Finding Id
+             * @description Deterministic: the same problem on the same target is the same finding.
+             */
+            readonly finding_id: string;
+            /**
+             * Impact
+             * @default 0
+             */
+            impact: string;
+            /** Message Key */
+            message_key: string;
+            /**
+             * Observation Ids
+             * @default []
+             */
+            observation_ids: string[];
+            /** Params */
+            params?: {
+                [key: string]: string;
+            };
+            /** Rule Id */
+            rule_id: string;
+            severity: components["schemas"]["Severity"];
+            /** Targets */
+            targets: string[];
+        };
+        /**
+         * GoodsLine
+         * @description One driver row (normally an invoice row). Line commands target ``line_key``.
+         */
+        GoodsLine: {
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["DraftField"];
+            };
+            /** Line Key */
+            line_key: string;
+            /** Source Document Id */
+            source_document_id: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -88,6 +351,15 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** ImportDeclarationDraft */
+        ImportDeclarationDraft: {
+            /** Header */
+            header: {
+                [key: string]: components["schemas"]["DraftField"];
+            };
+            /** Lines */
+            lines: components["schemas"]["GoodsLine"][];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -105,6 +377,40 @@ export interface components {
             /** Username */
             username: string;
         };
+        /**
+         * OutcomeStatus
+         * @enum {string}
+         */
+        OutcomeStatus: "applied" | "orphaned" | "noop" | "invalid";
+        /** PacketCreated */
+        PacketCreated: {
+            /** Packet Id */
+            packet_id: string;
+        };
+        /** PacketSummary */
+        PacketSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Name */
+            name: string;
+            /** Packet Id */
+            packet_id: string;
+            /** Status */
+            status: string;
+        };
+        /** PacketView */
+        PacketView: {
+            packet: components["schemas"]["PacketSummary"];
+            state: components["schemas"]["DraftState"];
+        };
+        /**
+         * Severity
+         * @enum {string}
+         */
+        Severity: "blocker" | "decision" | "check" | "info";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -236,6 +542,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    get_packets_api_packets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacketSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_packet_api_packets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_post_packet_api_packets_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacketCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_packet_api_packets__packet_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packet_id: string;
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacketView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_command_api_packets__packet_id__commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packet_id: string;
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacketView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
