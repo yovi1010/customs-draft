@@ -578,6 +578,7 @@ Counts per category per extractor version show which component to improve. An ad
 **Frontend**
 - React + TypeScript + Vite.
 - TanStack Query; React Router for routes.
+- react-intl (ICU MessageFormat catalogues), lucide-react icons, self-hosted Inter and JetBrains Mono (`@fontsource`).
 - PDF.js (`pdfjs-dist`) with a polygon overlay layer.
 - API types generated from FastAPI's OpenAPI (`openapi-typescript`). **Frontend shapes are generated, never hand-written**, so they can't drift.
 

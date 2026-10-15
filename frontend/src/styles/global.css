@@ -1,0 +1,26 @@
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-body);
+  font: var(--text-base);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: var(--size-focus-ring) solid var(--color-action);
+  outline-offset: var(--size-focus-ring);
+}

@@ -196,14 +196,14 @@ The format follows the UI locale. The default is **bg**; **en** is also supporte
 
 | Kind | bg | en | Notes |
 |---|---|---|---|
-| Number | `1 234,56` | `1,234.56` | `Intl.NumberFormat`; bg groups with a narrow no-break space |
+| Number | `1 234,56` | `1,234.56` | `Intl.NumberFormat` with grouping always on (CLDR bg skips it for 4 digits); a space-like group separator is replaced by a narrow no-break space |
 | Money | `48 320,00 EUR` | `48,320.00 EUR` | ISO code after the amount in both locales; 2 decimals |
 | Mass | `1 226,5 kg` | `1,226.5 kg` | up to 3 decimals, trailing zeros trimmed; exact value in the inspector |
 | Quantity | `240 PCE` | `240 PCE` | unit code, with the human-readable unit name on hover |
 | TARIC / CN | `8481 80 81 90` | same | grouped 4-2-2-2 with thin spaces, mono; copying gives digits only |
-| Date | `01.10.2026` | `1 Oct 2026` | exports use ISO 8601 |
+| Date | `01.10.2026` | `1 Oct 2026` | trailing literals such as bg ` г.` are dropped; exports use ISO 8601 |
 | Country | `TR` | `TR` | ISO-2 code, full name on hover |
-| Percent | `2,2 %` | `2.2%` | |
+| Percent | `2,2%` | `2.2%` | as `Intl` formats it for the locale (no space in bg) |
 
 **Never show raw enums, internal keys or IDs.** Every enum value has an i18n label, and a unit test checks that no enum value lacks one.
 

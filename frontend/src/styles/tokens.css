@@ -1,0 +1,113 @@
+/*
+ * Design tokens (DESIGN.md §3). The only file with raw colours, sizes and shadows.
+ * Components use the semantic tokens; primitives (--slate-*, --blue-* …) stay in here.
+ */
+@import "@fontsource-variable/inter";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+:root {
+  /* ---- primitives ---------------------------------------------------- */
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-500: #64748b;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --white: #fff;
+  --blue-50: #eff6ff;
+  --blue-300: #93c5fd;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --amber-50: #fffbeb;
+  --amber-600: #d97706;
+  --amber-800: #92400e;
+  --red-100: #fee2e2;
+  --red-600: #dc2626;
+  --red-800: #991b1b;
+  --green-100: #dcfce7;
+  --green-800: #166534;
+  --yellow-400-30: rgb(250 204 21 / 30%);
+  --yellow-600: #ca8a04;
+  --ink-shadow-5: rgb(15 23 42 / 5%);
+  --ink-shadow-10: rgb(15 23 42 / 10%);
+
+  /* ---- colour: neutrals and action (§3.1) ----------------------------- */
+  --color-chrome: var(--slate-800);
+  --color-canvas: var(--slate-50);
+  --color-surface: var(--white);
+  --color-surface-hover: var(--slate-100);
+  --color-border: var(--slate-200);
+  --color-border-strong: var(--slate-300);
+  --color-ink: var(--slate-900);
+  --color-body: var(--slate-700);
+  --color-muted: var(--slate-500);
+  --color-on-chrome: var(--white);
+  --color-on-action: var(--white);
+  --color-action: var(--blue-600);
+  --color-action-hover: var(--blue-700);
+  --color-action-subtle: var(--blue-50);
+  --color-action-border: var(--blue-300);
+
+  /* ---- colour: status (§3.2) — one meaning each ---------------------- */
+  --status-attention-fg: var(--amber-800);
+  --status-attention-bg: var(--amber-50);
+  --status-attention-bar: var(--amber-600);
+  --status-check-fg: var(--amber-800);
+  --status-check-bar: var(--amber-600);
+  --status-edited-fg: var(--blue-700);
+  --status-error-fg: var(--red-800);
+  --status-error-bg: var(--red-100);
+  --status-error-bar: var(--red-600);
+  --status-ok-fg: var(--green-800);
+  --status-ok-bg: var(--green-100);
+  --color-evidence-stroke: var(--yellow-600);
+  --color-evidence-fill: var(--yellow-400-30);
+
+  /* ---- typography (§3.3) --------------------------------------------- */
+  --font-sans: "Inter Variable", "Segoe UI", roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", monospace;
+  --text-xs: 500 11px/16px var(--font-sans);
+  --text-sm: 500 12px/16px var(--font-sans);
+  --text-base: 400 14px/20px var(--font-sans);
+  --text-md: 600 16px/24px var(--font-sans);
+  --text-lg: 600 20px/28px var(--font-sans);
+  --text-xl: 700 24px/32px var(--font-sans);
+  --tracking-label: 0.04em;
+
+  /* ---- spacing, radius, elevation, motion (§3.4) ---------------------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px var(--ink-shadow-5);
+  --shadow-overlay: 0 10px 15px -3px var(--ink-shadow-10);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-flash: 600ms;
+
+  /* ---- sizes used by components -------------------------------------- */
+  --size-dot: 8px;
+  --size-bar: 3px;
+  --size-focus-ring: 2px;
+  --size-control-sm: 28px;
+  --size-control-md: 32px;
+  --size-topbar: 48px;
+  --size-content-max: 1200px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-flash: 0ms;
+  }
+}
