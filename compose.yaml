@@ -1,0 +1,54 @@
+# Local and pilot runtime (ARCHITECTURE.md §12, §17): postgres + pgvector, api, worker, web.
+#   docker compose up --build      → app on http://localhost:8080
+# Secrets come from .env (see .env.example); the defaults are for local development only.
+name: docuai
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-docuai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docuai}
+      POSTGRES_DB: ${POSTGRES_DB:-docuai}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment: &backend-env
+      DOCUAI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-docuai}:${POSTGRES_PASSWORD:-docuai}@db:5432/${POSTGRES_DB:-docuai}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "docuai.jobs.worker"]
+    environment: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: frontend
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:80"
+
+volumes:
+  pgdata:
