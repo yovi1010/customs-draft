@@ -1,17 +1,31 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { useState } from "react";
+import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
+import { LoginPage } from "../auth/LoginPage";
 import { DesignPage } from "../design/DesignPage";
 import { I18nProvider } from "../i18n/i18n";
+import { InboxPage } from "../inbox/InboxPage";
+import { AppShell } from "./AppShell";
+import { RequireAuth } from "./RequireAuth";
 
-const queryClient = new QueryClient();
-
-// Login and the Inbox arrive in S13.
-const router = createBrowserRouter([
-  { path: "/design", element: <DesignPage /> },
-  { path: "*", element: <main data-testid="app-root" /> },
-]);
+export const routes: RouteObject[] = [
+  { path: "/login", element: <LoginPage /> },
+  {
+    element: (
+      <RequireAuth>
+        <AppShell />
+      </RequireAuth>
+    ),
+    children: [
+      { path: "/", element: <InboxPage /> },
+      { path: "/design", element: <DesignPage /> },
+    ],
+  },
+];
 
 export function App() {
+  const [queryClient] = useState(() => new QueryClient());
+  const [router] = useState(() => createBrowserRouter(routes));
   return (
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
