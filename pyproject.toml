@@ -37,10 +37,18 @@ imports = "lint-imports"
 file-size = "python tools/check_file_size.py"
 no-regex = "python tools/check_no_regex.py"
 api = "uvicorn docuai.api.app:app --reload --port 8000"
+web-install = "python tools/run_npm.py ci"
+web = "python tools/run_npm.py run dev"
+web-typecheck = "python tools/run_npm.py run typecheck"
+web-lint = "python tools/run_npm.py run lint"
+web-test = "python tools/run_npm.py run test"
 
 [tool.poe.tasks.gates]
 help = "Run every quality gate"
-sequence = ["lint", "format-check", "typecheck", "imports", "file-size", "no-regex", "test"]
+sequence = [
+    "lint", "format-check", "typecheck", "imports", "file-size", "no-regex", "test",
+    "web-typecheck", "web-lint", "web-test",
+]
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]

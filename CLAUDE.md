@@ -60,9 +60,14 @@ uv run poe file-size     # no source file over 500 lines
 uv run poe no-regex      # `re` only in core/validators and core/numbers.py
 uv run poe test          # pytest (backend/tests, tools/tests)
 uv run poe api           # dev API server on :8000
+uv run poe web-install   # npm ci in frontend/ (Node 22+)
+uv run poe web           # Vite dev server on :5173 (proxies /api to :8000)
+uv run poe web-typecheck # tsc --noEmit
+uv run poe web-lint      # eslint (no `style` prop) + stylelint (no raw colours outside tokens.css)
+uv run poe web-test      # vitest
 ```
 
-Still to be added during M0: the frontend gates and `uv run poe corpus`.
+Still to be added during M0: `uv run poe corpus`.
 
 ## Definition of done
 

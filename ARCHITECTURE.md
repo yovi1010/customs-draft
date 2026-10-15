@@ -577,7 +577,7 @@ Counts per category per extractor version show which component to improve. An ad
 
 **Frontend**
 - React + TypeScript + Vite.
-- TanStack Query.
+- TanStack Query; React Router for routes.
 - PDF.js (`pdfjs-dist`) with a polygon overlay layer.
 - API types generated from FastAPI's OpenAPI (`openapi-typescript`). **Frontend shapes are generated, never hand-written**, so they can't drift.
 
@@ -586,6 +586,7 @@ Counts per category per extractor version show which component to improve. An ad
 - `poethepoet` is the task runner (`uv run poe <task>`); it works on Windows, so there is no `make`.
 - pytest + pytest-asyncio.
 - Vitest, Playwright.
+- ESLint (typescript-eslint; the `style` prop is banned with `no-restricted-syntax`) and Stylelint (no raw colours or `!important` outside `tokens.css`).
 
 **Runtime and storage**
 - Runtime: `docker compose` (postgres, api, worker, web).
