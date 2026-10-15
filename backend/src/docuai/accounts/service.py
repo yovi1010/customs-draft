@@ -2,7 +2,6 @@
 
 import hashlib
 import secrets
-import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -11,6 +10,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.accounts.passwords import hash_password, verify_password
+from docuai.core.ids import new_id
 from docuai.core.settings import get_settings
 from docuai.db.tables import Company, Session, User
 
@@ -37,10 +37,6 @@ class IssuedSession(BaseModel):
 
 class UsernameTakenError(ValueError):
     pass
-
-
-def new_id(prefix: str) -> str:
-    return f"{prefix}-{uuid.uuid4().hex[:20]}"
 
 
 def _token_hash(token: str) -> str:

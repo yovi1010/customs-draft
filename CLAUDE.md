@@ -59,7 +59,8 @@ uv run poe imports       # import-linter (contracts in pyproject.toml)
 uv run poe file-size     # no source file over 500 lines
 uv run poe no-regex      # `re` only in core/validators and core/numbers.py
 uv run poe corpus-check  # every corpus/packets/*/expected.json is schema-valid
-uv run poe test          # pytest (backend/tests, tools/tests)
+uv run poe test          # pytest without the Postgres tests
+uv run poe test-db       # pytest -m postgres (needs `docker compose up -d db`)
 uv run poe api           # dev API server on :8000
 uv run poe api-types     # regenerate frontend/src/api/generated from OpenAPI (api-types-check is the gate)
 uv run python -m docuai.accounts.cli create-company --name "…" --admin <username>   # first company + admin

@@ -35,7 +35,8 @@ lint = "ruff check ."
 format-check = "ruff format --check ."
 format = "ruff format ."
 typecheck = "mypy --strict backend/src tools"
-test = "pytest"
+test = "pytest -m \"not postgres\""
+test-db = "pytest -m postgres"
 imports = "lint-imports"
 file-size = "python tools/check_file_size.py"
 no-regex = "python tools/check_no_regex.py"
@@ -92,6 +93,7 @@ disallow_untyped_calls = false
 testpaths = ["backend/tests", "tools/tests"]
 pythonpath = [".", "backend/tests"]
 addopts = "--import-mode=importlib"
+markers = ["postgres: needs a running Postgres (uv run poe test-db)"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 

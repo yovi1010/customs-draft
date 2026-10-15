@@ -11,6 +11,13 @@ Things code can't settle. Each item says what is blocked until it's done. Keep t
 | 3 | **Key for the extraction model** | M1-3/M1-4 live extraction, recordings, the corpus score | Add one of `MISTRAL_API_KEY` (already covers it), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` to `.env`. The default adapter is Mistral (EU); others are added if the bake-off needs them. |
 | 4 | **Consent to send the real (non-anonymised) packets to the providers**, and whether processing must stay in the EU | Any live OCR/LLM call on corpus packets | A yes/no from the company, plus EU-only yes/no. |
 
+## To do right after Docker works (no decision needed)
+
+| What | Why |
+|---|---|
+| `docker compose up -d db`, then `uv run poe test-db` (8 tests: schema, immutability trigger, auth, packet store). Fix what fails, then add `test-db` to the `gates` sequence in `pyproject.toml`. | The v1 migration was rendered offline and the DB code has never run against Postgres. |
+| `docker compose up --build`, create an admin with the CLI, log in at http://localhost:8080 | M0 exit criterion (end-to-end login). |
+
 ## To do right after the keys arrive (no decision needed, just a live run)
 
 | What | Why |
