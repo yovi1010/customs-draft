@@ -363,6 +363,9 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 
 ### 8.1 Reading documents: text layer, OCR and handwriting
 - **Native PDFs:** use the text layer via PyMuPDF. It gives exact text and word coordinates for free, so no OCR is needed.
+  - A page uses its own text layer when it has at least 10 words and at most 2% unreadable characters (`ingest/pdf.py`, `TextLayerPolicy`). Otherwise it goes to OCR, like images do.
+  - Words are grouped into layout lines by PyMuPDF's block and line numbers. Polygons are normalised to the unrotated cropbox; the page's rotation is stored separately.
+  - On the corpus (M1 start): 9 of 10 commercial invoices are scans, and 78 of 128 development-packet pages need OCR. OCR is on the critical path.
 - **Scans and photos:** OCR through an `OcrProvider` interface. It returns layout lines with polygons, plus confidence per line or word.
   - The default is Mistral OCR: good on printed text, and an EU-based provider.
 - **Geometry and confidence matter as much as the text.** Citations need line- or word-level boxes.
@@ -721,4 +724,4 @@ The plan is to build them under `reference/codelists/`. Each list is a versioned
 
 Each knowledge source is registered with its licence, and can be turned off in config without code changes. Citations always name their source. The HS agent still works with the WCO notes switched off, using legal notes, CN notes and BTI, though with somewhat weaker reasoning.
 
-**Open:** none blocking M0. The remaining work is collecting the Bulgarian NL lists (§17.1) and checking the WCO licence before commercial use.
+**Open:** PyMuPDF is AGPL-licensed. Hosting DocuAI commercially likely needs Artifex's commercial licence (or a different PDF library); decide before the pilot. None blocking M0. The remaining work is collecting the Bulgarian NL lists (§17.1) and checking the WCO licence before commercial use.

@@ -79,6 +79,12 @@ strict = true
 plugins = ["pydantic.mypy"]
 mypy_path = "backend/src"
 
+[[tool.mypy.overrides]]
+# PyMuPDF's hints are partial (open, get_text are untyped). This module is the only
+# place that touches PyMuPDF; it types every value it hands to the rest of the code.
+module = "docuai.ingest.pdf"
+disallow_untyped_calls = false
+
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 testpaths = ["backend/tests", "tools/tests"]

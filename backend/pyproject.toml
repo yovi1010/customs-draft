@@ -13,6 +13,7 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "pyyaml>=6.0.2",
     "argon2-cffi>=23.1",
+    "pymupdf>=1.25",
 ]
 
 [build-system]
