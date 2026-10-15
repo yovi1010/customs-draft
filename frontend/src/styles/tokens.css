@@ -102,6 +102,7 @@
   --size-control-md: 32px;
   --size-topbar: 48px;
   --size-content-max: 1200px;
+  --size-card-max: 360px;
 }
 
 @media (prefers-reduced-motion: reduce) {

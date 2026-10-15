@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { DesignPage } from "../design/DesignPage";
 import { I18nProvider } from "../i18n/i18n";
 
 const queryClient = new QueryClient();
 
-// Screens are added in S12–S13 (login, Inbox, /design).
-const router = createBrowserRouter([{ path: "*", element: <main data-testid="app-root" /> }]);
+// Login and the Inbox arrive in S13.
+const router = createBrowserRouter([
+  { path: "/design", element: <DesignPage /> },
+  { path: "*", element: <main data-testid="app-root" /> },
+]);
 
 export function App() {
   return (

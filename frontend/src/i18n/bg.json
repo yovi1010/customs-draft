@@ -5,28 +5,24 @@
   "app.language.bg": "Български",
   "app.language.en": "English",
   "app.signOut": "Изход",
-
   "login.title": "Вход",
   "login.username": "Потребителско име",
   "login.password": "Парола",
   "login.submit": "Вход",
   "login.error.invalid": "Потребителското име или паролата не са верни",
   "login.error.unavailable": "Сървърът не е достъпен. Опитайте отново след малко.",
-
   "inbox.title": "Входящи",
   "inbox.empty.title": "Пуснете пратка, за да започнете",
   "inbox.empty.body": "Пуснете фактури, опаковъчни листове, транспортни документи и сертификати навсякъде в прозореца. Черновата се отваря веднага.",
   "inbox.drop.overlay": "Пуснете, за да създадете пратка",
   "inbox.drop.choose": "Изберете файлове",
   "inbox.drop.received": "{count, plural, one {Получен е # файл} other {Получени са # файла}}. Обработката идва в следващ етап.",
-
   "status.auto": "От документ",
   "status.check": "За преглед",
   "status.decision": "Източниците се различават",
   "status.edited": "Редактирано от вас",
   "status.missing": "Липсва",
   "status.stale": "Редактирано от вас · документът е променен",
-
   "provenance.fromDocument": "от {document} с. {page}",
   "provenance.suggestion": "предложение · {confidence}",
   "provenance.lowConfidence": "ниска сигурност",
@@ -34,7 +30,6 @@
   "provenance.missingForXml": "Липсва · задължително за XML",
   "provenance.editedByYou": "редактирано от вас",
   "provenance.staleEdit": "редактирано от вас · документът вече показва {value}",
-
   "document.type.commercial_invoice": "Фактура",
   "document.type.proforma_invoice": "Проформа фактура",
   "document.type.packing_list": "Опаковъчен лист",
@@ -58,12 +53,10 @@
   "document.state.failed": "Не може да се прочете",
   "document.state.excluded": "Изключен",
   "document.changeType": "Промяна на вида документ",
-
   "severity.blocker": "Блокиращо",
   "severity.decision": "Решение",
   "severity.check": "Проверка",
   "severity.info": "Бележка",
-
   "workspace.finding.MASS-02.title": "Нето масата надвишава бруто масата",
   "workspace.finding.MASS-02.body": "Нето {net} kg е повече от бруто {gross} kg.",
   "workspace.finding.VAL-01.title": "Сборът на редовете не съвпада с фактурата",
@@ -77,13 +70,11 @@
   "workspace.action.use_document_value": "Използвайте стойността от документа",
   "workspace.finding.resolved": "Решено",
   "workspace.finding.undo": "Отмяна",
-
   "tile.shipment": "Пратка",
   "tile.parties": "Страни",
   "tile.values": "Стойности",
   "tile.packagesAndMass": "Опаковки и маса",
   "tile.customsOffice": "Митническо учреждение",
-
   "design.title": "Дизайн система",
   "design.intro": "Всеки общ компонент във всяко състояние. Екраните се изграждат само от тях.",
   "design.section.buttons": "Button",
@@ -102,6 +93,8 @@
   "design.variant.secondary": "Вторичен",
   "design.variant.ghost": "Прозрачен",
   "design.variant.dangerGhost": "Прозрачен опасен",
+  "design.variant.small": "Малък",
+  "design.variant.iconOnly": "Само икона",
   "design.sample.action": "Експорт",
   "design.sample.remove": "Премахване на ред"
 }

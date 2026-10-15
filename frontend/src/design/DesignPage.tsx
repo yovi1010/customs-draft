@@ -1,0 +1,202 @@
+/**
+ * /design: every shared component in every state (DESIGN.md §2). Switch the language at
+ * the top to see both catalogues. Hover states are forced with `design-force-hover`.
+ */
+import { Download, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
+import {
+  formatCommodityCode,
+  formatDate,
+  formatMass,
+  formatMoney,
+  formatNumber,
+  formatPercent,
+  formatQuantity,
+  LOCALES,
+} from "../format";
+import { useLocale, useT, type MessageKey } from "../i18n/i18n";
+import { Button, type ButtonVariant } from "../ui/Button";
+import { DocumentChip, type DocumentState } from "../ui/DocumentChip";
+import { FindingCard, type Severity } from "../ui/FindingCard";
+import { FIELD_DISPLAY_STATUSES } from "../ui/status";
+import { StatusDot } from "../ui/StatusDot";
+import { SummaryTile } from "../ui/SummaryTile";
+import { ValueChip } from "../ui/ValueChip";
+import styles from "./DesignPage.module.css";
+
+const VARIANTS: [ButtonVariant, MessageKey][] = [
+  ["primary", "design.variant.primary"],
+  ["secondary", "design.variant.secondary"],
+  ["ghost", "design.variant.ghost"],
+  ["danger-ghost", "design.variant.dangerGhost"],
+];
+const DOC_TYPES = ["commercial_invoice", "packing_list", "cmr", "bill_of_lading", "atr"];
+const DOC_STATES: DocumentState[] = ["processing", "ready", "failed", "excluded"];
+const SEVERITIES: Severity[] = ["blocker", "decision", "check", "info"];
+
+function Example({ caption, children, hover }: { caption: string; children: ReactNode; hover?: boolean }) {
+  return (
+    <figure className={styles.example}>
+      <div className={hover ? "design-force-hover" : undefined}>{children}</div>
+      <figcaption className={styles.caption}>{caption}</figcaption>
+    </figure>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>{title}</h2>
+      <div className={styles.examples}>{children}</div>
+    </section>
+  );
+}
+
+export function DesignPage() {
+  const t = useT();
+  const { locale, setLocale } = useLocale();
+  const fromPackingList = t("provenance.fromDocument", {
+    document: t("document.type.packing_list"),
+    page: 2,
+  });
+  const massBody = t("workspace.finding.MASS-02.body", {
+    net: formatNumber("1250", locale),
+    gross: formatNumber("1226", locale),
+  });
+  const keep = { label: t("workspace.action.keep_as_is"), onClick: () => {} };
+  const enter = { label: t("workspace.action.enter_value"), onClick: () => {} };
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <div>
+          <h1 className={styles.title}>{t("design.title")}</h1>
+          <p className={styles.intro}>{t("design.intro")}</p>
+        </div>
+        <div className={styles.languages} role="group" aria-label={t("app.language.label")}>
+          {LOCALES.map((option) => (
+            <Button
+              key={option}
+              size="sm"
+              variant={option === locale ? "secondary" : "ghost"}
+              aria-pressed={option === locale}
+              onClick={() => setLocale(option)}
+            >
+              {t(`app.language.${option}`)}
+            </Button>
+          ))}
+        </div>
+      </header>
+
+      <Section title={t("design.section.buttons")}>
+        {VARIANTS.map(([variant, label]) => (
+          <div key={variant} className={styles.row}>
+            <Example caption={`${t(label)} · ${t("design.state.default")}`}>
+              <Button variant={variant} icon={Download}>{t("design.sample.action")}</Button>
+            </Example>
+            <Example caption={t("design.state.hover")} hover>
+              <Button variant={variant}>{t("design.sample.action")}</Button>
+            </Example>
+            <Example caption={t("design.state.disabled")}>
+              <Button variant={variant} disabled>{t("design.sample.action")}</Button>
+            </Example>
+            <Example caption={t("design.variant.small")}>
+              <Button variant={variant} size="sm">{t("design.sample.action")}</Button>
+            </Example>
+            <Example caption={t("design.variant.iconOnly")}>
+              <Button variant={variant} icon={Trash2} aria-label={t("design.sample.remove")} />
+            </Example>
+          </div>
+        ))}
+      </Section>
+
+      <Section title={t("design.section.statusDots")}>
+        {FIELD_DISPLAY_STATUSES.map((status) => (
+          <Example key={status} caption={t(`status.${status}`)}>
+            <StatusDot status={status} />
+          </Example>
+        ))}
+      </Section>
+
+      <Section title={t("design.section.valueChips")}>
+        <Example caption={t("design.state.default")}>
+          <ValueChip value={formatMass("1226", locale)} provenance={fromPackingList} status="auto" />
+        </Example>
+        <Example caption={t("design.state.hover")} hover>
+          <ValueChip value={formatMass("1226", locale)} provenance={fromPackingList} status="auto" />
+        </Example>
+        <Example caption={t("design.state.selected")}>
+          <ValueChip value={formatMass("1226", locale)} provenance={fromPackingList} status="auto" selected />
+        </Example>
+        <Example caption={t("status.decision")}>
+          <ValueChip value={formatMass("1226", locale)} provenance={t("provenance.sourcesDisagree", { count: 2 })} status="decision" />
+        </Example>
+        <Example caption={t("status.missing")}>
+          <ValueChip value={null} provenance={t("provenance.missingForXml")} status="missing" />
+        </Example>
+        <Example caption={t("status.check")}>
+          <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />
+        </Example>
+        <Example caption={t("status.edited")}>
+          <ValueChip value={formatQuantity("240", "PCE", locale)} provenance={t("provenance.editedByYou")} status="edited" />
+        </Example>
+        <Example caption={t("status.stale")}>
+          <ValueChip value={formatMass("1240", locale)} provenance={t("provenance.staleEdit", { value: formatMass("1230", locale) })} status="stale" />
+        </Example>
+        <Example caption={t("design.state.loading")}>
+          <ValueChip value={null} provenance="" status="auto" loading />
+        </Example>
+      </Section>
+
+      <Section title={t("design.section.summaryTiles")}>
+        <Example caption={t("design.state.default")}>
+          <SummaryTile label={t("tile.values")} value={formatMoney("48320", "EUR", locale)} sub="FCA · TR" />
+        </Example>
+        <Example caption={t("design.state.hover")} hover>
+          <SummaryTile label={t("tile.shipment")} value="TR → BG" sub={formatDate("2026-10-01", locale)} />
+        </Example>
+        <Example caption={t("status.decision")}>
+          <SummaryTile label={t("tile.packagesAndMass")} value={formatMass("1226", locale)} sub={t("provenance.sourcesDisagree", { count: 2 })} attention />
+        </Example>
+        <Example caption={t("design.state.selected")}>
+          <SummaryTile label={t("tile.customsOffice")} value="BG002002" sub="" selected />
+        </Example>
+      </Section>
+
+      <Section title={t("design.section.documentChips")}>
+        {DOC_STATES.map((state) => (
+          <Example key={state} caption={state === "ready" ? t("design.state.default") : t(`document.state.${state}`)}>
+            <DocumentChip docType="commercial_invoice" firstPage={1} lastPage={2} state={state} docTypes={DOC_TYPES} onChangeType={() => {}} />
+          </Example>
+        ))}
+        <Example caption={t("design.state.hover")} hover>
+          <DocumentChip docType="cmr" firstPage={3} state="ready" docTypes={DOC_TYPES} onChangeType={() => {}} />
+        </Example>
+      </Section>
+
+      <Section title={t("design.section.findingCards")}>
+        {SEVERITIES.map((severity) => (
+          <Example key={severity} caption={t(`severity.${severity}`)}>
+            <FindingCard severity={severity} title={t("workspace.finding.MASS-02.title")} body={massBody} actions={[enter, keep]} />
+          </Example>
+        ))}
+        <Example caption={t("design.state.selected")}>
+          <FindingCard severity="decision" title={t("workspace.finding.CMD-02.title")} body={t("workspace.finding.CMD-02.body", { before: formatMass("1226", locale), now: formatMass("1230", locale) })} actions={[{ label: t("workspace.action.use_document_value"), onClick: () => {} }, keep]} selected />
+        </Example>
+        <Example caption={t("workspace.finding.resolved")}>
+          <FindingCard severity="decision" title={t("workspace.finding.VAL-01.title")} body="" resolved onUndo={() => {}} />
+        </Example>
+      </Section>
+
+      <Section title={t("design.section.format")}>
+        <Example caption="formatNumber">{formatNumber("1234.56", locale)}</Example>
+        <Example caption="formatMoney">{formatMoney("48320", "EUR", locale)}</Example>
+        <Example caption="formatMass">{formatMass("1226.5", locale)}</Example>
+        <Example caption="formatQuantity">{formatQuantity("240", "PCE", locale)}</Example>
+        <Example caption="formatCommodityCode"><span className={styles.mono}>{formatCommodityCode("8481808190")}</span></Example>
+        <Example caption="formatDate">{formatDate("2026-10-01", locale)}</Example>
+        <Example caption="formatPercent">{formatPercent("2.2", locale)}</Example>
+      </Section>
+    </main>
+  );
+}

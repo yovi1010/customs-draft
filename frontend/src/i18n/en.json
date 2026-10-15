@@ -5,28 +5,24 @@
   "app.language.bg": "Български",
   "app.language.en": "English",
   "app.signOut": "Sign out",
-
   "login.title": "Sign in",
   "login.username": "Username",
   "login.password": "Password",
   "login.submit": "Sign in",
   "login.error.invalid": "Username or password is not correct",
   "login.error.unavailable": "The server can’t be reached. Try again in a moment.",
-
   "inbox.title": "Inbox",
   "inbox.empty.title": "Drop a packet to start",
   "inbox.empty.body": "Drop invoices, packing lists, transport documents and certificates anywhere in this window. A draft opens straight away.",
   "inbox.drop.overlay": "Drop to create a packet",
   "inbox.drop.choose": "Choose files",
   "inbox.drop.received": "{count, plural, one {# file received} other {# files received}}. Processing arrives in a later milestone.",
-
   "status.auto": "From a document",
   "status.check": "Worth a glance",
   "status.decision": "Sources disagree",
   "status.edited": "Edited by you",
   "status.missing": "Missing",
   "status.stale": "Edited by you · document changed",
-
   "provenance.fromDocument": "from {document} p{page}",
   "provenance.suggestion": "suggestion · {confidence}",
   "provenance.lowConfidence": "low confidence",
@@ -34,7 +30,6 @@
   "provenance.missingForXml": "Missing · required for XML",
   "provenance.editedByYou": "edited by you",
   "provenance.staleEdit": "edited by you · document now reads {value}",
-
   "document.type.commercial_invoice": "Invoice",
   "document.type.proforma_invoice": "Proforma invoice",
   "document.type.packing_list": "Packing list",
@@ -58,12 +53,10 @@
   "document.state.failed": "Couldn’t read",
   "document.state.excluded": "Excluded",
   "document.changeType": "Change document type",
-
   "severity.blocker": "Blocker",
   "severity.decision": "Decision",
   "severity.check": "Check",
   "severity.info": "Note",
-
   "workspace.finding.MASS-02.title": "Net mass exceeds gross mass",
   "workspace.finding.MASS-02.body": "Net {net} kg is more than gross {gross} kg.",
   "workspace.finding.VAL-01.title": "Line total differs from invoice total",
@@ -77,13 +70,11 @@
   "workspace.action.use_document_value": "Use document value",
   "workspace.finding.resolved": "Resolved",
   "workspace.finding.undo": "Undo",
-
   "tile.shipment": "Shipment",
   "tile.parties": "Parties",
   "tile.values": "Values",
   "tile.packagesAndMass": "Packages and mass",
   "tile.customsOffice": "Customs office",
-
   "design.title": "Design system",
   "design.intro": "Every shared component in every state. Screens are built only from these.",
   "design.section.buttons": "Button",
@@ -102,6 +93,8 @@
   "design.variant.secondary": "Secondary",
   "design.variant.ghost": "Ghost",
   "design.variant.dangerGhost": "Danger ghost",
+  "design.variant.small": "Small",
+  "design.variant.iconOnly": "Icon only",
   "design.sample.action": "Export",
   "design.sample.remove": "Remove line"
 }
