@@ -1,41 +1,110 @@
-"""The job worker process: `python -m docuai.jobs.worker`.
+"""The job worker process: `python -m docuai.jobs.worker` (ARCHITECTURE.md §8).
 
-M0: an empty loop that only heartbeats. M1 adds claiming jobs from the Postgres
-queue (FOR UPDATE SKIP LOCKED, lease + heartbeat), per ARCHITECTURE.md §8.
+One async process. It claims a job, heartbeats its lease while working, and completes or
+fails it. Timeouts are derived: the job may run as long as the pipeline's provider calls
+can take (RetryPolicy.total_timeout_s per call), never shorter.
 """
 
 import asyncio
 import contextlib
 import logging
 import signal
+from collections.abc import Awaitable, Callable
+from datetime import timedelta
+
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from docuai.core.settings import get_settings
+from docuai.db.engine import get_sessionmaker
+from docuai.jobs.process import process_packet
+from docuai.jobs.providers import build_deps
+from docuai.jobs.queue import ClaimedJob, claim, complete, fail, heartbeat
 
 logger = logging.getLogger("docuai.worker")
 
-HEARTBEAT_SECONDS = 30.0
+POLL_SECONDS = 2.0
+LEASE = timedelta(seconds=60)
+HEARTBEAT_SECONDS = 20.0
+MAX_ATTEMPTS = 3
+
+type Handler = Callable[[AsyncSession, ClaimedJob], Awaitable[None]]
 
 
-async def run(stop: asyncio.Event, heartbeat_seconds: float = HEARTBEAT_SECONDS) -> int:
-    """Loop until ``stop`` is set; returns the number of heartbeats."""
-    beats = 0
+async def run(
+    stop: asyncio.Event,
+    sessions: async_sessionmaker[AsyncSession],
+    handle: Handler,
+    *,
+    poll_seconds: float = POLL_SECONDS,
+    heartbeat_seconds: float = HEARTBEAT_SECONDS,
+) -> int:
+    """Process jobs until ``stop`` is set; returns how many jobs were handled."""
+    handled = 0
     while not stop.is_set():
-        beats += 1
-        logger.info("worker idle (heartbeat %d)", beats)
-        try:
-            await asyncio.wait_for(stop.wait(), timeout=heartbeat_seconds)
-        except TimeoutError:
+        async with sessions() as db:
+            job = await claim(db, lease=LEASE)
+        if job is None:
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(stop.wait(), timeout=poll_seconds)
             continue
-    logger.info("worker stopped")
-    return beats
+        handled += 1
+        await _work(job, sessions, handle, heartbeat_seconds)
+    logger.info("worker stopped after %d jobs", handled)
+    return handled
+
+
+async def _work(
+    job: ClaimedJob,
+    sessions: async_sessionmaker[AsyncSession],
+    handle: Handler,
+    heartbeat_seconds: float,
+) -> None:
+    async def keep_alive() -> None:
+        while True:
+            await asyncio.sleep(heartbeat_seconds)
+            async with sessions() as db:
+                await heartbeat(db, job.job_id, lease=LEASE)
+
+    beats = asyncio.create_task(keep_alive())
+    try:
+        async with sessions() as db:
+            await handle(db, job)
+        async with sessions() as db:
+            await complete(db, job.job_id)
+        logger.info("job %d (%s) done", job.job_id, job.stage)
+    except Exception as exc:  # noqa: BLE001: any failure is recorded on the job, never lost
+        async with sessions() as db:
+            outcome = await fail(
+                db, job, f"{type(exc).__name__}: {exc}", max_attempts=MAX_ATTEMPTS,
+                retry_after=timedelta(seconds=30 * job.attempts),
+            )  # fmt: skip
+        logger.warning("job %d failed (%s): %s", job.job_id, outcome, exc)
+    finally:
+        beats.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await beats
 
 
 async def _main() -> None:
+    settings = get_settings()
+    deps = build_deps(
+        settings,
+        recordings=settings.recordings_root,
+        mode=settings.recording_mode,
+        storage_root=settings.storage_root,
+    )
+
+    async def handle(db: AsyncSession, job: ClaimedJob) -> None:
+        if job.packet_id is not None:
+            await process_packet(db, deps, company_id=job.company_id, packet_id=job.packet_id)
+
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         # Windows has no signal handlers on the loop; Ctrl+C raises KeyboardInterrupt there.
         with contextlib.suppress(NotImplementedError):
             loop.add_signal_handler(sig, stop.set)
-    await run(stop)
+    await run(stop, get_sessionmaker(), handle)
 
 
 def main() -> None:

@@ -1,0 +1,54 @@
+"""The process_packet job: run the pipeline over a packet's stored files and save the facts.
+
+Only facts are saved (documents, observations); the draft is projected on read. The
+packet status follows the result: ready, or needs_attention when findings are open.
+"""
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from docuai.db.tables import File, Packet
+from docuai.jobs.pipeline import PipelineDeps, run_packet
+from docuai.jobs.store import StoredDocument, save_documents, save_observations
+
+
+async def process_packet(
+    db: AsyncSession, deps: PipelineDeps, *, company_id: str, packet_id: str
+) -> str:
+    """Returns the new packet status."""
+    files = await db.scalars(
+        select(File)
+        .where(File.company_id == company_id, File.packet_id == packet_id)
+        .order_by(File.created_at, File.filename)
+    )
+    rows = list(files)
+    contents = [(row.filename, await deps.storage.get(row.storage_key)) for row in rows]
+    file_ids = {row.filename: row.id for row in rows}
+    run = await run_packet(contents, deps)
+    await save_documents(
+        db,
+        company_id=company_id,
+        packet_id=packet_id,
+        documents=[
+            StoredDocument(
+                info=document.info,
+                file_id=file_ids[document.filename],
+                first_page=document.pages[0],
+                last_page=document.pages[1],
+                status="ready",
+            )
+            for document in run.documents
+        ],
+    )
+    await save_observations(
+        db, company_id=company_id, packet_id=packet_id, observations=run.observations
+    )
+    open_findings = [f for f in run.state.findings if not f.accepted]
+    status = "needs_attention" if open_findings or run.problems else "ready"
+    await db.execute(
+        update(Packet)
+        .where(Packet.company_id == company_id, Packet.id == packet_id)
+        .values(status=status)
+    )
+    await db.commit()
+    return status
