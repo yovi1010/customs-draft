@@ -11,7 +11,7 @@
   "login.password": "Password",
   "login.submit": "Sign in",
   "login.error.invalid": "Username or password is not correct",
-  "login.error.unavailable": "The server can't be reached. Try again in a moment.",
+  "login.error.unavailable": "The server can’t be reached. Try again in a moment.",
 
   "inbox.title": "Inbox",
   "inbox.empty.title": "Drop a packet to start",
@@ -55,7 +55,7 @@
   "document.page": "p{first}",
   "document.pageRange": "p{first}–{last}",
   "document.state.processing": "Reading…",
-  "document.state.failed": "Couldn't read",
+  "document.state.failed": "Couldn’t read",
   "document.state.excluded": "Excluded",
   "document.changeType": "Change document type",
 
