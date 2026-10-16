@@ -6,7 +6,7 @@ Things code can't settle. Each item says what is blocked until it's done. Keep t
 
 | # | What | Why / what it unblocks | How |
 |---|---|---|---|
-| 1 | **Docker Desktop** running on the dev machine | `docker compose up`, the v1 migration, auth integration tests, end-to-end login (M0 exit), and from M1 the queue, API and workspace (M1-7 onwards) | Install Docker Desktop. Check that `docker version` works in a terminal, then restart the Claude app so the session picks up the new PATH. |
+| ~~1~~ | ~~Docker Desktop~~ done 2026-10-16 | `docker compose up`, the v1 migration, auth integration tests, end-to-end login (M0 exit), and from M1 the queue, API and workspace (M1-7 onwards) | Install Docker Desktop. Check that `docker version` works in a terminal, then restart the Claude app so the session picks up the new PATH. |
 | 2 | **Mistral API key** | M1-2 OCR on real pages (9 of 10 invoices are scans), recordings for replay | Add `MISTRAL_API_KEY=…` to `.env` at the repo root (gitignored). |
 | 3 | **Key for the extraction model** | M1-3/M1-4 live extraction, recordings, the corpus score | Add one of `MISTRAL_API_KEY` (already covers it), `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` to `.env`. The default adapter is Mistral (EU); others are added if the bake-off needs them. |
 | 4 | **Consent to send the real (non-anonymised) packets to the providers**, and whether processing must stay in the EU | Any live OCR/LLM call on corpus packets | A yes/no from the company, plus EU-only yes/no. |
@@ -15,7 +15,6 @@ Things code can't settle. Each item says what is blocked until it's done. Keep t
 
 | What | Why |
 |---|---|
-| `docker compose up -d db`, then `uv run poe test-db` (8 tests: schema, immutability trigger, auth, packet store). Fix what fails, then add `test-db` to the `gates` sequence in `pyproject.toml`. | The v1 migration was rendered offline and the DB code has never run against Postgres. |
 | `docker compose up --build`, create an admin with the CLI, log in at http://localhost:8080 | M0 exit criterion (end-to-end login). |
 | Look at /design and a processed packet's workspace in the browser (every screen is behind sign-in, which needs Postgres) | The workspace (packet bar, tiles, goods table, attention queue, inspector with the source-page viewer) is covered by tests with a stubbed API and a mocked PDF.js, but has not been seen rendered. Check a rotated page and a scan (OCR block geometry) in particular. |
 | Replace the workspace's re-fetch while a packet is processing with SSE on Postgres LISTEN/NOTIFY (`api/packets.ts` `PROCESSING_REFETCH_MS`) | Tracked deviation from ARCHITECTURE.md §8 ("the browser never polls"); SSE needs a database to build and test. |

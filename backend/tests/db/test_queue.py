@@ -108,7 +108,7 @@ async def test_worker_runs_jobs_and_records_errors(engine: AsyncEngine) -> None:
     )
     assert handled >= 2
     async with sessions() as db:
-        statuses = dict((await db.execute(select(Job.id, Job.status))).tuples().all())
+        statuses = dict((await db.execute(select(Job.id, Job.status))).all())
         error = await db.scalar(select(Job.last_error).where(Job.id == bad))
     assert statuses[good] == "done"
     assert statuses[bad] == "queued"  # retried later, not lost

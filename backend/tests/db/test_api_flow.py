@@ -29,12 +29,16 @@ PASSWORD = "correct horse battery"
 LINES = ["COMMERCIAL INVOICE No 7", "Valve DN50 240 PCS 18.240,00 EUR", "Total 18.240,00 EUR"]
 
 
-def invoice_pdf() -> bytes:
+def make_invoice_pdf() -> bytes:
     document = pymupdf.open()
     page = document.new_page()
     for index, line in enumerate(LINES * 4):  # enough words for a native text layer
         page.insert_text((72, 100 + 20 * index), line, fontsize=10)
     return bytes(document.tobytes())
+
+
+# Built once: PyMuPDF stamps a creation time into every file it writes.
+INVOICE_PDF = make_invoice_pdf()
 
 
 def cited(value: str, line: str) -> dict[str, str]:
@@ -99,7 +103,7 @@ async def test_upload_process_view_and_edit(
     assert login.status_code == 200
 
     created = await client.post(
-        "/api/packets", files=[("files", ("invoice.pdf", invoice_pdf(), "application/pdf"))]
+        "/api/packets", files=[("files", ("invoice.pdf", INVOICE_PDF, "application/pdf"))]
     )
     assert created.status_code == 201
     packet_id = created.json()["packet_id"]
@@ -123,7 +127,7 @@ async def test_upload_process_view_and_edit(
     original = await client.get(f"/api/packets/{packet_id}/files/{evidence['file_sha256']}")
     assert original.status_code == 200
     assert original.headers["content-type"] == "application/pdf"
-    assert original.content == invoice_pdf()
+    assert original.content == INVOICE_PDF
     assert (await client.get(f"/api/packets/{packet_id}/files/{'0' * 64}")).status_code == 404
     header = view["state"]["draft"]["header"]
     assert Decimal(header["invoice_total"]["value"]) == Decimal("18240.00")
@@ -151,13 +155,13 @@ async def test_packets_are_invisible_to_other_companies(
     await create_company_with_admin(db, company_name="B", username="b", password=PASSWORD)
     await client.post("/api/auth/login", json={"username": "a", "password": PASSWORD})
     created = await client.post(
-        "/api/packets", files=[("files", ("x.pdf", invoice_pdf(), "application/pdf"))]
+        "/api/packets", files=[("files", ("x.pdf", INVOICE_PDF, "application/pdf"))]
     )
     packet_id = created.json()["packet_id"]
     await client.post("/api/auth/logout")
     await client.post("/api/auth/login", json={"username": "b", "password": PASSWORD})
     assert (await client.get(f"/api/packets/{packet_id}")).status_code == 404
-    sha = hashlib.sha256(invoice_pdf()).hexdigest()
+    sha = hashlib.sha256(INVOICE_PDF).hexdigest()
     assert (await client.get(f"/api/packets/{packet_id}/files/{sha}")).status_code == 404
     assert (await client.get("/api/packets")).json() == []
 

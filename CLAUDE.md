@@ -51,6 +51,7 @@ Run everything from the repository root. The task runner is poethepoet (works on
 
 ```
 uv sync                  # install backend + tooling (Python 3.12)
+docker compose up -d db  # Postgres for the DB tests (the gates need it)
 uv run poe gates         # every quality gate; must be green before a commit
 uv run poe lint          # ruff check
 uv run poe format        # ruff format (format-check is the gate)

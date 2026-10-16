@@ -42,7 +42,7 @@ async def post_packet(
     files: list[UploadFile], db: Db, user: User, store: Annotated[Storage, Depends(storage)]
 ) -> PacketCreated:
     if not files:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="packet.no_files")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="packet.no_files")
     contents = [(f.filename or "file", await f.read()) for f in files]
     packet_id = await create_from_upload(
         db, store, company_id=user.company_id, user_id=user.user_id, files=contents
@@ -72,7 +72,8 @@ async def post_command(packet_id: str, body: CommandRequest, db: Db, user: User)
     except PacketNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="packet.not_found") from exc
     except (ValidationError, ValueError) as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail="command.invalid") from exc
+        invalid = status.HTTP_422_UNPROCESSABLE_CONTENT
+        raise HTTPException(invalid, detail="command.invalid") from exc
 
 
 Sha256 = Annotated[str, Path(pattern=r"^[0-9a-f]{64}$")]

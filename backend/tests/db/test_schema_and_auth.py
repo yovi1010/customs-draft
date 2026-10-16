@@ -70,15 +70,20 @@ async def test_usernames_are_unique(db: AsyncSession) -> None:
 
 async def test_command_actor_must_be_user_or_system(db: AsyncSession) -> None:
     admin = await create_company_with_admin(db, company_name="A", username="b", password=PASSWORD)
-    with pytest.raises(IntegrityError):
+    await db.execute(
+        text(
+            "INSERT INTO packets (id, company_id, name, created_by, delete_after) "
+            "VALUES ('pkt-1', :c, 'p', :u, now())"
+        ),
+        {"c": admin.company_id, "u": admin.user_id},
+    )
+    with pytest.raises(IntegrityError, match="ck_commands_actor"):
         await db.execute(
             text(
-                "INSERT INTO packets (id, company_id, name, created_by, delete_after) "
-                "VALUES ('pkt-1', :c, 'p', :u, now());"
                 "INSERT INTO commands (id, company_id, packet_id, actor, kind, target, payload) "
                 "VALUES ('cmd-1', :c, 'pkt-1', 'reviewer', 'SetValue', 'header.incoterm', '{}')"
             ),
-            {"c": admin.company_id, "u": admin.user_id},
+            {"c": admin.company_id},
         )
 
 

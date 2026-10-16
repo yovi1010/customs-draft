@@ -1,14 +1,18 @@
 """Packet store against Postgres: what is saved projects to the same draft (`poe test-db`)."""
 
 from builders import choose, obs, set_value
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.accounts.service import create_company_with_admin
 from docuai.checks.catalogue import load_tolerances
+from docuai.db.tables import File
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.precedence import load_precedence
+from docuai.facts.layout import SourceFile
 from docuai.jobs.store import (
     StoredDocument,
+    add_file,
     append_command,
     create_packet,
     list_packets,
@@ -24,13 +28,22 @@ async def test_saved_facts_and_commands_project_like_in_memory(db: AsyncSession)
     packet_id = await create_packet(
         db, company_id=admin.company_id, user_id=admin.user_id, name="TR-0412"
     )
+    file = SourceFile(
+        file_id="file-1", sha256="a" * 64, filename="pl.pdf", media_type="application/pdf",
+        size=1, storage_key="sha256/aa/" + "a" * 64,
+    )  # fmt: skip
+    await add_file(db, company_id=admin.company_id, packet_id=packet_id, file=file)
+    file_row_id = await db.scalar(select(File.id).where(File.packet_id == packet_id))
+    assert file_row_id is not None
     info = DocumentInfo(document_id="pl", doc_type="packing_list", decimal_separator=",")
     await save_documents(
         db,
         company_id=admin.company_id,
         packet_id=packet_id,
         documents=[
-            StoredDocument(info=info, file_id="f", first_page=1, last_page=1, status="ready")
+            StoredDocument(
+                info=info, file_id=file_row_id, first_page=1, last_page=1, status="ready"
+            )
         ],
     )
     facts = [obs("pl", "header.gross_mass_kg", "1.226,00"), obs("pl", "header.incoterm", "FCA")]
