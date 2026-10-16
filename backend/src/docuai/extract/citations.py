@@ -61,6 +61,8 @@ def find_span(text: str, value: str) -> tuple[int, int] | None:
     needle = " ".join(value.split()).casefold()
     if not needle:
         return None
+    # One entry per folded character, pointing back at the original character it came
+    # from: case folding can turn one character into two ("ß" -> "ss", "İ" -> "i̇").
     folded: list[str] = []
     positions: list[int] = []
     previous_space = True
@@ -69,11 +71,13 @@ def find_span(text: str, value: str) -> tuple[int, int] | None:
             if previous_space:
                 continue
             folded.append(" ")
+            positions.append(index)
             previous_space = True
-        else:
-            folded.append(char.casefold())
-            previous_space = False
-        positions.append(index)
+            continue
+        for part in char.casefold():
+            folded.append(part)
+            positions.append(index)
+        previous_space = False
     haystack = "".join(folded)
     start = haystack.find(needle)
     if start < 0:

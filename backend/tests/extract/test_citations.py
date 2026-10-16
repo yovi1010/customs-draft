@@ -99,3 +99,18 @@ def test_ocr_confidence_caps_the_citation_and_unknown_lines_are_rejected() -> No
     assert ocr_citation.confidence == Decimal("0.71")
     assert ocr_citation.polygon == box(0.1, 0.5)  # no word geometry: the line box
     assert cite(evidence, "p9L99", "anything") is None
+
+
+@pytest.mark.parametrize(
+    ("text", "value", "span"),
+    [
+        ("Hauptstraße 59A", "59A", (12, 15)),  # ß folds to "ss": two characters from one
+        ("Hauptstraße 59A", "straße", (5, 11)),
+        ("İZMİR 35000", "35000", (6, 11)),  # dotted capital I folds to i + combining dot
+        ("Total ½ kg", "kg", (8, 10)),
+    ],
+)
+def test_find_span_survives_case_folding_that_changes_length(
+    text: str, value: str, span: tuple[int, int]
+) -> None:
+    assert find_span(text, value) == span
