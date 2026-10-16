@@ -18,7 +18,7 @@ from docuai.db.engine import get_engine, get_sessionmaker
 
 def _read_password(from_stdin: bool) -> str:
     if from_stdin:
-        return sys.stdin.readline().rstrip("\n")
+        return sys.stdin.readline().rstrip("\r\n")  # a file written on Windows ends in \r\n
     first = getpass.getpass("Admin password: ")
     if getpass.getpass("Repeat password: ") != first:
         raise SystemExit("passwords do not match")

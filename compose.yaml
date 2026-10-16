@@ -1,7 +1,21 @@
 # Local and pilot runtime (ARCHITECTURE.md §12, §17): postgres + pgvector, api, worker, web.
 #   docker compose up --build      → app on http://localhost:8080
-# Secrets come from .env (see .env.example); the defaults are for local development only.
+# Secrets and provider keys come from .env (see .env.example); defaults are for local use only.
 name: docuai
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DOCUAI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-docuai}:${POSTGRES_PASSWORD:-docuai}@db:5432/${POSTGRES_DB:-docuai}
+    DOCUAI_STORAGE_ROOT: /data/files
+    DOCUAI_RECORDINGS_ROOT: /data/recordings
+  volumes:
+    - appdata:/data
 
 services:
   db:
@@ -20,27 +34,28 @@ services:
       timeout: 3s
       retries: 30
 
-  api:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    environment: &backend-env
-      DOCUAI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-docuai}:${POSTGRES_PASSWORD:-docuai}@db:5432/${POSTGRES_DB:-docuai}
+  # Applies migrations once, then exits; api and worker start after it succeeds.
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
     depends_on:
       db:
         condition: service_healthy
+
+  api:
+    <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:8000:8000"
 
   worker:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+    <<: *backend
     command: ["python", "-m", "docuai.jobs.worker"]
-    environment: *backend-env
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   web:
     build:
@@ -52,3 +67,4 @@ services:
 
 volumes:
   pgdata:
+  appdata:

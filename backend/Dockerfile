@@ -21,7 +21,7 @@ RUN uv sync --frozen --no-dev --package docuai --no-editable
 ENV PATH="/app/.venv/bin:$PATH"
 WORKDIR /app/backend
 
-RUN useradd --system --uid 10001 docuai
+RUN useradd --system --uid 10001 docuai && mkdir -p /data && chown docuai /data
 USER docuai
 
 EXPOSE 8000
