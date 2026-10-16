@@ -8,7 +8,8 @@ OCR stays on `mistral-ocr-latest`; an OCR comparison is still open (see below).
 
 - The 7 development packets (holdout not used), scored against `expected.json` files that
   are still **draft**: not broker-verified, so small differences are noise.
-- Same prompts (`segment_file.v1`, `extract_invoice.v1`) and schemas for every model.
+- Same prompts (`segment_file.v1`, `extract_invoice.v1`; re-run with `extract_invoice.v2`,
+  see below) and schemas for every model.
   Strict JSON-schema output on both providers. No `temperature` (the GPT-5 family rejects it).
 - Same Mistral OCR text for every model. Each role is configured as `provider:model`.
   Each run: `uv run poe corpus-record --segment … --extract … --tag …`.
@@ -61,12 +62,47 @@ OCR), and it changes only the segment model from the M0 starting point. gpt-5.4-
 extracts just as well with fewer output tokens. It stays the first alternative if
 cost or rate limits matter.
 
+## Re-run with `extract_invoice.v2` (units in column headings)
+
+v2 lets the unit come from the heading of the number's table column (e.g. `QUANTITY (MT)`),
+cited on its own line (`unit_line`). All pairs re-recorded on the same OCR text.
+
+| Segment | Extract | Fields v1 | Fields v2 | Doc types | Output tok |
+|---|---|---|---|---|---|
+| mistral-small | mistral-large | 0.634 | 0.641 | 0.765 | 11.4k |
+| mistral-medium | mistral-medium | 0.634 | 0.628 | **0.824** | 8.7k |
+| mistral-medium | mistral-large | 0.648 | **0.641** | **0.824** | 9.9k |
+| mistral-medium | gpt-5.4-mini | 0.648 | **0.641** | **0.824** | 6.5k |
+| mistral-medium | gpt-6-luna | 0.621 | 0.628 | **0.824** | 12.6k |
+| gpt-5.4-mini | gpt-5.4-mini | 0.641 | **0.641** | 0.812 | 6.6k |
+| gpt-5.4-mini | gpt-5.5 | 0.600 | 0.628 | 0.812 | 15.0k |
+| gpt-5.5 | gpt-5.5 | 0.600 | 0.628 | 0.776 | 19.5k |
+| gpt-6-luna | gpt-6-luna | 0.621 | 0.628 | 0.812 | 16.3k |
+| mistral-small | gpt-5.5 | 0.607 | 0.621 | 0.765 | 16.3k |
+
+- The heading unit now reaches the draft for the strict models: gpt-5.5 reports `MT`
+  for `be-pvc-granules-road-2024`, so the row unit is `TNE` (+2 fields on each gpt-5.5 run).
+  Mistral already read it.
+- The spread is now 0.62–0.64. The decision stands.
+- The drops are not about units:
+  - `tr-soap-noodles-sea-2020`: the invoice prints a row of 18.700,00, a credit note of
+    118,80 and a total of 18.581,20, and the draft expects 18.581,20 on the row.
+    mistral-large now reports the printed 18.700,00 in 3 of 4 samples (it is not
+    deterministic: 4 samples of the same call scored 0.706, 0.765, 0.647 and 0.706).
+    Spreading an invoice-level credit note over rows is a code decision that is still
+    missing.
+  - `de-hdpe-granules-road-2024`: the supplier's own invoice prints `GROSS WEIGHT 253.305`
+    with `MT` on the next line. v2 now gives that unit, and with the document's `,`
+    decimal separator it parses as 253 305 t. The header gross mass was already wrong in
+    v1 (another document's value), but now it is wrong by a factor of 1000. Reading the
+    decimal separator per value, or a plausibility check, is open.
+- The baseline was not saved: `tr-soap-noodles-sea-2020` is below 0.765.
+
 ## Still open
 
-- **Units printed only in a column heading** (e.g. `QUANTITY (MT)`). The prompt asks for
-  the unit "next to the number", so strict models report none. Plan: prompt v2, where
-  the unit may come from the heading, with its own line citation. Then a re-record and
-  this comparison again.
+- **A credit note or discount at invoice level** is not applied to the rows (see above).
+- **An ambiguous mass number** (`253.305 MT` in a `,` document) is parsed with the document's
+  separator and comes out 1000 times too large (see above).
 - **A currency printed only as a sign** (`$`). Mistral reports `USD` from elsewhere on
   the page; GPT reports `$`. Mapping a sign to a code is a code decision. Today a `$`
   stays unresolved.
