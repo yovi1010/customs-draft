@@ -21,8 +21,13 @@ class Cited(_Answer):
 
 class CitedQuantity(_Answer):
     value: str = Field(description="The number exactly as printed, e.g. 1.226,00.")
-    unit: str | None = Field(description="The unit exactly as printed next to it, e.g. kg, MT.")
+    unit: str | None = Field(
+        description="The unit exactly as printed next to it or in its column heading, e.g. kg, MT."
+    )
     line: str
+    unit_line: str | None = Field(
+        description="Short id of the line the unit is printed on (the heading's line if there)."
+    )
 
 
 class CitedAmount(_Answer):

@@ -35,7 +35,7 @@ from docuai.projection.project import ProjectionInputs, project
 type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[InvoiceResult]]
 
 # Registry extractor name -> implementation. A new extractor is a new entry (rule 6).
-EXTRACTORS: dict[str, Extractor] = {"extract_invoice.v1": extract_invoice}
+EXTRACTORS: dict[str, Extractor] = {"extract_invoice.v2": extract_invoice}
 
 
 @dataclass(frozen=True)

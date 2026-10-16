@@ -27,13 +27,15 @@ LINES = [
     "Gate valve DN80 120 PCS 30.080,00 EUR",  # p1L5
     "Total gross weight 1,226 t",  # p1L6
     "Total 48.320,00 EUR",  # p1L7
+    "Quantity (t) Description Amount",  # p1L8: a column heading with the unit
 ]
 
 
 def row(line: str, description: str, quantity: str, amount: str) -> dict[str, object]:
     return {
         "lines": [line], "description": {"value": description, "line": line},
-        "article_no": None, "quantity": {"value": quantity, "unit": "PCS", "line": line},
+        "article_no": None,
+        "quantity": {"value": quantity, "unit": "PCS", "line": line, "unit_line": line},
         "amount": {"value": amount, "currency": "EUR", "line": line}, "net_mass": None,
         "gross_mass": None,
         "commodity_code": None, "origin": None, "packages_count": None,
@@ -49,7 +51,7 @@ ANSWER = {
         "total_amount": {"value": "48.320,00", "currency": "EUR", "line": "p1L7"},
         "incoterm": {"value": "FCA", "line": "p1L2"},
         "incoterm_place": {"value": "Izmir", "line": "p1L3"},  # wrong line: unverified
-        "gross_mass": {"value": "1,226", "unit": "t", "line": "p1L6"},
+        "gross_mass": {"value": "1,226", "unit": "t", "line": "p1L6", "unit_line": "p1L6"},
         "net_mass": None,
         "packages_count": {"value": "10", "line": "p9L1"},  # invented line: dropped
         "packages_kind": None,
@@ -162,7 +164,7 @@ async def test_a_quantity_in_tonnes_is_the_row_net_mass(tmp_path: Path) -> None:
         pages=ingested.pages,
     )
     tonnes = row("p1L6", "Granules", "1,226", "18.240,00")
-    tonnes["quantity"] = {"value": "1,226", "unit": "t", "line": "p1L6"}
+    tonnes["quantity"] = {"value": "1,226", "unit": "t", "line": "p1L6", "unit_line": "p1L6"}
     answer = ANSWER | {"rows": [tonnes, row("p1L4", "Ball valve DN50", "240", "18.240,00")]}
     client = LlmClient(Scripted(answer), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
     result = await extract_invoice(document, client, model="test-model")
@@ -182,7 +184,7 @@ async def test_a_quantity_in_bags_is_the_row_package_count(tmp_path: Path) -> No
         pages=ingested.pages,
     )
     bags = row("p1L4", "Ball valve DN50", "240", "18.240,00")
-    bags["quantity"] = {"value": "240", "unit": "bags", "line": "p1L4"}
+    bags["quantity"] = {"value": "240", "unit": "bags", "line": "p1L4", "unit_line": "p1L4"}
     answer = ANSWER | {"rows": [bags]}
     client = LlmClient(Scripted(answer), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
     result = await extract_invoice(document, client, model="test-model")
@@ -190,6 +192,51 @@ async def test_a_quantity_in_bags_is_the_row_package_count(tmp_path: Path) -> No
     assert [o.raw_value for o in counts] == ["240"]  # the row's own count, not the invoice's
     assert counts[0].derivation is not None
     assert counts[0].derivation.operation == "row_quantity_in_packages"
+
+
+async def test_a_unit_in_the_column_heading_is_cited_on_the_heading(tmp_path: Path) -> None:
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    heading = row("p1L4", "Ball valve DN50", "240", "18.240,00")
+    heading["quantity"] = {"value": "240", "unit": "t", "line": "p1L4", "unit_line": "p1L8"}
+    client = LlmClient(Scripted(ANSWER | {"rows": [heading]}), FileRecorder(tmp_path / "rec"),
+                       RecordingMode.LIVE)  # fmt: skip
+    result = await extract_invoice(document, client, model="test-model")
+    by_key = {o.field_key: o for o in result.observations if o.row_id is not None}
+    unit = by_key["row.unit"]
+    assert unit.raw_value == "t"
+    assert unit.source.line_ids[0].endswith(":L8")
+    assert unit.confidence == Decimal("0.95")  # verified on the heading, not on p1L4
+    assert by_key["row.net_mass_kg"].normalized_value == "240000"
+    assert by_key["row.net_mass_kg"].confidence == Decimal("0.95")
+
+
+async def test_a_unit_on_an_invented_line_is_not_used(tmp_path: Path) -> None:
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    invented = row("p1L4", "Ball valve DN50", "240", "18.240,00")
+    invented["quantity"] = {"value": "240", "unit": "t", "line": "p1L4", "unit_line": "p9L9"}
+    client = LlmClient(Scripted(ANSWER | {"rows": [invented]}), FileRecorder(tmp_path / "rec"),
+                       RecordingMode.LIVE)  # fmt: skip
+    result = await extract_invoice(document, client, model="test-model")
+    keys = {o.field_key for o in result.observations if o.row_id is not None}
+    assert "row.unit" not in keys
+    assert "row.quantity: cited unit line p9L9 does not exist" in result.problems
+    net = [o for o in result.observations if o.field_key == "row.net_mass_kg"]
+    assert all(o.derivation is None or o.derivation.operation != "row_quantity_in_mass_unit"
+               for o in net)  # fmt: skip
 
 
 async def test_same_document_gives_same_observations_and_row_ids(tmp_path: Path) -> None:

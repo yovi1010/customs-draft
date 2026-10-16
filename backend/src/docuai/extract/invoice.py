@@ -37,7 +37,7 @@ from docuai.llm.interface import GenerationParams, TextPart
 from docuai.llm.prompts import load_prompt
 from docuai.llm.schema import schema_hash, strict_schema
 
-PROMPT = "extract_invoice.v1"
+PROMPT = "extract_invoice.v2"
 EXTRACTOR = "extract_invoice"
 PARAMS = GenerationParams(max_output_tokens=32000)
 
@@ -167,7 +167,7 @@ class _Builder:
         if emit:
             self.observations.append(observation)
         if isinstance(cited, CitedQuantity) and cited.unit and key == "row.quantity":
-            unit_citation = cite(self.evidence, cited.line, cited.unit)
+            unit_citation = self._cite_unit(key, cited)
             if unit_citation is not None:
                 self.observations.append(
                     self._observation(
@@ -180,6 +180,17 @@ class _Builder:
                     )
                 )
         return observation
+
+    def _cite_unit(self, key: str, cited: CitedQuantity) -> Citation | None:
+        """The unit on its own line: next to the number, or in its column heading."""
+        if not cited.unit:
+            return None
+        line = cited.unit_line or cited.line
+        citation = cite(self.evidence, line, cited.unit)
+        problem = f"{key}: cited unit line {line} does not exist"
+        if citation is None and problem not in self.problems:
+            self.problems.append(problem)
+        return citation
 
     def add_row(self, row: InvoiceRow, defaults: list[tuple[Observation, str]]) -> None:
         row_id = self._row_id(row)
@@ -251,8 +262,10 @@ class _Builder:
         confidence = citation.confidence
         if key not in MASS_KEYS or not isinstance(cited, CitedQuantity) or not cited.unit:
             return None, confidence
-        if unit_family(cited.unit) is not UnitFamily.MASS:
+        unit_citation = self._cite_unit(key, cited)
+        if unit_citation is None or unit_family(cited.unit) is not UnitFamily.MASS:
             return None, min(confidence, Decimal("0.50"))
+        confidence = min(confidence, unit_citation.confidence)
         try:
             number = ExactCustomsNumber.parse(cited.value, decimal_separator=self.separator)
         except ValueError:

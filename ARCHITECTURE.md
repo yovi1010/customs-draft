@@ -455,7 +455,7 @@ The share of findings that lead to a change is a tracked metric. A rule whose fi
   3. Code checks that the substring is really in the cited line and attaches its polygon.
   4. If the check fails, the value is kept but its confidence is lowered and a `check` finding is raised.
   5. Tables cite row ids.
-- **Prompts are versioned files** (`llm/prompts/extract_invoice.v1.md`). `extractor_version` = hash(prompt + schema + model). Prompts never mention specific past packets or suppliers.
+- **Prompts are versioned files** (`llm/prompts/extract_invoice.v2.md`). `extractor_version` = hash(prompt + schema + model). Prompts never mention specific past packets or suppliers.
 - **Record and replay.** At the provider interface, every call is keyed by (model, prompt hash, schema hash, input hash), and the response is stored. Tests and CI run in replay mode. Determinism comes from caching and replay, not from `temperature=0`.
 
 ### 10.1 Agentic where it pays, workflow everywhere else
