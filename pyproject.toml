@@ -15,6 +15,7 @@ dev = [
     "poethepoet>=0.31",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
+    "reportlab>=4.2",
     "ruff>=0.8",
     "types-jsonschema>=4.23",
     "types-pyyaml>=6.0",
@@ -84,10 +85,10 @@ plugins = ["pydantic.mypy"]
 mypy_path = ["backend/src", "backend/tests"]
 
 [[tool.mypy.overrides]]
-# PyMuPDF's hints are partial (open, get_text are untyped). This module is the only
-# place that touches PyMuPDF; it types every value it hands to the rest of the code.
-module = "docuai.ingest.pdf"
-disallow_untyped_calls = false
+# pypdfium2 ships no type information; ingest/pdf.py is the only module that uses it
+# and it types every value it hands to the rest of the code.
+module = ["pypdfium2", "pypdfium2.*"]
+ignore_missing_imports = true
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]

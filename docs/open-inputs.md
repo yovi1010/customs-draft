@@ -12,7 +12,6 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 |---|---|---|
 | 1 | **EU-only processing?** Consent covered Mistral. Using `OPENAI_API_KEY` in the bake-off would send documents to OpenAI: confirm that is acceptable, or keep the bake-off to Mistral. | M1 bake-off |
 | 2 | **Bake-off scope:** Azure Document Intelligence or Google Document AI accounts available? Otherwise M1 compares Mistral OCR with a vision model reading page images. | M1 bake-off |
-| 3 | **PyMuPDF licence (AGPL).** A hosted commercial product likely needs Artifex's commercial licence, or another PDF library. | before the pilot |
 | 4 | **WCO explanatory notes licence** (ARCHITECTURE.md §17.2) | before any paying customer |
 | 5 | **Your own admin account.** A local test account `dev-admin` exists (password in `data/dev-admin-password.txt`, git-ignored). Create yours with `docker compose exec api python -m docuai.accounts.cli create-company --name "…" --admin <username>`. | when you start using the app |
 
@@ -31,4 +30,3 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 |---|---|
 | 10 | **Intermittent gate failure:** twice `uv run poe gates` failed once with output discarded and then passed unchanged. If it recurs, keep the output and find the step. |
 | 11 | **Anonymise the packets** before `files/`, `reference/` or `recordings/` leave this machine (they are git-ignored until then). |
-| 12 | **Branches:** `m0-foundations` and `m1-ingest` (stacked on it) are not merged into `main`; there is no remote yet. M0's exit criteria are now met, so they can be merged when you're ready. |

@@ -6,9 +6,9 @@ from collections.abc import AsyncIterator
 from decimal import Decimal
 from pathlib import Path
 
-import pymupdf
 import pytest
 from httpx import ASGITransport, AsyncClient
+from pdf_fixtures import text_pdf
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from docuai.accounts.service import create_company_with_admin
@@ -30,14 +30,10 @@ LINES = ["COMMERCIAL INVOICE No 7", "Valve DN50 240 PCS 18.240,00 EUR", "Total 1
 
 
 def make_invoice_pdf() -> bytes:
-    document = pymupdf.open()
-    page = document.new_page()
-    for index, line in enumerate(LINES * 4):  # enough words for a native text layer
-        page.insert_text((72, 100 + 20 * index), line, fontsize=10)
-    return bytes(document.tobytes())
+    return text_pdf(LINES * 4, step=20, size=10)  # enough words for a text layer
 
 
-# Built once: PyMuPDF stamps a creation time into every file it writes.
+# Built once: the PDF writer stamps a creation time into every file it writes.
 INVOICE_PDF = make_invoice_pdf()
 
 

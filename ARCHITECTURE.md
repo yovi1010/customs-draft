@@ -346,7 +346,7 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 
 | Stage | Input key | Output |
 |---|---|---|
-| `ingest` | file sha256 | pages + render + layout lines. Native text via PyMuPDF; Mistral OCR when the text layer is missing or poor. |
+| `ingest` | file sha256 | pages + render + layout lines. Native text via PDFium (pypdfium2); Mistral OCR when the text layer is missing or poor. |
 | `segment` | file sha256 + segmenter version | documents (page ranges + type) |
 | `extract` | document id + doc type + extractor version | observations with citations |
 | `reread` | document id + field + page region + extractor version | a focused second look at one field, triggered only by a check (§10.1) |
@@ -362,9 +362,10 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 - **Re-projection.** After every stage completion and every command, the draft is projected again and a version bumped.
 
 ### 8.1 Reading documents: text layer, OCR and handwriting
-- **Native PDFs:** use the text layer via PyMuPDF. It gives exact text and word coordinates for free, so no OCR is needed.
+- **Native PDFs:** use the text layer via PDFium (pypdfium2). It gives exact text and character coordinates for free, so no OCR is needed.
   - A page uses its own text layer when it has at least 10 words and at most 2% unreadable characters (`ingest/pdf.py`, `TextLayerPolicy`). Otherwise it goes to OCR, like images do.
-  - Words are grouped into layout lines by PyMuPDF's block and line numbers. Polygons are normalised to the unrotated cropbox; the page's rotation is stored separately.
+  - Characters are grouped into words at spaces and into layout lines at PDFium's line breaks. Polygons are normalised to the unrotated crop box; the page's rotation is stored separately.
+  - A text layer whose fonts don't map to real characters (control characters, or garbled glyphs) counts as unreadable, so those pages go to OCR.
   - On the corpus (M1 start): 9 of 10 commercial invoices are scans, and 78 of 128 development-packet pages need OCR. OCR is on the critical path.
 - **Scans and photos:** OCR through an `OcrProvider` interface. It returns layout lines with polygons, plus confidence per line or word.
   - The default is Mistral OCR: good on printed text, and an EU-based provider.
@@ -573,7 +574,7 @@ Counts per category per extractor version show which component to improve. An ad
 - Python 3.12, FastAPI, Pydantic v2.
 - SQLAlchemy 2 (async) + asyncpg, Alembic migrations.
 - PostgreSQL 16 for data, the job queue, LISTEN/NOTIFY, and pgvector (the customs knowledge index for the HS agent).
-- PyMuPDF for rendering and the text layer.
+- PDFium (pypdfium2) for the text layer and page rendering; Pillow for images. Both permissively licensed (PyMuPDF, AGPL, was replaced in M1).
 - Mistral OCR for scans.
 - lxml for XML/XSD.
 - openpyxl and reportlab for exports.
@@ -726,4 +727,4 @@ The plan is to build them under `reference/codelists/`. Each list is a versioned
 
 Each knowledge source is registered with its licence, and can be turned off in config without code changes. Citations always name their source. The HS agent still works with the WCO notes switched off, using legal notes, CN notes and BTI, though with somewhat weaker reasoning.
 
-**Open:** PyMuPDF is AGPL-licensed. Hosting DocuAI commercially likely needs Artifex's commercial licence (or a different PDF library); decide before the pilot. None blocking M0. The remaining work is collecting the Bulgarian NL lists (§17.1) and checking the WCO licence before commercial use.
+**Open:** none blocking. (Decided 2026-10-16: no AGPL dependencies; PyMuPDF was replaced by PDFium.) The remaining work is collecting the Bulgarian NL lists (§17.1) and checking the WCO licence before commercial use.

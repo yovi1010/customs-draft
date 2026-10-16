@@ -5,8 +5,8 @@ from decimal import Decimal
 from pathlib import Path
 
 import httpx
-import pymupdf
 import pytest
+from pdf_fixtures import blank_pdf
 from pydantic import JsonValue, SecretStr
 
 from docuai.core.recording import FileRecorder, RecordingMissingError, RecordingMode
@@ -50,10 +50,7 @@ RESPONSE: JsonValue = {
 
 
 def scan_pdf(pages: int = 2) -> bytes:
-    document = pymupdf.open()
-    for _ in range(pages):
-        document.new_page()
-    return bytes(document.tobytes())
+    return blank_pdf(pages)
 
 
 def adapter(

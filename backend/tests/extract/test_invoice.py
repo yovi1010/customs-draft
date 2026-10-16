@@ -4,7 +4,7 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
-import pymupdf
+from pdf_fixtures import text_pdf
 
 from docuai.checks.catalogue import load_tolerances
 from docuai.core.recording import FileRecorder, RecordingMode
@@ -77,11 +77,7 @@ class Scripted:
 
 
 def invoice_pdf() -> bytes:
-    document = pymupdf.open()
-    page = document.new_page(width=595, height=842)
-    for index, line in enumerate(LINES):
-        page.insert_text((72, 100 + 24 * index), line, fontsize=11)
-    return bytes(document.tobytes())
+    return text_pdf(LINES)
 
 
 async def test_invoice_pdf_to_draft(tmp_path: Path) -> None:

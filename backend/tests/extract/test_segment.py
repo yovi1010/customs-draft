@@ -2,8 +2,8 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
-import pymupdf
 import pytest
+from pdf_fixtures import text_pdf
 
 from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.draft.document_types import load_document_types
@@ -31,12 +31,8 @@ class Scripted:
 
 
 def three_page_pdf() -> bytes:
-    document = pymupdf.open()
-    for heading in ("COMMERCIAL INVOICE No 7", "Terms and conditions of sale", "PACKING LIST"):
-        page = document.new_page()
-        for index in range(12):
-            page.insert_text((72, 100 + 20 * index), f"{heading} line {index}", fontsize=10)
-    return bytes(document.tobytes())
+    headings = ("COMMERCIAL INVOICE No 7", "Terms and conditions of sale", "PACKING LIST")
+    return text_pdf(*([f"{h} line {i}" for i in range(12)] for h in headings), step=20, size=10)
 
 
 async def run(tmp_path: Path, answer: object) -> tuple[object, Scripted]:

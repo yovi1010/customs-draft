@@ -1,10 +1,11 @@
 """Ingest on PDFs and images generated in the test (no real documents needed)."""
 
+import asyncio
 from decimal import Decimal
 from pathlib import Path
 
-import pymupdf
 import pytest
+from pdf_fixtures import encrypted_pdf, png_bytes, scanned_pdf, text_pdf
 
 from docuai.ingest.pdf import UnreadableFileError, render_page_png, sniff_media_type
 from docuai.ingest.service import ingest_file
@@ -18,29 +19,6 @@ INVOICE_LINES = [
     "Total gross weight 1.226,00 kg",
     "Total 48.320,00 EUR",
 ]
-
-
-def text_pdf(lines: list[str], rotation: int = 0) -> bytes:
-    document = pymupdf.open()
-    page = document.new_page(width=595, height=842)
-    for index, line in enumerate(lines):
-        page.insert_text((72, 100 + 24 * index), line, fontsize=11)
-    page.set_rotation(rotation)
-    return bytes(document.tobytes())
-
-
-def png_bytes(width: int = 300, height: int = 200) -> bytes:
-    pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, width, height), False)
-    pixmap.clear_with(255)
-    return bytes(pixmap.tobytes("png"))
-
-
-def scanned_pdf() -> bytes:
-    """A page that is only an image, like a scan without OCR."""
-    document = pymupdf.open()
-    page = document.new_page(width=595, height=842)
-    page.insert_image(page.rect, stream=png_bytes(1240, 1754))
-    return bytes(document.tobytes())
 
 
 def stored_file_count(root: Path) -> int:
@@ -72,7 +50,11 @@ async def test_rotation_is_recorded_and_geometry_stays_unrotated(storage: LocalD
     upright = await ingest_file(text_pdf(INVOICE_LINES), "a.pdf", storage)
     turned = await ingest_file(text_pdf(INVOICE_LINES, rotation=90), "b.pdf", storage)
     assert turned.pages[0].rotation == 90
-    assert turned.pages[0].lines[0].polygon == upright.pages[0].lines[0].polygon
+    # Reading order may change with rotation; each line keeps its unrotated position.
+    turned_by_text = {line.text: line.polygon for line in turned.pages[0].lines}
+    assert sorted(turned_by_text) == sorted(INVOICE_LINES)
+    for line in upright.pages[0].lines:
+        assert turned_by_text[line.text] == line.polygon
 
 
 async def test_scans_and_thin_text_layers_need_ocr(storage: LocalDiskStorage) -> None:
@@ -110,11 +92,9 @@ async def test_unreadable_files_raise(storage: LocalDiskStorage, data: bytes) ->
 
 
 async def test_password_protected_pdf_is_unreadable(storage: LocalDiskStorage) -> None:
-    document = pymupdf.open()
-    document.new_page()
-    data = document.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="secret", owner_pw="o")
+    data = encrypted_pdf()
     with pytest.raises(UnreadableFileError, match="password"):
-        await ingest_file(bytes(data), "locked.pdf", storage)
+        await ingest_file(data, "locked.pdf", storage)
 
 
 def test_media_type_comes_from_content_not_the_name() -> None:
@@ -138,3 +118,12 @@ async def test_corrupt_image_is_unreadable_not_a_crash(storage: LocalDiskStorage
     corrupt_png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
     with pytest.raises(UnreadableFileError):
         await ingest_file(corrupt_png, "scan.png", storage)
+
+
+async def test_files_can_be_ingested_in_parallel(storage: LocalDiskStorage) -> None:
+    # PDFium is not thread-safe; the pipeline ingests a packet's files concurrently.
+    files = [text_pdf([f"{line} {n}" for line in INVOICE_LINES]) for n in range(24)]
+    results = await asyncio.gather(
+        *(ingest_file(data, f"{n}.pdf", storage) for n, data in enumerate(files))
+    )
+    assert all(not result.pages[0].needs_ocr for result in results)

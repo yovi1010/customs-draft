@@ -72,7 +72,7 @@ async def _work(
         async with sessions() as db:
             await complete(db, job.job_id)
         logger.info("job %d (%s) done", job.job_id, job.stage)
-    except Exception as exc:  # noqa: BLE001: any failure is recorded on the job, never lost
+    except Exception as exc:  # any failure is recorded on the job, never lost
         async with sessions() as db:
             outcome = await fail(
                 db, job, f"{type(exc).__name__}: {exc}", max_attempts=MAX_ATTEMPTS,
