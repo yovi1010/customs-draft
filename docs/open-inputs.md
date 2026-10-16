@@ -6,12 +6,15 @@ Things code can't settle. Each item says what is blocked until it's done. Keep t
 
 Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; consent given to send the development packets to Mistral. With that: the Postgres tests run in the gates, `docker compose up --build` works, login works end to end, the workspace and the source-page viewer were checked on a real processed packet, the Mistral OCR response shape matched the parser, and the 7 development packets are recorded with a baseline (`corpus/baseline.json`, field accuracy 0.607 against draft expectations).
 
+## Decided 2026-10-16
+
+- **Providers:** documents may be sent to Mistral and OpenAI (no EU-only requirement for the prototype). Azure Document Intelligence and Google Document AI are out of scope. LlamaParse is a candidate to try later.
+- **PDF library:** no AGPL dependencies; PyMuPDF was replaced by PDFium.
+
 ## Decisions
 
 | # | What | Needed by |
 |---|---|---|
-| 1 | **EU-only processing?** Consent covered Mistral. Using `OPENAI_API_KEY` in the bake-off would send documents to OpenAI: confirm that is acceptable, or keep the bake-off to Mistral. | M1 bake-off |
-| 2 | **Bake-off scope:** Azure Document Intelligence or Google Document AI accounts available? Otherwise M1 compares Mistral OCR with a vision model reading page images. | M1 bake-off |
 | 4 | **WCO explanatory notes licence** (ARCHITECTURE.md §17.2) | before any paying customer |
 | 5 | **Your own admin account.** A local test account `dev-admin` exists (password in `data/dev-admin-password.txt`, git-ignored). Create yours with `docker compose exec api python -m docuai.accounts.cli create-company --name "…" --admin <username>`. | when you start using the app |
 
