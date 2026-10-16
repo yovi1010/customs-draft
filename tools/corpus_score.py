@@ -33,12 +33,35 @@ class ExpectedFindings(BaseModel):
     must_not: list[str]
 
 
+class ExpectedDocument(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    file: str
+    pages: str | None = None
+    type: str
+
+    def page_range(self) -> tuple[int, int] | None:
+        if self.pages is None:
+            return None
+        first, _, last = self.pages.partition("-")
+        return int(first), int(last or first)
+
+
+class RunDocument(BaseModel):
+    """How the pipeline split and typed a file (from jobs.pipeline.DocumentRun)."""
+
+    filename: str
+    pages: tuple[int, int]
+    doc_type: str
+
+
 class ExpectedPacket(BaseModel):
     """expected.json; the JSON Schema has already validated it (tools/check_corpus.py)."""
 
     packet: str
     status: Literal["draft", "verified"]
     split: Literal["development", "holdout"]
+    documents: list[ExpectedDocument]
     header: dict[str, str]
     lines: list[ExpectedLine]
     findings: ExpectedFindings
@@ -60,6 +83,8 @@ class PacketScore(BaseModel):
     field_correct: int = 0
     field_total: int = 0
     hs: HsScore = Field(default_factory=HsScore)
+    document_correct: int = 0
+    document_total: int = 0
     finding_recall: Decimal | None = None
     finding_precision: Decimal | None = None
     misses: list[str] = Field(default_factory=list)
@@ -72,7 +97,31 @@ class PacketScore(BaseModel):
         return (Decimal(self.field_correct) / Decimal(self.field_total)).quantize(Decimal("0.001"))
 
 
-def score(expected: ExpectedPacket, state: DraftState) -> PacketScore:
+def score_documents(
+    result: "PacketScore", expected: list[ExpectedDocument], run: list[RunDocument]
+) -> None:
+    """Document type accuracy: a file without pages in expected.json is one whole document."""
+    for document in expected:
+        in_file = [d for d in run if d.filename == document.file]
+        wanted = document.page_range()
+        if wanted is None:
+            found = in_file[0] if len(in_file) == 1 else None
+        else:
+            found = next((d for d in in_file if d.pages == wanted), None)
+        got = found.doc_type if found else f"split into {len(in_file)} documents"
+        result.document_total += 1
+        if found is not None and found.doc_type == document.type:
+            result.document_correct += 1
+        else:
+            pages = f" p{document.pages}" if document.pages else ""
+            result.misses.append(
+                f"document {document.file}{pages}: expected {document.type}, got {got}"
+            )
+
+
+def score(
+    expected: ExpectedPacket, state: DraftState, documents: list[RunDocument] | None = None
+) -> PacketScore:
     result = PacketScore(
         packet=expected.packet,
         split=expected.split,
@@ -97,6 +146,8 @@ def score(expected: ExpectedPacket, state: DraftState) -> PacketScore:
                 _score_hs(result.hs, want, got)
             else:
                 _compare(result, f"lines[{index}].{name}", name, want, got, line=True)
+    if documents is not None:
+        score_documents(result, expected.documents, documents)
     raised = {f.rule_id for f in state.findings if not f.accepted}
     must, must_not = set(expected.findings.must), set(expected.findings.must_not)
     if must:

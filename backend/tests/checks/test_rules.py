@@ -1,9 +1,11 @@
 from decimal import Decimal
 
 import pytest
-from builders import doc, obs, row
+from builders import T0, doc, obs, row
 
 from docuai.checks.catalogue import Tolerance, load_tolerances
+from docuai.draft.commands import Command, ExcludeDocument, SetDocumentType
+from docuai.draft.documents import DocumentInfo
 from docuai.draft.findings import Severity
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import load_precedence
@@ -78,3 +80,35 @@ def test_val01_waits_for_every_line_amount() -> None:
         ]
     )
     assert not [f for f in state.findings if f.rule_id == "VAL-01"]
+
+
+def blockers(documents: list[DocumentInfo], commands: list[Command] | None = None) -> list[str]:
+    state = project(
+        ProjectionInputs(
+            documents=tuple(documents),
+            observations=(),
+            commands=tuple(commands or ()),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+        )
+    )
+    return [f.finding_id for f in state.findings if f.severity is Severity.BLOCKER]
+
+
+def test_blk01_fires_when_no_document_is_invoice_like() -> None:
+    assert blockers([PL, doc("cmr", "cmr")]) == ["BLK-01:packet"]
+    assert blockers([INV, PL]) == []
+    assert blockers([doc("pf", "proforma_invoice")]) == []
+    assert blockers([]) == []  # nothing read yet
+
+
+def test_blk01_follows_document_commands() -> None:
+    exclude = ExcludeDocument(
+        command_id="c1", packet_id="p", actor="usr-1", created_at=T0, target="documents[inv]"
+    )
+    retype = SetDocumentType(
+        command_id="c2", packet_id="p", actor="usr-1", created_at=T0,
+        target="documents[pl].type", doc_type="commercial_invoice",
+    )  # fmt: skip
+    assert blockers([INV, PL], [exclude]) == ["BLK-01:packet"]
+    assert blockers([INV, PL], [exclude, retype]) == []

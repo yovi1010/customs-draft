@@ -19,6 +19,7 @@ from docuai.extract.citations import Citation, cite
 from docuai.extract.evidence import DocumentPages, Evidence, build_evidence
 from docuai.extract.schemas.invoice import (
     Cited,
+    CitedAmount,
     CitedQuantity,
     InvoiceExtraction,
     InvoiceHeader,
@@ -40,7 +41,7 @@ PROMPT = "extract_invoice.v1"
 EXTRACTOR = "extract_invoice"
 PARAMS = GenerationParams(max_output_tokens=8000, temperature=Decimal(0))
 
-type Value = Cited | CitedQuantity | None
+type Value = Cited | CitedQuantity | CitedAmount | None
 
 # Which answer field feeds which registry key: typed accessors, no name-based lookups.
 HEADER_FIELDS: tuple[tuple[str, Callable[[InvoiceHeader], Value]], ...] = (
@@ -207,7 +208,7 @@ class _Builder:
         return None
 
     def _normalize(
-        self, key: str, cited: Cited | CitedQuantity, citation: Citation
+        self, key: str, cited: Cited | CitedQuantity | CitedAmount, citation: Citation
     ) -> tuple[str | None, Decimal]:
         """Masses become kg here, because the unit is only known at extraction."""
         confidence = citation.confidence

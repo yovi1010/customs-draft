@@ -9,7 +9,10 @@ Rules:
 1. Return the documents in page order. Every page belongs to exactly one document;
    pages of one document are consecutive.
 2. Choose each document's type from the list below, by what the document is, not by
-   what it mentions. Use `other` when none fits.
+   what it mentions: go by its own title or form first (e.g. "INVOICE", "PACKING LIST",
+   "EUR.1", a customs declaration form), then by its content. An invoice for transport,
+   forwarding or other services is not an invoice for the goods. Use `other` when none
+   fits.
 3. A page that continues the previous document (a second page of the same invoice,
    terms and conditions, an attachment list) belongs to that document.
 4. `certainty`: `high` when the heading or form makes the type plain, `low` when you

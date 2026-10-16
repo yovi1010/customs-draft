@@ -83,13 +83,6 @@
   overflow: auto;
 }
 
-.banner {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-control);
-  background: var(--color-action-subtle);
-  color: var(--color-ink);
-}
 
 .tiles {
   display: grid;

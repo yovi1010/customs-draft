@@ -176,5 +176,8 @@
   "viewer.label": "{document}, страница {page}",
   "workspace.inspector.printed": "Отпечатано: {text}",
   "workspace.inspector.sources": "Източници",
-  "design.section.documentViewer": "DocumentViewer"
+  "design.section.documentViewer": "DocumentViewer",
+  "workspace.finding.BLK-01.title": "Не е открита фактура",
+  "workspace.finding.BLK-01.body": "Нито един от {documents} документа не е разпознат като фактура, затова няма стокови редове. Ако някой от тях е фактурата, променете вида му отгоре.",
+  "design.section.banner": "Banner"
 }

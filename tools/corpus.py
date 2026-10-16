@@ -21,7 +21,7 @@ from docuai.core.recording import RecordingMode
 from docuai.core.settings import get_settings
 from docuai.jobs.pipeline import run_packet
 from docuai.jobs.providers import build_deps
-from tools.corpus_score import ExpectedPacket, PacketScore, score
+from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "corpus"
@@ -47,7 +47,11 @@ async def run_one(packet_dir: Path, mode: RecordingMode, storage: Path) -> Packe
     run = await run_packet(files, deps)
     if run.missing_recordings:
         return base.model_copy(update={"status": "not_recorded", "problems": list(run.problems)})
-    result = score(expected, run.state)
+    documents = [
+        RunDocument(filename=d.filename, pages=d.pages, doc_type=d.info.doc_type)
+        for d in run.documents
+    ]
+    result = score(expected, run.state, documents)
     result.problems = list(run.problems)
     return result
 
@@ -72,12 +76,20 @@ def report(results: list[PacketScore]) -> dict[str, object]:
     scored = [r for r in results if r.status == "scored"]
     correct = sum(r.field_correct for r in scored)
     total = sum(r.field_total for r in scored)
+    doc_correct = sum(r.document_correct for r in scored)
+    doc_total = sum(r.document_total for r in scored)
     return {
         "note": "Scored against expected.json files; 'draft' expectations are not ground truth.",
         "field_accuracy": str((Decimal(correct) / total).quantize(Decimal("0.001")))
         if total
         else None,
         "fields": {"correct": correct, "total": total},
+        "document_type_accuracy": (
+            str((Decimal(doc_correct) / doc_total).quantize(Decimal("0.001")))
+            if doc_total
+            else None
+        ),
+        "documents": {"correct": doc_correct, "total": doc_total},
         "packets": [
             r.model_dump(mode="json")
             | {"field_accuracy": str(r.field_accuracy) if r.field_accuracy is not None else None}
@@ -113,9 +125,11 @@ def main(argv: list[str]) -> int:
     (CORPUS / name).write_text(json.dumps(report(results), indent=2, ensure_ascii=False), "utf-8")
     for r in results:
         accuracy = r.field_accuracy if r.field_accuracy is not None else "-"
-        print(f"{r.packet:40} {r.status:13} fields {accuracy}  ({r.expected_status} expectations)")
+        docs = f"{r.document_correct}/{r.document_total}"
+        print(f"{r.packet:40} {r.status:13} fields {accuracy}  docs {docs:6} ({r.expected_status})")
     summary = report(results)
     print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> corpus/{name}")
+    print(f"document type accuracy: {summary['document_type_accuracy']}")
 
     baseline_path = CORPUS / "baseline.json"
     scores = {r.packet: str(r.field_accuracy) for r in results if r.field_accuracy is not None}

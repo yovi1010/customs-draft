@@ -15,6 +15,7 @@ import {
   LOCALES,
 } from "../format";
 import { useLocale, useT, type MessageKey } from "../i18n/i18n";
+import { Banner } from "../ui/Banner";
 import { Button, type ButtonVariant } from "../ui/Button";
 import { DocumentChip, type DocumentState } from "../ui/DocumentChip";
 import { DocumentViewer } from "../ui/DocumentViewer";
@@ -275,6 +276,17 @@ export function DesignPage() {
             source={{ url: SAMPLE_PAGE_URL, page: 1, polygon: [] }}
             label={t("viewer.label", { document: t("document.type.cmr"), page: 1 })}
           />
+        </div>
+      </Section>
+
+      <Section title={t("design.section.banner")}>
+        <div className={styles.wide}>
+          <Banner kind="info">{t("workspace.processing")}</Banner>
+        </div>
+        <div className={styles.wide}>
+          <Banner kind="blocker">
+            {t("workspace.finding.BLK-01.title")}. {t("workspace.finding.BLK-01.body", { documents: 4 })}
+          </Banner>
         </div>
       </Section>
 

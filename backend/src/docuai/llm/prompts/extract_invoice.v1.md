@@ -12,7 +12,8 @@ Rules:
 3. Never compute, convert, add up or infer a value. If a value is not printed, use null.
    Do not use a value from another field or another row in its place.
 4. Units: report the unit exactly as printed next to the number (e.g. `kg`, `MT`, `PCS`),
-   or null when none is printed.
+   or null when none is printed. Amounts: report the number without the currency, and
+   the currency sign or code printed next to it (e.g. `EUR`, `$`) in `currency`.
 5. Rows: report every goods row of the invoice, in document order. A goods row is a line
    item for goods sold. Subtotals, totals, freight, insurance, discounts and bank details
    are not goods rows. A row may span several lines: list all of their ids in `lines`.

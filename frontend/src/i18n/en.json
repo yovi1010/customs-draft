@@ -176,5 +176,8 @@
   "viewer.label": "{document}, page {page}",
   "workspace.inspector.printed": "Printed: {text}",
   "workspace.inspector.sources": "Sources",
-  "design.section.documentViewer": "DocumentViewer"
+  "design.section.documentViewer": "DocumentViewer",
+  "workspace.finding.BLK-01.title": "No invoice found",
+  "workspace.finding.BLK-01.body": "None of the {documents} documents was read as an invoice, so there are no goods lines. If one of them is the invoice, change its type above.",
+  "design.section.banner": "Banner"
 }

@@ -158,3 +158,23 @@ test("the inspector shows each source's page with the value highlighted", async 
   expect(await screen.findByRole("figure", { name: "Invoice, page 2" })).toBeInTheDocument();
   expect(screen.getByText("Printed: 1.230,00")).toBeInTheDocument();
 });
+
+test("a blocker shows as a banner, not as a card in the queue", async () => {
+  const blocked = structuredClone(VIEW) as PacketView;
+  blocked.state.findings = [{
+    finding_id: "BLK-01:packet", rule_id: "BLK-01", severity: "blocker", targets: ["packet"],
+    observation_ids: [], message_key: "workspace.finding.BLK-01", params: { documents: "3" },
+    actions: [], impact: "0", accepted: false,
+  }];  // prettier-ignore
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    const body = path === "/api/auth/me" ? { username: "b", role: "admin", locale: "en" }
+      : path === "/api/meta" ? META : blocked;  // prettier-ignore
+    return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+  });
+  renderWorkspace();
+  const banner = await screen.findByRole("alert");
+  expect(banner).toHaveTextContent("No invoice found");
+  expect(banner).toHaveTextContent("None of the 3 documents was read as an invoice");
+  expect(screen.getByText("Nothing needs your attention")).toBeInTheDocument();
+});

@@ -34,7 +34,8 @@ def row(line: str, description: str, quantity: str, amount: str) -> dict[str, ob
     return {
         "lines": [line], "description": {"value": description, "line": line},
         "article_no": None, "quantity": {"value": quantity, "unit": "PCS", "line": line},
-        "amount": {"value": amount, "line": line}, "net_mass": None, "gross_mass": None,
+        "amount": {"value": amount, "currency": "EUR", "line": line}, "net_mass": None,
+        "gross_mass": None,
         "commodity_code": None, "origin": None, "packages_count": None,
     }  # fmt: skip
 
@@ -45,7 +46,7 @@ ANSWER = {
         "invoice_number": {"value": "2024-118", "line": "p1L1"},
         "invoice_date": None,
         "currency": {"value": "EUR", "line": "p1L7"},
-        "total_amount": {"value": "48.320,00", "line": "p1L7"},
+        "total_amount": {"value": "48.320,00", "currency": "EUR", "line": "p1L7"},
         "incoterm": {"value": "FCA", "line": "p1L2"},
         "incoterm_place": {"value": "Izmir", "line": "p1L3"},  # wrong line: unverified
         "gross_mass": {"value": "1,226", "unit": "t", "line": "p1L6"},

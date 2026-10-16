@@ -59,12 +59,15 @@ class Scripted:
                  "net_mass", "packages_count", "packages_kind", "country_of_origin",
                  "seller_name", "buyer_name"]
             )  # fmt: skip
-            header |= {"currency": cited("EUR", "p1L3"), "total_amount": cited("18.240,00", "p1L3")}
+            header |= {
+                "currency": cited("EUR", "p1L3"),
+                "total_amount": cited("18.240,00", "p1L3") | {"currency": "EUR"},
+            }
             row = dict.fromkeys(
                 ["article_no", "quantity", "net_mass", "gross_mass", "commodity_code", "origin",
                  "packages_count"]
             ) | {"lines": ["p1L2"], "description": cited("Valve DN50", "p1L2"),
-                 "amount": cited("18.240,00", "p1L2")}  # fmt: skip
+                 "amount": cited("18.240,00", "p1L2") | {"currency": None}}  # fmt: skip
             answer = {"decimal_separator": ",", "header": header, "rows": [row]}
         return LlmCompletion(text=json.dumps(answer), usage=Usage())
 

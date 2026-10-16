@@ -25,11 +25,21 @@ class CitedQuantity(_Answer):
     line: str
 
 
+class CitedAmount(_Answer):
+    value: str = Field(
+        description="The number exactly as printed, without any currency sign or code."
+    )
+    currency: str | None = Field(
+        description="The currency sign or code printed next to the number (e.g. EUR, $), or null."
+    )
+    line: str
+
+
 class InvoiceHeader(_Answer):
     invoice_number: Cited | None
     invoice_date: Cited | None
     currency: Cited | None
-    total_amount: Cited | None = Field(description="Total amount payable for the goods.")
+    total_amount: CitedAmount | None = Field(description="Total amount payable for the goods.")
     incoterm: Cited | None = Field(description="Three-letter Incoterm only, e.g. FCA.")
     incoterm_place: Cited | None
     gross_mass: CitedQuantity | None = Field(description="Total gross weight of the shipment.")
@@ -46,7 +56,7 @@ class InvoiceRow(_Answer):
     description: Cited
     article_no: Cited | None
     quantity: CitedQuantity | None = Field(description="Invoiced quantity and its unit.")
-    amount: Cited | None = Field(description="Row total amount (not the unit price).")
+    amount: CitedAmount | None = Field(description="Row total amount (not the unit price).")
     net_mass: CitedQuantity | None
     gross_mass: CitedQuantity | None
     commodity_code: Cited | None = Field(description="HS/CN code printed for this row, if any.")

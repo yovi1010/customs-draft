@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from decimal import Decimal
 
 from docuai.checks.catalogue import CheckInput, Rule
+from docuai.draft.document_types import load_document_types
 from docuai.draft.findings import CommandTemplate, Finding, Severity
 from docuai.draft.model import DraftField, OutcomeStatus
 
@@ -143,10 +144,27 @@ def stale_edits(rule: Rule, data: CheckInput) -> Iterator[Finding]:
             )
 
 
+def no_invoice(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """BLK-01: documents were read, but none of them is invoice-like (ARCHITECTURE.md §2)."""
+    usable = [d for d in data.documents if d.usable]
+    if not usable:
+        return  # nothing read yet, or nothing readable: not this blocker
+    types = load_document_types()
+    if not any(types.invoice_like(d.doc_type) for d in usable):
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=("packet",),
+            message_key=rule.message_key,
+            params={"documents": str(len(usable))},
+        )
+
+
 _MASS_FIELDS = ("row.net_mass_kg", "row.gross_mass_kg", "header.gross_mass_kg")
 _VALUE_FIELDS = ("row.amount", "header.invoice_total")
 
 RULES: tuple[Rule, ...] = (
+    Rule("BLK-01", Severity.BLOCKER, (), no_invoice),
     Rule("MASS-02", Severity.DECISION, _MASS_FIELDS, net_exceeds_gross),
     Rule("VAL-01", Severity.DECISION, _VALUE_FIELDS, line_amounts_vs_total),
     Rule("CMD-01", Severity.DECISION, (), orphaned_commands),

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useCommand, useMeta, usePacket, type PacketView } from "../api/packets";
-import { useLocale, useT } from "../i18n/i18n";
+import { isMessageKey, useLocale, useT } from "../i18n/i18n";
+import { Banner } from "../ui/Banner";
 import { DocumentChip } from "../ui/DocumentChip";
 import { GoodsTable, type GoodsColumn } from "../ui/GoodsTable";
 import { needsInput } from "../ui/status";
@@ -69,6 +70,11 @@ export function WorkspacePage() {
   const currency = draft.header.invoice_currency?.value ?? null;
   const open = openFindings(findings);
   const processing = view.packet.status === "processing";
+  // Blockers are packet-level and rare: a banner, not a card in the queue (DESIGN.md §4).
+  const blocker = open.find((finding) => finding.severity === "blocker");
+  const queue = open.filter((finding) => finding.severity !== "blocker");
+  const text = (key: string, params?: Record<string, string>) =>
+    isMessageKey(key) ? t(key, params) : key;
 
   const chip = (field: DraftField | undefined, sel: FieldSelection) => {
     const spec = sel.kind === "header" ? headerSpecs.get(sel.field) : lineSpecs.get(sel.field);
@@ -144,14 +150,19 @@ export function WorkspacePage() {
       </header>
 
       <AttentionPane
-        findings={open}
+        findings={queue}
         selectedId={selection?.kind === "finding" ? selection.findingId : null}
         onSelect={(findingId) => setSelection({ kind: "finding", findingId, field: "" })}
         onCommand={(request) => command.mutate(request)}
       />
 
       <section className={styles.draft} aria-label={view.packet.name}>
-        {processing && <p className={styles.banner} role="status">{t("workspace.processing")}</p>}
+        {processing && <Banner kind="info">{t("workspace.processing")}</Banner>}
+        {blocker && (
+          <Banner kind="blocker">
+            {text(`${blocker.message_key}.title`)}. {text(`${blocker.message_key}.body`, blocker.params ?? {})}
+          </Banner>
+        )}
         <div className={styles.tiles}>
           {TILES.map(([label, fields]) => {
             const values = fields.map((name) => draft.header[name]);

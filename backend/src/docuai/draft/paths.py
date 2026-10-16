@@ -43,11 +43,23 @@ class DocumentPath(BaseModel):
         return f"documents[{self.document_id}]{suffix}"
 
 
-type TargetPath = HeaderPath | LinePath | DocumentPath
+class PacketPath(BaseModel):
+    """The packet as a whole, for packet-level findings such as the blockers (BLK-01..03)."""
+
+    model_config = ConfigDict(frozen=True)
+    scope: Literal["packet"] = "packet"
+
+    def __str__(self) -> str:
+        return "packet"
+
+
+type TargetPath = HeaderPath | LinePath | DocumentPath | PacketPath
 
 
 def parse_target(target: str) -> TargetPath:
     """Parse a target string; raises ValueError for unknown shapes or unregistered fields."""
+    if target == "packet":
+        return PacketPath()
     if target.startswith("header."):
         name = target.removeprefix("header.")
         if header_spec(name) is None:

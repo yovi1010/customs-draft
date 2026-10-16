@@ -10,12 +10,17 @@ from docuai.draft.model import DraftState
 from docuai.draft.precedence import load_precedence
 from docuai.projection.project import ProjectionInputs, project
 from tools.corpus import regressions, run_corpus
-from tools.corpus_score import ExpectedPacket, PacketScore, score
+from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
 
 EXPECTED = {
     "packet": "tr-valves-road-2024",
     "status": "draft",
     "split": "development",
+    "documents": [
+        {"file": "invoice.pdf", "pages": "1-2", "type": "commercial_invoice"},
+        {"file": "invoice.pdf", "pages": "3", "type": "packing_list"},
+        {"file": "cmr.pdf", "type": "cmr"},
+    ],
     "header": {"invoice_currency": "EUR", "invoice_total": "2000.00", "incoterm": "FCA"},
     "lines": [
         {"match": {"description_contains": "gate valve"}, "amount": "800.00", "origin": "TR",
@@ -94,3 +99,14 @@ async def test_packets_without_recordings_report_not_recorded(tmp_path: Path) ->
     results = await run_corpus(tmp_path, holdout=False, mode=RecordingMode.REPLAY)
     assert [r.status for r in results] == ["scored"]
     assert any("invoice.png" in p for p in results[0].problems)
+
+
+def test_document_types_are_scored_per_expected_document() -> None:
+    run = [
+        RunDocument(filename="invoice.pdf", pages=(1, 2), doc_type="commercial_invoice"),
+        RunDocument(filename="invoice.pdf", pages=(3, 3), doc_type="other"),
+        RunDocument(filename="cmr.pdf", pages=(1, 1), doc_type="cmr"),
+    ]
+    result = score(ExpectedPacket.model_validate(EXPECTED), state(), run)
+    assert (result.document_correct, result.document_total) == (2, 3)
+    assert "document invoice.pdf p3: expected packing_list, got other" in result.misses

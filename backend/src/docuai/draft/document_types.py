@@ -15,6 +15,7 @@ class DocumentType(BaseModel):
     tier: Literal[1, 2, 3]
     extractor: str | None
     description: str
+    invoice_like: bool = False  # counts for the "no invoice-like document" blocker (BLK-01)
 
 
 class DocumentTypes(BaseModel):
@@ -25,6 +26,10 @@ class DocumentTypes(BaseModel):
 
     def known(self, doc_type: str) -> bool:
         return doc_type in self.types
+
+    def invoice_like(self, doc_type: str) -> bool:
+        found = self.types.get(doc_type)
+        return found.invoice_like if found else False
 
     def extractor(self, doc_type: str) -> str | None:
         found = self.types.get(doc_type)
