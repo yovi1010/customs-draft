@@ -68,12 +68,13 @@ class Scripted:
     name = "scripted"
     supported_params = frozenset({"max_output_tokens", "temperature"})
 
-    def __init__(self) -> None:
+    def __init__(self, answer: dict[str, object] = ANSWER) -> None:
+        self.answer = answer
         self.requests: list[LlmRequest] = []
 
     async def complete(self, request: LlmRequest) -> LlmCompletion:
         self.requests.append(request)
-        return LlmCompletion(text=json.dumps(ANSWER), usage=Usage())
+        return LlmCompletion(text=json.dumps(self.answer), usage=Usage())
 
 
 def invoice_pdf() -> bytes:
@@ -101,6 +102,7 @@ async def test_invoice_pdf_to_draft(tmp_path: Path) -> None:
     keys = sorted(o.field_key for o in result.observations)
     assert keys.count("row.origin") == 2  # header origin applied to both rows, with lineage
     assert all(o.derivation is not None for o in result.observations if o.field_key == "row.origin")
+    assert "row.gross_mass_kg" not in keys  # an invoice total is not split over two rows
 
     state = project(
         ProjectionInputs(
@@ -130,6 +132,64 @@ async def test_invoice_pdf_to_draft(tmp_path: Path) -> None:
     assert second.fields["amount"].value == Decimal("30080.00")
     assert first.fields["origin"].value == "TR"
     assert not [f for f in state.findings if f.rule_id == "VAL-01"]  # 18240 + 30080 = 48320
+
+
+async def test_the_only_row_takes_the_invoice_totals(tmp_path: Path) -> None:
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    one_row = ANSWER | {"rows": [row("p1L4", "Ball valve DN50", "240", "18.240,00")]}
+    client = LlmClient(Scripted(one_row), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
+    result = await extract_invoice(document, client, model="test-model")
+    gross = [o for o in result.observations if o.field_key == "row.gross_mass_kg"]
+    assert [(o.raw_value, o.normalized_value) for o in gross] == [("1,226", "1226")]
+    assert gross[0].derivation is not None
+    assert gross[0].derivation.operation == "invoice_total_of_its_only_row"
+
+
+async def test_a_quantity_in_tonnes_is_the_row_net_mass(tmp_path: Path) -> None:
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    tonnes = row("p1L6", "Granules", "1,226", "18.240,00")
+    tonnes["quantity"] = {"value": "1,226", "unit": "t", "line": "p1L6"}
+    answer = ANSWER | {"rows": [tonnes, row("p1L4", "Ball valve DN50", "240", "18.240,00")]}
+    client = LlmClient(Scripted(answer), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
+    result = await extract_invoice(document, client, model="test-model")
+    net = [o for o in result.observations if o.field_key == "row.net_mass_kg"]
+    assert [o.normalized_value for o in net] == ["1226"]  # the PCS row gets none
+    assert net[0].derivation is not None
+    assert net[0].derivation.operation == "row_quantity_in_mass_unit"
+
+
+async def test_a_quantity_in_bags_is_the_row_package_count(tmp_path: Path) -> None:
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    bags = row("p1L4", "Ball valve DN50", "240", "18.240,00")
+    bags["quantity"] = {"value": "240", "unit": "bags", "line": "p1L4"}
+    answer = ANSWER | {"rows": [bags]}
+    client = LlmClient(Scripted(answer), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
+    result = await extract_invoice(document, client, model="test-model")
+    counts = [o for o in result.observations if o.field_key == "row.packages_count"]
+    assert [o.raw_value for o in counts] == ["240"]  # the row's own count, not the invoice's
+    assert counts[0].derivation is not None
+    assert counts[0].derivation.operation == "row_quantity_in_packages"
 
 
 async def test_same_document_gives_same_observations_and_row_ids(tmp_path: Path) -> None:

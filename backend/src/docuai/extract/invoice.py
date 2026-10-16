@@ -66,6 +66,16 @@ ROW_FIELDS: tuple[tuple[str, Callable[[InvoiceRow], Value]], ...] = (
 )
 MASS_KEYS = {"header.gross_mass_kg", "row.net_mass_kg", "row.gross_mass_kg"}
 
+# Invoice-level values a row takes when it prints none itself, with lineage (code decides).
+# Origin applies to every row; totals describe a row only when it is the invoice's only one.
+ROW_DEFAULTS: tuple[tuple[str, Callable[[InvoiceHeader], Value], str], ...] = (
+    ("row.origin", lambda h: h.country_of_origin, "invoice_origin_applies_to_rows"),
+    ("row.gross_mass_kg", lambda h: h.gross_mass, "invoice_total_of_its_only_row"),
+    ("row.net_mass_kg", lambda h: h.net_mass, "invoice_total_of_its_only_row"),
+    ("row.packages_count", lambda h: h.packages_count, "invoice_total_of_its_only_row"),
+)
+ONLY_ROW = "invoice_total_of_its_only_row"
+
 
 class InvoiceResult(BaseModel):
     model_config = ConfigDict(frozen=True)
@@ -104,11 +114,15 @@ async def extract_invoice(document: DocumentPages, client: LlmClient, model: str
     builder = _Builder(document, evidence, answer.decimal_separator, version, config)
     for key, read in HEADER_FIELDS:
         builder.add(key, read(answer.header))
-    header_origin = builder.add(
-        "row.origin", answer.header.country_of_origin, row_id=None, emit=False
-    )
+    defaults: list[tuple[Observation, str]] = []
+    for key, read, operation in ROW_DEFAULTS:
+        if operation == ONLY_ROW and len(answer.rows) != 1:
+            continue
+        parent = builder.add(key, read(answer.header), row_id=None, emit=False)
+        if parent is not None:
+            defaults.append((parent, operation))
     for row in answer.rows:
-        builder.add_row(row, header_origin)
+        builder.add_row(row, defaults)
     return InvoiceResult(
         observations=tuple(builder.observations),
         decimal_separator=answer.decimal_separator,
@@ -167,32 +181,55 @@ class _Builder:
                 )
         return observation
 
-    def add_row(self, row: InvoiceRow, header_origin: Observation | None) -> None:
+    def add_row(self, row: InvoiceRow, defaults: list[tuple[Observation, str]]) -> None:
         row_id = self._row_id(row)
         if row_id is None:
             self.problems.append(f"row {row.description.value!r}: no existing line cited")
             return
+        start = len(self.observations)
         for key, read in ROW_FIELDS:
             self.add(key, read(row), row_id=row_id)
-        if row.origin is None and header_origin is not None:
-            self.observations.append(
-                Observation.create(
-                    source=header_origin.source,
-                    field_key="row.origin",
-                    row_id=row_id,
-                    raw_value=header_origin.raw_value,
-                    normalized_value=None,
-                    confidence=header_origin.confidence,
-                    extractor=EXTRACTOR,
-                    extractor_version=self.version,
-                    config_sha256=self.config,
-                    derivation=ObservationDerivation(
-                        parent_observation_ids=(header_origin.observation_id,),
-                        operation="invoice_origin_applies_to_rows",
-                        version="1",
-                    ),
-                )
+        printed = {o.field_key for o in self.observations[start:]}
+        # A quantity in a mass unit is the row's net mass (row data before invoice totals).
+        if "row.net_mass_kg" not in printed:
+            mass = self.add("row.net_mass_kg", row.quantity, row_id=row_id, emit=False)
+            if mass is not None and mass.normalized_value is not None:
+                self._derive(mass, row_id, "row_quantity_in_mass_unit")
+                printed.add("row.net_mass_kg")
+        # A quantity counted in packages (bags, pallets...) is the row's package count.
+        unit = row.quantity.unit if row.quantity else None
+        if (
+            "row.packages_count" not in printed
+            and unit
+            and unit_family(unit) is UnitFamily.PACKAGES
+        ):
+            count = self.add("row.packages_count", row.quantity, row_id=row_id, emit=False)
+            if count is not None:
+                self._derive(count, row_id, "row_quantity_in_packages")
+                printed.add("row.packages_count")
+        for parent, operation in defaults:
+            if parent.field_key not in printed:
+                self._derive(parent, row_id, operation)
+
+    def _derive(self, parent: Observation, row_id: str, operation: str) -> None:
+        self.observations.append(
+            Observation.create(
+                source=parent.source,
+                field_key=parent.field_key,
+                row_id=row_id,
+                raw_value=parent.raw_value,
+                normalized_value=parent.normalized_value,
+                confidence=parent.confidence,
+                extractor=EXTRACTOR,
+                extractor_version=self.version,
+                config_sha256=self.config,
+                derivation=ObservationDerivation(
+                    parent_observation_ids=(parent.observation_id,),
+                    operation=operation,
+                    version="1",
+                ),
             )
+        )
 
     def _row_id(self, row: InvoiceRow) -> str | None:
         for short in [*row.lines, row.description.line]:
