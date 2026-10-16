@@ -19,7 +19,7 @@ data/
 corpus/packets/*/files/
 corpus/packets/*/reference/
 corpus/packets/*/recordings/
-corpus/report.json
+corpus/report*.json
 
 # OS / editors
 .DS_Store

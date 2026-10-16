@@ -4,12 +4,13 @@ Things code can't settle. Each item says what is blocked until it's done. Keep t
 
 ## Done (2026-10-16)
 
-Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; consent given to send the development packets to Mistral. With that: the Postgres tests run in the gates, `docker compose up --build` works, login works end to end, the workspace and the source-page viewer were checked on a real processed packet, the Mistral OCR response shape matched the parser, and the 7 development packets are recorded with a baseline (`corpus/baseline.json`, field accuracy 0.607 against draft expectations).
+Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; consent given to send the development packets to Mistral. With that: the Postgres tests run in the gates, `docker compose up --build` works, login works end to end, the workspace and the source-page viewer were checked on a real processed packet, the Mistral OCR response shape matched the parser, and the 7 development packets are recorded with a baseline (`corpus/baseline.json`, field accuracy 0.648 against draft expectations after the model bake-off, docs/decisions/bakeoff-m1.md).
 
 ## Decided 2026-10-16
 
 - **Providers:** documents may be sent to Mistral and OpenAI (no EU-only requirement for the prototype). Azure Document Intelligence and Google Document AI are out of scope. LlamaParse is a candidate to try later.
 - **PDF library:** no AGPL dependencies; PyMuPDF was replaced by PDFium.
+- **Intermittent gate failure:** found and fixed. Storage keys were checked with `Path.resolve()`, which on Windows can fail while a parallel write replaces the same file.
 
 ## Decisions
 
@@ -31,5 +32,4 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 
 | # | What |
 |---|---|
-| 10 | **Intermittent gate failure:** twice `uv run poe gates` failed once with output discarded and then passed unchanged. If it recurs, keep the output and find the step. |
-| 11 | **Anonymise the packets** before `files/`, `reference/` or `recordings/` leave this machine (they are git-ignored until then). |
+| 10 | **Anonymise the packets** before `files/`, `reference/` or `recordings/` leave this machine (they are git-ignored until then). |

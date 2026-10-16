@@ -448,7 +448,7 @@ The share of findings that lead to a change is a tracked metric. A rule whose fi
   - `segment`: a cheap model;
   - `extract` and `hs`: a strong model.
 
-  The models are chosen by a corpus bake-off in M1.
+  The models are chosen by a corpus bake-off: see [docs/decisions/bakeoff-m1.md](docs/decisions/bakeoff-m1.md).
 - **Citation-based extraction**, the only path:
   1. The model sees layout text with line ids (`[L12] Total gross weight 1.226,00 kg`).
   2. It returns values that cite line ids and the exact substring.

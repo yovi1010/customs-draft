@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     openai_base_url: str = "https://api.openai.com/v1"
     ocr_model: str = "mistral-ocr-latest"
     # LLM roles are "provider:model" (docs/decisions/bakeoff-m1.md).
-    segment_model: str = "mistral:mistral-small-latest"
+    segment_model: str = "mistral:mistral-medium-latest"
     extract_model: str = "mistral:mistral-large-latest"
 
     @field_validator("segment_model", "extract_model")
