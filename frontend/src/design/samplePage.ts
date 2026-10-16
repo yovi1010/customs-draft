@@ -20,9 +20,10 @@ const svg = [
 export const SAMPLE_PAGE_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 /** Where "1.226,00 kg" sits on the sample page, normalised like real evidence. */
+// Line 4 has its baseline at y = 220 of 842; measured on the rendered sample.
 export const SAMPLE_EVIDENCE = [
-  { x: 0.42, y: 0.205 },
-  { x: 0.62, y: 0.205 },
-  { x: 0.62, y: 0.23 },
-  { x: 0.42, y: 0.23 },
+  { x: 0.335, y: 0.243 },
+  { x: 0.49, y: 0.243 },
+  { x: 0.49, y: 0.268 },
+  { x: 0.335, y: 0.268 },
 ];
