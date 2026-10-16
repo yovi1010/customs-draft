@@ -19,7 +19,7 @@ from docuai.llm.interface import GenerationParams, TextPart
 from docuai.llm.prompts import load_prompt
 
 PROMPT = "segment_file.v1"
-PARAMS = GenerationParams(max_output_tokens=2000, temperature=Decimal(0))
+PARAMS = GenerationParams(max_output_tokens=16000)
 LINES_PER_PAGE = 40  # 12 missed headings printed below the address block
 CERTAINTY = {"high": Decimal("0.90"), "low": Decimal("0.60")}
 

@@ -89,6 +89,11 @@ class PacketScore(BaseModel):
     finding_precision: Decimal | None = None
     misses: list[str] = Field(default_factory=list)
     problems: list[str] = Field(default_factory=list)
+    llm_calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    # Wall time of the live calls (0 when replayed); calls within a packet overlap.
+    llm_latency_ms: int = 0
 
     @property
     def field_accuracy(self) -> Decimal | None:

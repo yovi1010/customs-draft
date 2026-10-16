@@ -6,6 +6,7 @@ from builders import doc, obs
 
 from docuai.checks.catalogue import load_tolerances
 from docuai.core.recording import RecordingMode
+from docuai.core.settings import get_settings
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import load_precedence
 from docuai.projection.project import ProjectionInputs, project
@@ -96,7 +97,7 @@ async def test_packets_without_recordings_report_not_recorded(tmp_path: Path) ->
     (packet / "files" / "invoice.png").write_bytes(
         b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
     )  # not a readable PNG: becomes a problem, not a crash
-    results = await run_corpus(tmp_path, holdout=False, mode=RecordingMode.REPLAY)
+    results = await run_corpus(tmp_path, get_settings(), holdout=False, mode=RecordingMode.REPLAY)
     assert [r.status for r in results] == ["scored"]
     assert any("invoice.png" in p for p in results[0].problems)
 

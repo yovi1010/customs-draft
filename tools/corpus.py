@@ -4,6 +4,10 @@
     uv run poe corpus --holdout        # holdout packets: only at the end of a milestone
     uv run poe corpus-record           # live: call providers, refresh recordings (needs keys)
     uv run poe corpus --save-baseline  # write corpus/baseline.json (scores only, committed)
+    uv run poe corpus-record --extract openai:gpt-5.5 --tag gpt55   # model comparison
+
+A run with --segment/--extract writes report.<tag>.json and skips the baseline check:
+it compares models, it doesn't gate a change.
 
 A scored packet whose field accuracy drops below corpus/baseline.json fails the run.
 Expected values marked "draft" are not ground truth; the report says so.
@@ -18,7 +22,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from docuai.core.recording import RecordingMode
-from docuai.core.settings import get_settings
+from docuai.core.settings import Settings, get_settings
 from docuai.jobs.pipeline import run_packet
 from docuai.jobs.providers import build_deps
 from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
@@ -27,7 +31,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "corpus"
 
 
-async def run_one(packet_dir: Path, mode: RecordingMode, storage: Path) -> PacketScore:
+async def run_one(
+    packet_dir: Path, settings: Settings, mode: RecordingMode, storage: Path
+) -> PacketScore:
     expected = ExpectedPacket.model_validate_json(
         (packet_dir / "expected.json").read_text(encoding="utf-8")
     )
@@ -42,9 +48,16 @@ async def run_one(packet_dir: Path, mode: RecordingMode, storage: Path) -> Packe
         return base
     files = [(p.name, p.read_bytes()) for p in sorted(files_dir.iterdir()) if p.is_file()]
     deps = build_deps(
-        get_settings(), recordings=packet_dir / "recordings", mode=mode, storage_root=storage
+        settings, recordings=packet_dir / "recordings", mode=mode, storage_root=storage
     )
     run = await run_packet(files, deps)
+    usage = {
+        "llm_calls": len(run.traces),
+        "input_tokens": sum(t.usage.input_tokens for t in run.traces),
+        "output_tokens": sum(t.usage.output_tokens for t in run.traces),
+        "llm_latency_ms": sum(t.latency_ms for t in run.traces if not t.replayed),
+    }
+    base = base.model_copy(update=usage)
     if run.missing_recordings:
         return base.model_copy(update={"status": "not_recorded", "problems": list(run.problems)})
     documents = [
@@ -53,11 +66,16 @@ async def run_one(packet_dir: Path, mode: RecordingMode, storage: Path) -> Packe
     ]
     result = score(expected, run.state, documents)
     result.problems = list(run.problems)
-    return result
+    return result.model_copy(update=usage)
 
 
 async def run_corpus(
-    corpus: Path, *, holdout: bool, mode: RecordingMode, only: str | None = None
+    corpus: Path,
+    settings: Settings,
+    *,
+    holdout: bool,
+    mode: RecordingMode,
+    only: str | None = None,
 ) -> list[PacketScore]:
     split = "holdout" if holdout else "development"
     results = []
@@ -68,11 +86,11 @@ async def run_corpus(
             raw = json.loads((packet_dir / "expected.json").read_text(encoding="utf-8"))
             if raw.get("split") != split:
                 continue
-            results.append(await run_one(packet_dir, mode, Path(storage)))
+            results.append(await run_one(packet_dir, settings, mode, Path(storage)))
     return results
 
 
-def report(results: list[PacketScore]) -> dict[str, object]:
+def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
     scored = [r for r in results if r.status == "scored"]
     correct = sum(r.field_correct for r in scored)
     total = sum(r.field_total for r in scored)
@@ -80,6 +98,7 @@ def report(results: list[PacketScore]) -> dict[str, object]:
     doc_total = sum(r.document_total for r in scored)
     return {
         "note": "Scored against expected.json files; 'draft' expectations are not ground truth.",
+        "models": {"segment": settings.segment_model, "extract": settings.extract_model},
         "field_accuracy": str((Decimal(correct) / total).quantize(Decimal("0.001")))
         if total
         else None,
@@ -90,6 +109,12 @@ def report(results: list[PacketScore]) -> dict[str, object]:
             else None
         ),
         "documents": {"correct": doc_correct, "total": doc_total},
+        "llm": {
+            "calls": sum(r.llm_calls for r in results),
+            "input_tokens": sum(r.input_tokens for r in results),
+            "output_tokens": sum(r.output_tokens for r in results),
+            "latency_ms": sum(r.llm_latency_ms for r in results),
+        },
         "packets": [
             r.model_dump(mode="json")
             | {"field_accuracy": str(r.field_accuracy) if r.field_accuracy is not None else None}
@@ -117,19 +142,32 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--live", action="store_true", help="call providers and record responses")
     parser.add_argument("--packet", help="run one packet by id")
     parser.add_argument("--save-baseline", action="store_true", help="write corpus/baseline.json")
+    parser.add_argument("--segment", help="segment role as provider:model")
+    parser.add_argument("--extract", help="extract role as provider:model")
+    parser.add_argument("--tag", help="report name for a model comparison run")
     args = parser.parse_args(argv)
     mode = RecordingMode.LIVE if args.live else RecordingMode.REPLAY
-    results = asyncio.run(run_corpus(CORPUS, holdout=args.holdout, mode=mode, only=args.packet))
+    overrides = {"segment_model": args.segment, "extract_model": args.extract}
+    comparing = any(overrides.values()) or args.tag is not None
+    settings = get_settings().model_copy(update={k: v for k, v in overrides.items() if v})
+    results = asyncio.run(
+        run_corpus(CORPUS, settings, holdout=args.holdout, mode=mode, only=args.packet)
+    )
 
     name = "report.holdout.json" if args.holdout else "report.json"
-    (CORPUS / name).write_text(json.dumps(report(results), indent=2, ensure_ascii=False), "utf-8")
+    if comparing:
+        name = f"report.{args.tag or 'compare'}{'.holdout' if args.holdout else ''}.json"
+    summary = report(results, settings)
+    (CORPUS / name).write_text(json.dumps(summary, indent=2, ensure_ascii=False), "utf-8")
     for r in results:
         accuracy = r.field_accuracy if r.field_accuracy is not None else "-"
         docs = f"{r.document_correct}/{r.document_total}"
         print(f"{r.packet:40} {r.status:13} fields {accuracy}  docs {docs:6} ({r.expected_status})")
-    summary = report(results)
     print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> corpus/{name}")
     print(f"document type accuracy: {summary['document_type_accuracy']}")
+    print(f"llm: {summary['llm']}")
+    if comparing:
+        return 0
 
     baseline_path = CORPUS / "baseline.json"
     scores = {r.packet: str(r.field_accuracy) for r in results if r.field_accuracy is not None}

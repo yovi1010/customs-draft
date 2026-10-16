@@ -39,7 +39,7 @@ from docuai.llm.schema import schema_hash, strict_schema
 
 PROMPT = "extract_invoice.v1"
 EXTRACTOR = "extract_invoice"
-PARAMS = GenerationParams(max_output_tokens=8000, temperature=Decimal(0))
+PARAMS = GenerationParams(max_output_tokens=32000)
 
 type Value = Cited | CitedQuantity | CitedAmount | None
 

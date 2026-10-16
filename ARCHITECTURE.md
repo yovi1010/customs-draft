@@ -441,7 +441,7 @@ The share of findings that lead to a change is a tracked metric. A rule whose fi
 
 ## 10. LLM usage
 
-- **One provider interface** (`llm/`) with adapters for OpenAI, Anthropic, Google and Mistral, ported and slimmed from the old repo.
+- **One provider interface** (`llm/`). Adapters: Mistral chat completions and OpenAI Responses, both with strict JSON-schema output. Each pipeline role (segment, extract) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`); `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
   - **Structured outputs only:** JSON schema generated from the Pydantic model.
   - The interface **never silently drops a parameter**. An unsupported parameter raises an error.
 - **One model per task, set in config:**

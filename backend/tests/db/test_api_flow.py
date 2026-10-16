@@ -20,7 +20,7 @@ from docuai.db.engine import db_session
 from docuai.draft.precedence import load_precedence
 from docuai.ingest.ocr import OcrResult
 from docuai.ingest.storage import LocalDiskStorage
-from docuai.jobs.pipeline import PipelineDeps
+from docuai.jobs.pipeline import LlmRole, PipelineDeps
 from docuai.jobs.process import process_packet
 from docuai.llm.client import LlmClient
 from docuai.llm.interface import LlmCompletion, LlmRequest, Usage
@@ -108,11 +108,12 @@ async def test_upload_process_view_and_edit(
     packet_id = created.json()["packet_id"]
     assert [p["packet_id"] for p in (await client.get("/api/packets")).json()] == [packet_id]
 
+    llm = LlmClient(Scripted(), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
     deps = PipelineDeps(
         storage=LocalDiskStorage(tmp_path / "files"),
         ocr=NoOcr(),
-        llm=LlmClient(Scripted(), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE),
-        segment_model="s", extract_model="e",
+        segment=LlmRole(client=llm, model="s"),
+        extract=LlmRole(client=llm, model="e"),
         precedence=load_precedence(), tolerances=load_tolerances(),
     )  # fmt: skip
     assert (

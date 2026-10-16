@@ -39,14 +39,21 @@ EXTRACTORS: dict[str, Extractor] = {"extract_invoice.v1": extract_invoice}
 
 
 @dataclass(frozen=True)
+class LlmRole:
+    """The client and model one pipeline role (segment, extract) calls."""
+
+    client: LlmClient
+    model: str
+
+
+@dataclass(frozen=True)
 class PipelineDeps:
     """The providers and data a run needs (built from settings by jobs/providers.py)."""
 
     storage: Storage
     ocr: OcrProvider
-    llm: LlmClient
-    segment_model: str
-    extract_model: str
+    segment: LlmRole
+    extract: LlmRole
     precedence: PrecedenceTable
     tolerances: Tolerances
 
@@ -111,7 +118,7 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
     try:
         ingested = await ingest_file(data, name, deps.storage)
         ingested = await apply_ocr(ingested, data, deps.ocr)
-        segmentation = await segment_file(ingested, deps.llm, deps.segment_model)
+        segmentation = await segment_file(ingested, deps.segment.client, deps.segment.model)
     except RecordingMissingError:
         return _FileRun(problems=(f"{name}: no recording",), missing_recordings=1)
     except (UnreadableFileError, ProviderError, StructuredOutputError) as exc:
@@ -130,7 +137,7 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
         result: InvoiceResult | None = None
         if extractor is not None:
             try:
-                result = await extractor(document, deps.llm, deps.extract_model)
+                result = await extractor(document, deps.extract.client, deps.extract.model)
             except RecordingMissingError:
                 missing += 1
                 problems.append(f"{name} {document.document_id}: no recording")

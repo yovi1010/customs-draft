@@ -7,7 +7,7 @@ is prefixed ``DOCUAI_``. Keys are SecretStr so they never end up in logs or repr
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from docuai.core.recording import RecordingMode
@@ -32,10 +32,22 @@ class Settings(BaseSettings):
         default=None, validation_alias=AliasChoices("MISTRAL_API_KEY", "DOCUAI_MISTRAL_API_KEY")
     )
     mistral_base_url: str = "https://api.mistral.ai/v1"
+    openai_api_key: SecretStr | None = Field(
+        default=None, validation_alias=AliasChoices("OPENAI_API_KEY", "DOCUAI_OPENAI_API_KEY")
+    )
+    openai_base_url: str = "https://api.openai.com/v1"
     ocr_model: str = "mistral-ocr-latest"
-    # Chosen by the M1 bake-off; these are starting points, not decisions.
-    segment_model: str = "mistral-small-latest"
-    extract_model: str = "mistral-large-latest"
+    # LLM roles are "provider:model" (docs/decisions/bakeoff-m1.md).
+    segment_model: str = "mistral:mistral-small-latest"
+    extract_model: str = "mistral:mistral-large-latest"
+
+    @field_validator("segment_model", "extract_model")
+    @classmethod
+    def _provider_and_model(cls, value: str) -> str:
+        provider, _, model = value.partition(":")
+        if not provider or not model:
+            raise ValueError(f"expected 'provider:model', got {value!r}")
+        return value
 
 
 @lru_cache

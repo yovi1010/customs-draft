@@ -8,9 +8,11 @@ from docuai.core.settings import Settings
 from docuai.draft.precedence import load_precedence
 from docuai.ingest.mistral_ocr import MistralOcr
 from docuai.ingest.storage import LocalDiskStorage, Storage
-from docuai.jobs.pipeline import PipelineDeps
+from docuai.jobs.pipeline import LlmRole, PipelineDeps
 from docuai.llm.client import LlmClient
+from docuai.llm.interface import LlmProvider
 from docuai.llm.mistral import MistralChat
+from docuai.llm.openai import OpenAiResponses
 
 
 def build_deps(
@@ -26,16 +28,25 @@ def build_deps(
             recorder=recorder,
             mode=mode,
         ),
-        llm=LlmClient(
-            MistralChat(api_key=settings.mistral_api_key, base_url=settings.mistral_base_url),
-            recorder,
-            mode,
-        ),
-        segment_model=settings.segment_model,
-        extract_model=settings.extract_model,
+        segment=_role(settings, settings.segment_model, recorder, mode),
+        extract=_role(settings, settings.extract_model, recorder, mode),
         precedence=load_precedence(),
         tolerances=load_tolerances(),
     )
+
+
+def _role(settings: Settings, ref: str, recorder: FileRecorder, mode: RecordingMode) -> LlmRole:
+    provider_name, _, model = ref.partition(":")
+    provider: LlmProvider
+    if provider_name == "mistral":
+        provider = MistralChat(api_key=settings.mistral_api_key, base_url=settings.mistral_base_url)
+    elif provider_name == "openai":
+        provider = OpenAiResponses(
+            api_key=settings.openai_api_key, base_url=settings.openai_base_url
+        )
+    else:
+        raise ValueError(f"unknown LLM provider {provider_name!r} in {ref!r}")
+    return LlmRole(client=LlmClient(provider, recorder, mode), model=model)
 
 
 def build_storage(settings: Settings) -> Storage:
