@@ -29,6 +29,7 @@ export function DocumentViewer({ source, label }: { source: ViewerSource; label:
   const [rendered, setRendered] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const highlight = useRef<SVGPolygonElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let open: LoadedFile | null = null;
@@ -69,7 +70,14 @@ export function DocumentViewer({ source, label }: { source: ViewerSource; label:
   const ready = file?.kind === "image" || rendered;
   const onEvidencePage = page === source.page && source.polygon.length > 0;
   useEffect(() => {
-    if (ready && onEvidencePage) highlight.current?.scrollIntoView?.({ block: "center" });
+    // Centre the highlight inside the viewer only; never scroll the page or pane around it.
+    const frame = scroller.current;
+    const target = highlight.current;
+    if (!ready || !onEvidencePage || !frame || !target) return;
+    const box = target.getBoundingClientRect();
+    const view = frame.getBoundingClientRect();
+    frame.scrollTop += box.top - view.top - (view.height - box.height) / 2;
+    frame.scrollLeft += box.left - view.left - (view.width - box.width) / 2;
   }, [ready, onEvidencePage, zoom]);
 
   const pages = file?.kind === "pdf" ? file.pageCount : 1;
@@ -113,7 +121,7 @@ export function DocumentViewer({ source, label }: { source: ViewerSource; label:
           onClick={() => setZoom(zoom + 1)}
         />
       </div>
-      <div className={styles.scroller}>
+      <div ref={scroller} className={styles.scroller}>
         <div className={cx(styles.page, styles[ZOOMS[zoom] ?? "zoom100"])}>
           {file?.kind === "image" ? (
             <img className={styles.image} src={file.url} alt={label} />

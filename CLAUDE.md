@@ -70,6 +70,7 @@ uv run poe web           # Vite dev server on :5173 (proxies /api to :8000)
 uv run poe web-typecheck # tsc --noEmit
 uv run poe web-lint      # eslint (no `style` prop) + stylelint (no raw colours outside tokens.css)
 uv run poe web-test      # vitest
+uv run poe web-e2e       # Playwright: /design screenshots in bg and en (DESIGN.md §2)
 ```
 
 uv run poe corpus        # replay the development packets through the pipeline and score them

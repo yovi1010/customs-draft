@@ -26,3 +26,7 @@ corpus/report.json
 Thumbs.db
 .idea/
 .vscode/
+
+# Playwright output
+test-results/
+playwright-report/

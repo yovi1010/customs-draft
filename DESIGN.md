@@ -31,7 +31,10 @@ A document alone doesn't keep a UI consistent. These do:
   - a new component;
   - an entry on the `/design` page;
   - a section here.
-- **The `/design` page.** It is a route in the app showing every component in every state, in both languages. In CI, Playwright screenshots it, so visual drift fails the build.
+- **The `/design` page.** It is a route in the app showing every component in every state, in both languages. Playwright screenshots it in bg and en (`uv run poe web-e2e`, part of the gates), so visual drift fails the build.
+  - Baselines live in `frontend/e2e/__screenshots__/`, one set per platform (rendering differs between operating systems; a Linux CI needs its own set).
+  - Update them only for an intended design change: `npm run e2e -- --update-snapshots`, then look at the new images before committing.
+  - The colour tolerance is tight (0.05) on purpose: a darker shade of the action blue must fail.
 - **One formatter.** Numbers, money, mass, dates and codes are formatted only through `frontend/src/format.ts` (§7). No `toFixed` and no string concatenation in components.
 
 ## 3. Tokens
