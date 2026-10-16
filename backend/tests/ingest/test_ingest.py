@@ -109,9 +109,10 @@ def test_pages_render_to_png() -> None:
     )
 
 
-async def test_storage_keys_cannot_escape_the_root(storage: LocalDiskStorage) -> None:
+@pytest.mark.parametrize("key", ["../../etc/passwd", "/etc/passwd", r"sha256\..\..\x", "C:/x", ""])
+async def test_storage_keys_cannot_escape_the_root(storage: LocalDiskStorage, key: str) -> None:
     with pytest.raises(ValueError, match="escapes"):
-        await storage.get("../../etc/passwd")
+        await storage.get(key)
 
 
 async def test_corrupt_image_is_unreadable_not_a_crash(storage: LocalDiskStorage) -> None:

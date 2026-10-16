@@ -6,7 +6,7 @@ no-op and files are deduplicated across packets.
 
 import asyncio
 import hashlib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Protocol
 
 
@@ -33,10 +33,16 @@ class LocalDiskStorage:
         self._root = root
 
     def _path(self, key: str) -> Path:
-        path = (self._root / key).resolve()
-        if not path.is_relative_to(self._root.resolve()):
+        # Checked lexically: resolve() asks the filesystem, and on Windows it can return
+        # another spelling of the path while a parallel put() is replacing the file.
+        path = PurePosixPath(key)
+        if (
+            not path.parts
+            or path.is_absolute()
+            or any(part in (".", "..") or "\\" in part or ":" in part for part in path.parts)
+        ):
             raise ValueError(f"storage key escapes the root: {key}")
-        return path
+        return self._root.joinpath(*path.parts)
 
     async def put(self, data: bytes) -> str:
         _, key = content_key(data)
