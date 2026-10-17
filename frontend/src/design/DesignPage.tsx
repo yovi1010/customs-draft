@@ -31,7 +31,7 @@ import { TextField } from "../ui/TextField";
 import { TopBar } from "../ui/TopBar";
 import { ValueChip } from "../ui/ValueChip";
 import styles from "./DesignPage.module.css";
-import { SAMPLE_EVIDENCE, SAMPLE_PAGE_URL } from "./samplePage";
+import { SAMPLE_EVIDENCE, SAMPLE_PAGE_URL, SAMPLE_REGIONS } from "./samplePage";
 
 const VARIANTS: [ButtonVariant, MessageKey][] = [
   ["primary", "design.variant.primary"],
@@ -275,6 +275,13 @@ export function DesignPage() {
           <DocumentViewer
             source={{ url: SAMPLE_PAGE_URL, page: 1, polygon: [] }}
             label={t("viewer.label", { document: t("document.type.cmr"), page: 1 })}
+          />
+        </div>
+        <div className={styles.viewer}>
+          <DocumentViewer
+            source={{ url: SAMPLE_PAGE_URL, page: 1, polygon: [] }}
+            label={t("design.viewer.regions")}
+            regions={SAMPLE_REGIONS}
           />
         </div>
       </Section>

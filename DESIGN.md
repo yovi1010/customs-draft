@@ -194,6 +194,7 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - When sources disagree, one tab per candidate source (in the inspector, above the viewer).
   - Images use the same overlay.
   - The printed value is shown as text above the page ("Printed: 1.226,00"), and a value without a position says so instead of highlighting nothing silently.
+  - **Regions (debug view only).** The viewer can draw many layout lines over the page shown, outlined by OCR confidence: `--color-region-exact` (text layer), `-high` (≥ 0.9), `-medium` (≥ 0.7) and `-low`; the selected one in `--color-region-selected`, thicker. Clicking a region selects it; the same lines are listed next to the viewer as buttons, so the keyboard reaches them too.
 - **Banner.** Two kinds: info ("Recalculating…") and blocker. At most one on screen.
 - **Skeleton.** Static blocks the same size as the final content. No shimmer and no spinners in tables.
 - **Dialog.** Used only for Export and for destructive confirmations (removing a line, excluding a document).

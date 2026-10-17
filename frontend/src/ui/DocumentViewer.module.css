@@ -68,6 +68,38 @@
   pointer-events: none;
 }
 
+.regions {
+  pointer-events: auto;
+}
+
+.region {
+  fill: transparent;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+.exact {
+  stroke: var(--color-region-exact);
+}
+
+.high {
+  stroke: var(--color-region-high);
+}
+
+.medium {
+  stroke: var(--color-region-medium);
+}
+
+.low {
+  stroke: var(--color-region-low);
+}
+
+.selected {
+  stroke: var(--color-region-selected);
+  stroke-width: 3px;
+}
+
 .evidence {
   fill: var(--color-evidence-fill);
   stroke: var(--color-evidence-stroke);

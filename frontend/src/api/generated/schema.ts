@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/debug/packets/{packet_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Trace */
+        get: operations["get_trace_api_debug_packets__packet_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -510,6 +527,19 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** PacketTrace */
+        PacketTrace: {
+            /** Calls */
+            calls: components["schemas"]["TraceCall"][];
+            /** Documents */
+            documents: components["schemas"]["TraceDocument"][];
+            /** Observations */
+            observations: components["schemas"]["TraceObservation"][];
+            /** Packet Id */
+            packet_id: string;
+            /** Pages */
+            pages: components["schemas"]["TracePage"][];
+        };
         /** PacketView */
         PacketView: {
             packet: components["schemas"]["PacketSummary"];
@@ -558,6 +588,98 @@ export interface components {
             issuer?: string | null;
             /** Number */
             number?: string | null;
+        };
+        /** TraceCall */
+        TraceCall: {
+            /** Call Id */
+            call_id: string;
+            /** Document Key */
+            document_key: string | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Model */
+            model: string;
+            /** Output */
+            output: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Provider */
+            provider: string;
+            /** Stage */
+            stage: string | null;
+        };
+        /** TraceDocument */
+        TraceDocument: {
+            /** Doc Type */
+            doc_type: string;
+            /** Document Key */
+            document_key: string;
+            /** File Id */
+            file_id: string;
+            /** First Page */
+            first_page: number;
+            /** Last Page */
+            last_page: number;
+        };
+        /** TraceLine */
+        TraceLine: {
+            /** Confidence */
+            confidence: string | null;
+            /** Line Id */
+            line_id: string;
+            /** Polygon */
+            polygon: components["schemas"]["TracePoint"][];
+            /** Text */
+            text: string;
+        };
+        /** TraceObservation */
+        TraceObservation: {
+            /** Confidence */
+            confidence: string;
+            /** Derived By */
+            derived_by: string | null;
+            /** Document Id */
+            document_id: string;
+            /** Extractor Version */
+            extractor_version: string;
+            /** Field Key */
+            field_key: string;
+            /** Line Ids */
+            line_ids: string[];
+            /** Normalized Value */
+            normalized_value: string | null;
+            /** Observation Id */
+            observation_id: string;
+            /** Page Number */
+            page_number: number;
+            /** Raw Value */
+            raw_value: string;
+            /** Row Id */
+            row_id: string | null;
+        };
+        /** TracePage */
+        TracePage: {
+            /** File Id */
+            file_id: string;
+            /** File Sha256 */
+            file_sha256: string;
+            /** Filename */
+            filename: string;
+            /** Lines */
+            lines: components["schemas"]["TraceLine"][];
+            /** Number */
+            number: number;
+            /** Text Source */
+            text_source: string;
+        };
+        /** TracePoint */
+        TracePoint: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -666,6 +788,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trace_api_debug_packets__packet_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packet_id: string;
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacketTrace"];
                 };
             };
             /** @description Validation Error */

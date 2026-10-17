@@ -27,3 +27,22 @@ export const SAMPLE_EVIDENCE = [
   { x: 0.49, y: 0.268 },
   { x: 0.335, y: 0.268 },
 ];
+
+/** The sample page's lines as debug-view regions, one per OCR confidence tone. */
+const TONES = ["exact", "high", "medium", "low", "high"] as const;
+export const SAMPLE_REGIONS = LINES.map((_, index) => {
+  const top = (100 + index * 40 - 18) / 842;
+  const bottom = (100 + index * 40 + 6) / 842;
+  return {
+    id: `L${index + 1}`,
+    page: 1,
+    tone: TONES[index] ?? "exact",
+    selected: index === 1,
+    polygon: [
+      { x: 0.09, y: top },
+      { x: 0.8, y: top },
+      { x: 0.8, y: bottom },
+      { x: 0.09, y: bottom },
+    ],
+  };
+});

@@ -32,11 +32,12 @@ def main() -> int:
             (files / name).write_bytes(data)
         content = expected(spec).model_dump(mode="json", exclude_none=True)
         (packet / "expected.json").write_text(
-            json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+            json.dumps(content, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n"
         )
         (packet / "notes.md").write_text(
             f"# {spec.packet}\n\nSynthetic (spec: `specs/{path.name}`). {spec.purpose}\n",
             encoding="utf-8",
+            newline="\n",
         )
     print(f"synthetic: {len(specs)} packets -> {ROOT / 'packets'}")
     return 0

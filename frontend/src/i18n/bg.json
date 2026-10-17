@@ -207,5 +207,19 @@
   "workspace.finding.LINE-01.title": "Спецификацията и фактурата не съвпадат",
   "workspace.finding.LINE-01.body": "{side, select, line {Нито един ред от {document} не описва този ред.} other {Редове от спецификацията, които не са свързани с ред от фактурата: {rows}.}}",
   "workspace.finding.BLK-03.title": "Няма четими файлове",
-  "workspace.finding.BLK-03.body": "Нищо не можа да се прочете от файловете: {files}. Проверете дали са PDF или изображения и дали не са защитени с парола."
+  "workspace.finding.BLK-03.body": "Нищо не можа да се прочете от файловете: {files}. Проверете дали са PDF или изображения и дали не са защитени с парола.",
+  "debug.forbidden": "Само администратори виждат проследяването на пратка.",
+  "debug.failed": "Проследяването не можа да се зареди.",
+  "debug.loading": "Зареждане на проследяването…",
+  "debug.files": "Файлове",
+  "debug.detail": "Подробности за реда",
+  "debug.native": "Текстов слой: точен текст",
+  "debug.confidence": "Увереност на OCR {value}",
+  "debug.observations": "Наблюдения, цитиращи този ред",
+  "debug.noObservations": "Нито едно наблюдение не цитира този ред.",
+  "debug.calls": "Извиквания",
+  "debug.callSummary": "{stage} · {model} · {ms} ms · {input} → {output} токена",
+  "debug.selectLine": "Изберете ред на страницата или в списъка.",
+  "debug.lines": "Редове",
+  "design.viewer.regions": "Изглед за отстраняване на грешки: редове, оцветени по увереността на OCR"
 }

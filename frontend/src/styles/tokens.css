@@ -65,6 +65,12 @@
   --status-ok-bg: var(--green-100);
   --color-evidence-stroke: var(--yellow-600);
   --color-evidence-fill: var(--yellow-400-30);
+  /* layout-line regions in the debug view, by OCR confidence (§6 DocumentViewer) */
+  --color-region-exact: var(--slate-500);
+  --color-region-high: var(--green-800);
+  --color-region-medium: var(--amber-600);
+  --color-region-low: var(--red-600);
+  --color-region-selected: var(--blue-600);
 
   /* ---- typography (§3.3) --------------------------------------------- */
   --font-sans: "Inter Variable", "Segoe UI", roboto, sans-serif;

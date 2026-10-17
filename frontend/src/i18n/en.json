@@ -207,5 +207,19 @@
   "workspace.finding.LINE-01.title": "Packing list and invoice don't match",
   "workspace.finding.LINE-01.body": "{side, select, line {No row of the {document} describes this line.} other {Rows of the packing list that no invoice line took: {rows}.}}",
   "workspace.finding.BLK-03.title": "No readable files",
-  "workspace.finding.BLK-03.body": "Nothing could be read from the files: {files}. Check that they are PDFs or images and not password-protected."
+  "workspace.finding.BLK-03.body": "Nothing could be read from the files: {files}. Check that they are PDFs or images and not password-protected.",
+  "debug.forbidden": "Only administrators can see a packet's trace.",
+  "debug.failed": "The trace could not be loaded.",
+  "debug.loading": "Loading the trace…",
+  "debug.files": "Files",
+  "debug.detail": "Line detail",
+  "debug.native": "Text layer: exact text",
+  "debug.confidence": "OCR confidence {value}",
+  "debug.observations": "Observations citing this line",
+  "debug.noObservations": "No observation cites this line.",
+  "debug.calls": "Calls",
+  "debug.callSummary": "{stage} · {model} · {ms} ms · {input} → {output} tokens",
+  "debug.selectLine": "Select a line on the page or in the list.",
+  "debug.lines": "Lines",
+  "design.viewer.regions": "Debug view: layout lines toned by OCR confidence"
 }

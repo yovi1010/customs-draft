@@ -11,6 +11,14 @@ import type { LoadedFile } from "./pdfLoader";
 const loadFile = async (url: string) => (await import("./pdfLoader")).loadFile(url);
 
 export type ViewerSource = { url: string; page: number; polygon: readonly Point[] };
+/** A layout line drawn over its page (the debug view), toned by OCR confidence. */
+export type ViewerRegion = {
+  id: string;
+  page: number;
+  polygon: readonly Point[];
+  tone: "exact" | "high" | "medium" | "low";
+  selected?: boolean;
+};
 
 const ZOOMS = ["zoom100", "zoom150", "zoom200"] as const;
 
@@ -19,7 +27,17 @@ const ZOOMS = ["zoom100", "zoom150", "zoom200"] as const;
  * navigation and zoom, the polygon drawn with the evidence tokens and scrolled into view.
  * Give it a new `key` for a different file.
  */
-export function DocumentViewer({ source, label }: { source: ViewerSource; label: string }) {
+export function DocumentViewer({
+  source,
+  label,
+  regions = [],
+  onSelectRegion,
+}: {
+  source: ViewerSource;
+  label: string;
+  regions?: readonly ViewerRegion[];
+  onSelectRegion?: (id: string) => void;
+}) {
   const t = useT();
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [failed, setFailed] = useState(false);
@@ -129,6 +147,26 @@ export function DocumentViewer({ source, label }: { source: ViewerSource; label:
             <canvas ref={canvas} className={styles.canvas} role="img" aria-label={label} />
           )}
           {!ready && <div className={styles.skeleton} />}
+          {ready && regions.some((r) => r.page === page) && (
+            <svg
+              className={cx(styles.overlay, styles.regions)}
+              viewBox="0 0 1 1"
+              preserveAspectRatio="none"
+              aria-hidden
+              data-testid="regions"
+            >
+              {regions
+                .filter((r) => r.page === page && r.polygon.length > 0)
+                .map((r) => (
+                  <polygon
+                    key={r.id}
+                    className={cx(styles.region, styles[r.tone], r.selected && styles.selected)}
+                    points={svgPoints(r.polygon, rotation)}
+                    onClick={() => onSelectRegion?.(r.id)}
+                  />
+                ))}
+            </svg>
+          )}
           {ready && onEvidencePage && (
             <svg
               className={styles.overlay}
@@ -146,7 +184,7 @@ export function DocumentViewer({ source, label }: { source: ViewerSource; label:
           )}
         </div>
       </div>
-      {source.polygon.length === 0 && (
+      {source.polygon.length === 0 && regions.length === 0 && (
         <figcaption className={styles.note}>{t("viewer.noGeometry")}</figcaption>
       )}
     </figure>

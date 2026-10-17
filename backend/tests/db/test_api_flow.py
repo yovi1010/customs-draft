@@ -134,6 +134,15 @@ async def test_upload_process_view_and_edit(
     assert Decimal(header["invoice_total"]["value"]) == Decimal("18240.00")
     assert view["packet"]["status"] == "ready"
 
+    trace = (await client.get(f"/api/debug/packets/{packet_id}")).json()  # the admin's view
+    assert [p["number"] for p in trace["pages"]] == [1]
+    assert any("18.240,00" in line["text"] for line in trace["pages"][0]["lines"])
+    assert {c["stage"] for c in trace["calls"]} == {"segment", "extract"}
+    extract = next(c for c in trace["calls"] if c["stage"] == "extract")
+    assert '"18.240,00"' in extract["output"]  # the raw answer, as the model gave it
+    assert any(o["field_key"] == "header.invoice_total" for o in trace["observations"])
+    assert (await client.get("/api/debug/packets/pkt-missing")).status_code == 404
+
     edited = await client.post(
         f"/api/packets/{packet_id}/commands",
         json={"kind": "SetValue", "target": "header.incoterm", "value": "FCA", "before": None},

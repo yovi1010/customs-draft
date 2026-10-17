@@ -28,6 +28,7 @@ from docuai.extract.key_fields import extract_key_fields
 from docuai.extract.packing_list import extract_packing_list
 from docuai.extract.segment import segment_file
 from docuai.extract.transport import extract_transport
+from docuai.facts.layout import Page
 from docuai.facts.observations import Observation
 from docuai.ingest.ocr import OcrProvider, apply_ocr
 from docuai.ingest.pdf import UnreadableFileError
@@ -77,6 +78,17 @@ class DocumentRun(BaseModel):
     pages: tuple[int, int]
     type_confidence: Decimal
     extractor_version: str | None = None
+    call_id: str | None = None  # the extraction call (trace, §10.2)
+
+
+class FilePages(BaseModel):
+    """A file's pages with their layout lines, and its segmentation call (trace, §10.2)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    filename: str
+    pages: tuple[Page, ...]
+    segment_call_id: str | None = None
 
 
 class PacketRun(BaseModel):
@@ -88,6 +100,7 @@ class PacketRun(BaseModel):
     problems: tuple[str, ...]
     missing_recordings: int
     unreadable_files: tuple[str, ...]
+    files: tuple[FilePages, ...] = ()
     state: DraftState
 
 
@@ -100,6 +113,7 @@ class _FileRun(BaseModel):
     problems: tuple[str, ...] = ()
     missing_recordings: int = 0
     unreadable: bool = False
+    pages: FilePages | None = None
 
 
 async def run_packet(
@@ -127,6 +141,7 @@ async def run_packet(
         problems=tuple(p for run in runs for p in run.problems),
         missing_recordings=sum(run.missing_recordings for run in runs),
         unreadable_files=unreadable,
+        files=tuple(run.pages for run in runs if run.pages is not None),
         state=state,
     )
 
@@ -177,6 +192,7 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
                 pages=(document.pages[0].number, document.pages[-1].number),
                 type_confidence=segment.type_confidence,
                 extractor_version=result.extractor_version if result else None,
+                call_id=result.trace.call_id if result else None,
             )
         )
     return _FileRun(
@@ -185,4 +201,9 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
         traces=tuple(traces),
         problems=tuple(problems),
         missing_recordings=missing,
+        pages=FilePages(
+            filename=name,
+            pages=ingested.pages,
+            segment_call_id=segmentation.trace.call_id if segmentation.trace else None,
+        ),
     )

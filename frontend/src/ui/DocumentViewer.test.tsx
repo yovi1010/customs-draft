@@ -73,3 +73,26 @@ test("a value without geometry says so, and a failed load says so", async () => 
   renderWithI18n(<DocumentViewer source={{ url: "/f", page: 1, polygon: WORD }} label="x" />);
   expect(await screen.findByText("The page could not be shown")).toBeInTheDocument();
 });
+
+test("regions are drawn by tone for the shown page and can be selected", async () => {
+  load.mockResolvedValue({ kind: "image", url: "blob:scan", close: vi.fn() });
+  const selected = vi.fn();
+  renderWithI18n(
+    <DocumentViewer
+      source={{ url: "/f", page: 1, polygon: [] }}
+      label="Scan"
+      regions={[
+        { id: "L1", page: 1, polygon: WORD, tone: "high" },
+        { id: "L2", page: 1, polygon: WORD, tone: "low", selected: true },
+        { id: "L3", page: 2, polygon: WORD, tone: "medium" },
+      ]}
+      onSelectRegion={selected}
+    />,
+  );
+  await screen.findByAltText("Scan");
+  const polygons = screen.getByTestId("regions").querySelectorAll("polygon");
+  expect(polygons).toHaveLength(2); // L3 is on another page
+  const [first] = polygons;
+  if (first) fireEvent.click(first);
+  expect(selected).toHaveBeenCalledWith("L1");
+});

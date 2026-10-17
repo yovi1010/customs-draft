@@ -42,6 +42,7 @@ class CallTrace(BaseModel):
     latency_ms: int
     replayed: bool
     at: datetime
+    output: str = ""  # the raw answer (JSON text), for the trace view (§10.2)
 
 
 def prompt_hash(system: str, user: tuple[Part, ...]) -> str:
@@ -118,5 +119,6 @@ class LlmClient:
             latency_ms=int((time.perf_counter() - started) * 1000),
             replayed=not calls_made,
             at=datetime.now(UTC),
+            output=completion.text,
         )
         return value, trace

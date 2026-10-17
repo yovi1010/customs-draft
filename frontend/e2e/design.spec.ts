@@ -14,8 +14,8 @@ for (const locale of LOCALES) {
     await page.addInitScript((value) => localStorage.setItem("docuai.locale", value), locale);
     await page.goto("/design");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    // Both sample viewers loaded and the fonts are in, so nothing shifts during the shot.
-    await expect(page.locator("figure[aria-busy='false']")).toHaveCount(2);
+    // All three sample viewers loaded and the fonts are in, so nothing shifts during the shot.
+    await expect(page.locator("figure[aria-busy='false']")).toHaveCount(3);
     await page.evaluate(() => document.fonts.ready);
     // The app scrolls inside its content area, not the window, which clips what is off
     // screen: make the window as tall as the page, then capture the page itself.

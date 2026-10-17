@@ -1,0 +1,80 @@
+/* The developer trace view (ARCHITECTURE.md §10.2): files · page with lines · detail. */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--size-inspector);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-4);
+  overflow: hidden;
+}
+
+.files {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.title {
+  font: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  font: var(--text-sm);
+  color: var(--color-ink);
+}
+
+.muted {
+  color: var(--color-muted);
+  font: var(--text-sm);
+}
+
+.list,
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font: var(--text-sm);
+}
+
+.line,
+.lineSelected {
+  width: 100%;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-body);
+  font: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lineSelected {
+  background: var(--color-action-subtle);
+}
+
+.call {
+  font: var(--text-sm);
+}
+
+.output {
+  max-height: calc(var(--space-12) * 6);
+  padding: var(--space-2);
+  overflow: auto;
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  font: var(--text-sm);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+}

@@ -126,6 +126,7 @@ class Page(Base):
     rotation: Mapped[int] = mapped_column(Integer, server_default="0")
     text_source: Mapped[str] = mapped_column(String(8))
     render_key: Mapped[str | None] = mapped_column(Text)
+    lines: Mapped[list[dict[str, object]] | None] = mapped_column(JSONB)  # layout lines (§10.2)
     __table_args__ = (
         UniqueConstraint("company_id", "file_id", "number"),
         CheckConstraint("text_source in ('native', 'ocr')", name="text_source"),
@@ -228,10 +229,14 @@ class LlmCall(Base):
     response: Mapped[dict[str, object]] = mapped_column(JSONB)
     latency_ms: Mapped[int] = mapped_column(Integer)
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(12, 6))
+    packet_id: Mapped[str | None] = mapped_column(ForeignKey("packets.id", ondelete="CASCADE"))
+    document_key: Mapped[str | None] = mapped_column(Text)
+    stage: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = _now()
     __table_args__ = (
         Index(
             "ix_llm_calls_replay_key",
             "company_id", "provider", "model", "prompt_hash", "schema_hash", "input_hash",
         ),
+        Index("ix_llm_calls_packet", "company_id", "packet_id"),
     )  # fmt: skip

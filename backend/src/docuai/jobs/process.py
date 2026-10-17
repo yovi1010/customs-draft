@@ -11,6 +11,7 @@ from docuai.db.tables import File, Packet
 from docuai.draft.findings import Severity
 from docuai.jobs.pipeline import PipelineDeps, run_packet
 from docuai.jobs.store import StoredDocument, save_documents, save_observations
+from docuai.jobs.trace import save_trace
 
 NEEDS_ATTENTION = frozenset({Severity.BLOCKER, Severity.DECISION})
 
@@ -53,6 +54,7 @@ async def process_packet(
             )
             .values(status="unreadable")
         )
+    await save_trace(db, company_id=company_id, packet_id=packet_id, run=run, file_ids=file_ids)
     await save_observations(
         db, company_id=company_id, packet_id=packet_id, observations=run.observations
     )
