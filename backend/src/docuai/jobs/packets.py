@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.checks.catalogue import Tolerances, load_tolerances
 from docuai.core.ids import new_id
+from docuai.db.events import notify
 from docuai.db.tables import File, Packet
 from docuai.draft.commands import Command
 from docuai.draft.model import DraftState
@@ -150,6 +151,7 @@ async def apply_command(
     )
     _ = command.path  # raises ValueError for an unknown or malformed target
     await append_command(db, company_id=company_id, command=command)
+    await notify(db, company_id=company_id, packet_id=packet_id, event="draft.updated")
     await db.commit()
     return await view_packet(db, company_id=company_id, packet_id=packet_id)
 

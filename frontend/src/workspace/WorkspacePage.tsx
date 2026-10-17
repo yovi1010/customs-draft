@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { useCommand, useMeta, usePacket, type PacketView } from "../api/packets";
+import { useCommand, useMeta, usePacket, usePacketEvents, type PacketView } from "../api/packets";
 import { isMessageKey, useLocale, useT } from "../i18n/i18n";
 import { Banner } from "../ui/Banner";
 import { DocumentChip } from "../ui/DocumentChip";
@@ -57,6 +57,7 @@ export function WorkspacePage() {
   const { locale } = useLocale();
   const { packetId = "" } = useParams();
   const packet = usePacket(packetId);
+  usePacketEvents(packetId);
   const meta = useMeta();
   const command = useCommand(packetId);
   const provenance = useProvenance();

@@ -7,6 +7,7 @@ packet status follows the result: ready, or needs_attention when blockers or dec
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from docuai.db.events import notify
 from docuai.db.tables import File, Packet
 from docuai.draft.findings import Severity
 from docuai.jobs.pipeline import PipelineDeps, run_packet
@@ -68,5 +69,6 @@ async def process_packet(
         .where(Packet.company_id == company_id, Packet.id == packet_id)
         .values(status=status)
     )
+    await notify(db, company_id=company_id, packet_id=packet_id, event="draft.updated")
     await db.commit()
     return status

@@ -3,6 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response, UploadFile, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +12,7 @@ from docuai.api.auth import current_user
 from docuai.core.settings import get_settings
 from docuai.db.engine import db_session
 from docuai.ingest.storage import Storage
+from docuai.jobs.events import packet_event_stream
 from docuai.jobs.packets import (
     CommandRequest,
     PacketNotFoundError,
@@ -21,7 +23,7 @@ from docuai.jobs.packets import (
     view_packet,
 )
 from docuai.jobs.providers import build_storage
-from docuai.jobs.store import PacketSummary, list_packets
+from docuai.jobs.store import PacketSummary, list_packets, packet_exists
 
 router = APIRouter(prefix="/api/packets", tags=["packets"])
 
@@ -61,6 +63,18 @@ async def get_packet(packet_id: str, db: Db, user: User) -> PacketView:
         return await view_packet(db, company_id=user.company_id, packet_id=packet_id)
     except PacketNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="packet.not_found") from exc
+
+
+@router.get("/{packet_id}/events", response_class=StreamingResponse)
+async def packet_events(packet_id: str, db: Db, user: User) -> StreamingResponse:
+    """Server-sent events: `draft.updated` whenever the packet's draft changes."""
+    if not await packet_exists(db, user.company_id, packet_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="packet.not_found")
+    return StreamingResponse(
+        packet_event_stream(user.company_id, packet_id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/{packet_id}/commands")

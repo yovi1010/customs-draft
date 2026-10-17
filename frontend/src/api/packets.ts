@@ -1,5 +1,6 @@
 /** Packet data hooks. Shapes come from the generated OpenAPI types. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { api } from "./client";
 import type { components } from "./generated/schema";
 
@@ -11,9 +12,6 @@ export type Meta = components["schemas"]["Meta"];
 const PACKETS = ["packets"] as const;
 const packetKey = (id: string) => ["packets", id] as const;
 
-// Until the SSE stream exists (it needs Postgres LISTEN/NOTIFY, docs/open-inputs.md), a
-// packet that is still being read is re-fetched. This is a tracked deviation from §8.
-const PROCESSING_REFETCH_MS = 2000;
 
 export function usePackets() {
   return useQuery({
@@ -36,9 +34,31 @@ export function usePacket(packetId: string) {
       if (error || !data) throw new Error("packet.load");
       return data;
     },
-    refetchInterval: (query) =>
-      query.state.data?.packet.status === "processing" ? PROCESSING_REFETCH_MS : false,
   });
+}
+
+/**
+ * Live fill (ARCHITECTURE.md §8): the server pushes `draft.updated` over server-sent events
+ * and the packet is re-read; the browser never polls. A reconnect re-reads too, so an event
+ * missed while disconnected is not lost.
+ */
+export function usePacketEvents(packetId: string) {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (typeof EventSource === "undefined") return;
+    const source = new EventSource(`/api/packets/${encodeURIComponent(packetId)}/events`);
+    let opened = false;
+    const refresh = () => {
+      void client.invalidateQueries({ queryKey: packetKey(packetId) });
+      void client.invalidateQueries({ queryKey: PACKETS });
+    };
+    source.addEventListener("draft.updated", refresh);
+    source.addEventListener("open", () => {
+      if (opened) refresh();
+      opened = true;
+    });
+    return () => source.close();
+  }, [client, packetId]);
 }
 
 export function useMeta() {
