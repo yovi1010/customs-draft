@@ -25,7 +25,6 @@ class Settings(BaseSettings):
     secure_cookies: bool = True
 
     storage_root: Path = Path("data/files")
-    recordings_root: Path = Path("data/recordings")
     recording_mode: RecordingMode = RecordingMode.LIVE
 
     mistral_api_key: SecretStr | None = Field(

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from docuai.core.settings import get_settings
 from docuai.db.engine import get_sessionmaker
+from docuai.db.stage_cache import DbRecorder
 from docuai.jobs.process import process_packet
 from docuai.jobs.providers import build_deps
 from docuai.jobs.queue import ClaimedJob, claim, complete, fail, heartbeat
@@ -87,16 +88,18 @@ async def _work(
 
 async def _main() -> None:
     settings = get_settings()
-    deps = build_deps(
-        settings,
-        recordings=settings.recordings_root,
-        mode=settings.recording_mode,
-        storage_root=settings.storage_root,
-    )
+    sessions = get_sessionmaker()
 
     async def handle(db: AsyncSession, job: ClaimedJob) -> None:
-        if job.packet_id is not None:
-            await process_packet(db, deps, company_id=job.company_id, packet_id=job.packet_id)
+        if job.packet_id is None:
+            return
+        deps = build_deps(
+            settings,
+            recorder=DbRecorder(sessions, job.company_id),  # the company's stage cache (§8)
+            mode=settings.recording_mode,
+            storage_root=settings.storage_root,
+        )
+        await process_packet(db, deps, company_id=job.company_id, packet_id=job.packet_id)
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -104,7 +107,7 @@ async def _main() -> None:
         # Windows has no signal handlers on the loop; Ctrl+C raises KeyboardInterrupt there.
         with contextlib.suppress(NotImplementedError):
             loop.add_signal_handler(sig, stop.set)
-    await run(stop, get_sessionmaker(), handle)
+    await run(stop, sessions, handle)
 
 
 def main() -> None:

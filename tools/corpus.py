@@ -22,7 +22,7 @@ import tempfile
 from decimal import Decimal
 from pathlib import Path
 
-from docuai.core.recording import RecordingMode
+from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.core.settings import Settings, get_settings
 from docuai.jobs.pipeline import run_packet
 from docuai.jobs.providers import build_deps
@@ -49,7 +49,10 @@ async def run_one(
         return base
     files = [(p.name, p.read_bytes()) for p in sorted(files_dir.iterdir()) if p.is_file()]
     deps = build_deps(
-        settings, recordings=packet_dir / "recordings", mode=mode, storage_root=storage
+        settings,
+        recorder=FileRecorder(packet_dir / "recordings"),
+        mode=mode,
+        storage_root=storage,
     )
     run = await run_packet(files, deps)
     usage = {

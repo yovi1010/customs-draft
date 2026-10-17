@@ -344,7 +344,7 @@ It runs in this order. Every step is deterministic, pure and unit-testable.
 
 ## 8. Pipeline and jobs
 
-Each stage is keyed by an input hash and stored in `stage_results(stage, input_hash, version) → output`. The cache is **global, not per packet**: the same file with the same extractor version is never processed twice. Failures are isolated per document. A failed document gets `status=failed` plus a finding, and the packet continues.
+Each stage is keyed by an input hash and stored in `stage_results(stage, input_hash, version) → output`. The cache is **global, not per packet**: the same file with the same extractor version is never processed twice. Today the cache sits at the provider interface: every OCR and LLM call is stored in `stage_results` per company (`db/stage_cache.py`, the same `Recorder` as the corpus recordings), keyed by everything that determines its answer, so a re-run makes no provider call for unchanged inputs; ingest (PDF parsing) is cheap and recomputed. Failures are isolated per document. A failed document gets `status=failed` plus a finding, and the packet continues.
 
 | Stage | Input key | Output |
 |---|---|---|

@@ -13,7 +13,6 @@ x-backend: &backend
   environment:
     DOCUAI_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-docuai}:${POSTGRES_PASSWORD:-docuai}@db:5432/${POSTGRES_DB:-docuai}
     DOCUAI_STORAGE_ROOT: /data/files
-    DOCUAI_RECORDINGS_ROOT: /data/recordings
   volumes:
     - appdata:/data
 

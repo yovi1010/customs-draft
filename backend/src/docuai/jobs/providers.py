@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from docuai.checks.catalogue import load_tolerances
-from docuai.core.recording import FileRecorder, RecordingMode
+from docuai.core.recording import Recorder, RecordingMode
 from docuai.core.settings import Settings
 from docuai.draft.precedence import load_precedence
 from docuai.draft.template import load_template
@@ -17,9 +17,9 @@ from docuai.llm.openai import OpenAiResponses
 
 
 def build_deps(
-    settings: Settings, *, recordings: Path, mode: RecordingMode, storage_root: Path
+    settings: Settings, *, recorder: Recorder, mode: RecordingMode, storage_root: Path
 ) -> PipelineDeps:
-    recorder = FileRecorder(recordings)
+    """`recorder` is the call cache: corpus recordings (files) or the stage cache (db)."""
     return PipelineDeps(
         storage=LocalDiskStorage(storage_root),
         ocr=MistralOcr(
@@ -37,7 +37,7 @@ def build_deps(
     )
 
 
-def _role(settings: Settings, ref: str, recorder: FileRecorder, mode: RecordingMode) -> LlmRole:
+def _role(settings: Settings, ref: str, recorder: Recorder, mode: RecordingMode) -> LlmRole:
     provider_name, _, model = ref.partition(":")
     provider: LlmProvider
     if provider_name == "mistral":
