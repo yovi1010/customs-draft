@@ -323,10 +323,11 @@ It runs in this order. Every step is deterministic, pure and unit-testable.
 
 1. **Documents.** Apply document commands (type, exclusion) to get the active documents.
 2. **Slots.** Normalise observations into slots: parse numbers (`ExactCustomsNumber`), units, currencies and countries.
-3. **Lines.** Build goods lines from driver rows. Match packing-list and B/L rows to invoice rows by article number, description similarity, quantity and position. The matcher is deterministic, and its scores are kept for findings.
+3. **Lines.** Build goods lines from driver rows. Match the rows of other documents (packing list, later B/L) to them by article number, description similarity (character trigrams of the folded text) and equal net mass (`draft/matching.py`). The matcher is deterministic. Several rows may match one line (lots, containers); their weights and package counts are summed per document type.
 4. **Precedence.** Choose a value for each slot and field from the **single precedence table** (`draft/precedence.yaml`), per field and document type. A field no document fills takes the declaration template's default (`draft/template.yaml`, `H1 / IM / A`; per-company templates in M4).
 5. **Commands.** Apply field commands in order.
 6. **Derived values.**
+   - shipment totals over partial documents: when no single top-ranked document's gross mass covers the lines' net mass (one packing list per container), the header gross mass and package count are their sum; a header total no document gives is the sum of the lines;
    - invoice-level deductions (discount, rebate, credit note) lower the item prices of that invoice's lines, allocated by line amount (`draft/derived.py`). This one runs on the machine draft before step 5, so a user's edit wins;
    - totals;
    - allocation of freight and insurance to lines;

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from docuai.draft.field_keys import HEADER_FIELDS, LINE_FIELDS, is_registered
 from docuai.draft.lines import driver_rows
+from docuai.draft.matching import match_rows, merged_candidates
 from docuai.draft.model import (
     Candidate,
     ChosenBy,
@@ -107,17 +108,21 @@ def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraf
         )
         for spec in HEADER_FIELDS
     }
-    lines = tuple(
-        GoodsLine(
-            line_key=row.row_id,
-            source_document_id=row.document_id,
-            fields={
-                spec.name: choose(
-                    row.fields.get(spec.name, ()), table.order_for(spec.observation_key), threshold
-                )
-                for spec in LINE_FIELDS
-            },
+    drivers = driver_rows(slots, table.line_drivers)
+    driver_ids = {row.row_id for row in drivers}
+    matched = match_rows(drivers, (row for row in slots.rows if row.row_id not in driver_ids))
+    lines = []
+    for row in drivers:
+        extra = merged_candidates(matched[row.row_id])
+        fields = {
+            spec.name: choose(
+                (*row.fields.get(spec.name, ()), *extra.get(spec.name, ())),
+                table.order_for(spec.observation_key),
+                threshold,
+            )
+            for spec in LINE_FIELDS
+        }
+        lines.append(
+            GoodsLine(line_key=row.row_id, source_document_id=row.document_id, fields=fields)
         )
-        for row in driver_rows(slots, table.line_drivers)
-    )
-    return ImportDeclarationDraft(header=header, lines=lines)
+    return ImportDeclarationDraft(header=header, lines=tuple(lines))

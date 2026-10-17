@@ -1,9 +1,9 @@
-"""Projection step 3 (M0 subset): goods lines from driver rows.
+"""Projection step 3: goods lines from driver rows.
 
 One goods line per row of the first driver document type present (normally the
 commercial invoice). ``line_key`` is the source row id, which depends only on
 source coordinates, so re-extraction keeps line keys and the edits on them.
-Matching packing-list and transport rows to driver rows is M2.
+Rows of other documents are matched to these lines in draft/matching.py.
 """
 
 from collections.abc import Sequence

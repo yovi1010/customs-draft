@@ -1,5 +1,10 @@
 """Projection step 6: derived values (ARCHITECTURE.md §7). Pure; code decides.
 
+Shipment totals over several documents: when the documents that rank first for the
+gross mass are partial (one per container: none of them alone covers the lines' net
+mass), the header gross mass and package count are their sum, not one of them. A header
+total no document gives is the sum of the lines when every line has the value.
+
 Invoice-level deductions (discount, rebate, credit note) printed on a line-driver
 document lower the item price of that document's lines, allocated in proportion to the
 line amounts and rounded to the cent (the last line takes the remainder). The printed
@@ -12,12 +17,23 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import ValueKind
-from docuai.draft.model import ChosenBy, DraftField, FieldStatus, GoodsLine, ImportDeclarationDraft
+from docuai.draft.model import (
+    Candidate,
+    ChosenBy,
+    DraftField,
+    FieldDecision,
+    FieldStatus,
+    GoodsLine,
+    ImportDeclarationDraft,
+)
 from docuai.draft.slots import normalize_value
 from docuai.facts.observations import Observation
 
 CENT = Decimal("0.01")
 DEDUCTION_RULE = "derived:invoice_deduction_allocated"
+SUM_RULE = "derived:sum_over_partial_documents"
+LINES_RULE = "derived:sum_of_lines"
+SUMMED_HEADER_FIELDS = ("gross_mass_kg", "packages_count")
 
 
 def allocate_deductions(
@@ -80,3 +96,57 @@ def _lowered(line: GoodsLine, share: Decimal) -> GoodsLine:
         ),
     )
     return line.model_copy(update={"fields": {**line.fields, "amount": derived}})
+
+
+def sum_partial_documents(draft: ImportDeclarationDraft) -> ImportDeclarationDraft:
+    gross = draft.header.get("gross_mass_kg")
+    nets = [_value(line.fields.get("net_mass_kg")) for line in draft.lines]
+    if gross is None or not gross.decision.candidates or not nets or None in nets:
+        return draft
+    doc_type = gross.decision.candidates[0].doc_type
+    parts = _per_document(gross.decision.candidates, doc_type)
+    net_total = sum((n for n in nets if n is not None), Decimal(0))
+    if len(parts) < 2 or max(parts.values()) >= net_total:
+        return draft  # one document covers the goods: it is the total, not a part
+    header = dict(draft.header)
+    for name in SUMMED_HEADER_FIELDS:
+        field = header.get(name)
+        values = _per_document(field.decision.candidates, doc_type) if field else {}
+        if field is None or set(values) != set(parts) or field.status is FieldStatus.EDITED:
+            continue
+        header[name] = DraftField(
+            value=sum(values.values(), Decimal(0)),
+            status=FieldStatus.CHECK,
+            decision=field.decision.model_copy(
+                update={"chosen_by": ChosenBy.DERIVED, "rule": SUM_RULE}
+            ),
+        )
+    return draft.model_copy(update={"header": header})
+
+
+def _per_document(candidates: Sequence[Candidate], doc_type: str) -> dict[str, Decimal]:
+    """The first value of each document of this type, in precedence order."""
+    found: dict[str, Decimal] = {}
+    for candidate in candidates:
+        if candidate.doc_type == doc_type and isinstance(candidate.value, Decimal):
+            found.setdefault(candidate.document_id, candidate.value)
+    return found
+
+
+def _value(field: DraftField | None) -> Decimal | None:
+    return field.value if field is not None and isinstance(field.value, Decimal) else None
+
+
+def header_totals_from_lines(draft: ImportDeclarationDraft) -> ImportDeclarationDraft:
+    header = dict(draft.header)
+    for name in SUMMED_HEADER_FIELDS:
+        field = header.get(name)
+        values = [_value(line.fields.get(name)) for line in draft.lines]
+        if (field is not None and field.value is not None) or not values or None in values:
+            continue
+        header[name] = DraftField(
+            value=sum((v for v in values if v is not None), Decimal(0)),
+            status=FieldStatus.CHECK,
+            decision=FieldDecision(chosen_by=ChosenBy.DERIVED, rule=LINES_RULE),
+        )
+    return draft.model_copy(update={"header": header})

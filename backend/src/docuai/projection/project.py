@@ -13,7 +13,11 @@ from docuai.checks.catalogue import CheckInput, Tolerances, run_checks
 from docuai.checks.rules import RULES
 from docuai.draft.apply_commands import apply_commands
 from docuai.draft.commands import AcceptFinding, Command
-from docuai.draft.derived import allocate_deductions
+from docuai.draft.derived import (
+    allocate_deductions,
+    header_totals_from_lines,
+    sum_partial_documents,
+)
 from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
 from docuai.draft.findings import Finding
 from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
@@ -39,8 +43,11 @@ def project(inputs: ProjectionInputs) -> DraftState:
     commands = effective_commands(inputs.commands)
     documents, document_outcomes = resolve_documents(inputs.documents, commands)
     slots = build_slots(inputs.observations, inputs.documents, documents)
+    machine = header_totals_from_lines(
+        sum_partial_documents(machine_draft(slots, inputs.precedence))
+    )
     machine = allocate_deductions(
-        apply_template(machine_draft(slots, inputs.precedence), inputs.template),
+        apply_template(machine, inputs.template),
         inputs.observations,
         inputs.documents,
     )
