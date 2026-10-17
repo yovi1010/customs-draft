@@ -29,15 +29,15 @@ def build_deps(
             recorder=recorder,
             mode=mode,
         ),
-        segment=_role(settings, settings.segment_model, recorder, mode),
-        extract=_role(settings, settings.extract_model, recorder, mode),
+        segment=llm_role(settings, settings.segment_model, recorder, mode),
+        extract=llm_role(settings, settings.extract_model, recorder, mode),
         precedence=load_precedence(),
         tolerances=load_tolerances(),
         template=load_template(),
     )
 
 
-def _role(settings: Settings, ref: str, recorder: Recorder, mode: RecordingMode) -> LlmRole:
+def llm_role(settings: Settings, ref: str, recorder: Recorder, mode: RecordingMode) -> LlmRole:
     provider_name, _, model = ref.partition(":")
     provider: LlmProvider
     if provider_name == "mistral":

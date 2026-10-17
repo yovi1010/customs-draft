@@ -64,7 +64,6 @@ async def test_merged_pdf_is_split_into_typed_documents(tmp_path: Path) -> None:
             {"documents": [doc(1, 1, "commercial_invoice"), doc(3, 3, "packing_list")]},
             "expected to start at 2",
         ),
-        ({"documents": [doc(1, 2, "commercial_invoice")]}, "cover pages 1-2 of 3"),
         ({"documents": [doc(1, 3, "invoice_like_thing")]}, "unknown document type"),
     ],
 )
@@ -113,3 +112,13 @@ def test_every_draft_field_has_a_ui_label(language: str) -> None:
         f"field.line.{f.name}" for f in LINE_FIELDS
     ]
     assert [key for key in keys if key not in catalogue] == []
+
+
+async def test_a_split_that_stops_early_gives_the_last_pages_to_the_last_document(
+    tmp_path: Path,
+) -> None:
+    answer = {"documents": [doc(1, 1, "commercial_invoice"), doc(2, 2, "packing_list")]}
+    result, _ = await run(tmp_path, answer)
+    types = [(s.document.doc_type, len(s.document.pages)) for s in result.segments]  # type: ignore[attr-defined]
+    assert types == [("commercial_invoice", 1), ("packing_list", 2)]
+    assert any("added to the last document" in p for p in result.problems)  # type: ignore[attr-defined]

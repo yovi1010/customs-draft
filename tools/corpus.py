@@ -20,14 +20,16 @@ import json
 import sys
 import tempfile
 import time
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
 from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.core.settings import Settings, get_settings
 from docuai.jobs.pipeline import run_packet
-from docuai.jobs.providers import build_deps
+from docuai.jobs.providers import build_deps, llm_role
 from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
+from tools.vision_ocr import VisionOcr
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "corpus"
@@ -39,6 +41,7 @@ async def run_one(
     mode: RecordingMode,
     storage: Path,
     fresh: bool = False,
+    ocr: str | None = None,
 ) -> PacketScore:
     expected = ExpectedPacket.model_validate_json(
         (packet_dir / "expected.json").read_text(encoding="utf-8")
@@ -55,7 +58,10 @@ async def run_one(
     files = [(p.name, p.read_bytes()) for p in sorted(files_dir.iterdir()) if p.is_file()]
     # --fresh: an empty recorder, so every call is real and the time is drop-to-draft (§2).
     recordings = storage / "fresh" / packet_dir.name if fresh else packet_dir / "recordings"
-    deps = build_deps(settings, recorder=FileRecorder(recordings), mode=mode, storage_root=storage)
+    recorder = FileRecorder(recordings)
+    deps = build_deps(settings, recorder=recorder, mode=mode, storage_root=storage)
+    if ocr is not None:  # the OCR comparison: a vision model instead of Mistral OCR
+        deps = replace(deps, ocr=VisionOcr(llm_role(settings, ocr, recorder, mode)))
     started = time.perf_counter()
     run = await run_packet(files, deps)
     seconds = Decimal(str(round(time.perf_counter() - started, 1)))
@@ -86,6 +92,7 @@ async def run_corpus(
     mode: RecordingMode,
     only: str | None = None,
     fresh: bool = False,
+    ocr: str | None = None,
 ) -> list[PacketScore]:
     split = "holdout" if holdout else "development"
     results = []
@@ -96,7 +103,7 @@ async def run_corpus(
             raw = json.loads((packet_dir / "expected.json").read_text(encoding="utf-8"))
             if raw.get("split") != split:
                 continue
-            results.append(await run_one(packet_dir, settings, mode, Path(storage), fresh))
+            results.append(await run_one(packet_dir, settings, mode, Path(storage), fresh, ocr))
     return results
 
 
@@ -174,18 +181,25 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--segment", help="segment role as provider:model")
     parser.add_argument("--extract", help="extract role as provider:model")
     parser.add_argument("--tag", help="report name for a model comparison run")
+    parser.add_argument("--ocr", help="OCR comparison: a vision model as provider:model")
     parser.add_argument(
         "--fresh", action="store_true", help="time real calls (no recordings): drop-to-draft"
     )
     args = parser.parse_args(argv)
     mode = RecordingMode.LIVE if args.live or args.fresh else RecordingMode.REPLAY
     overrides = {"segment_model": args.segment, "extract_model": args.extract}
-    comparing = any(overrides.values()) or args.tag is not None or args.fresh
+    comparing = any(overrides.values()) or args.tag is not None or args.fresh or bool(args.ocr)
     settings = get_settings().model_copy(update={k: v for k, v in overrides.items() if v})
     root = CORPUS / "synthetic" if args.synthetic else CORPUS
     results = asyncio.run(
         run_corpus(
-            root, settings, holdout=args.holdout, mode=mode, only=args.packet, fresh=args.fresh
+            root,
+            settings,
+            holdout=args.holdout,
+            mode=mode,
+            only=args.packet,
+            fresh=args.fresh,
+            ocr=args.ocr,
         )
     )
 

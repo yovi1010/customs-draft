@@ -6,6 +6,7 @@ the whole file becomes one `other` document and the problem is reported, so the 
 still gets a draft (a blocker is raised later only if no invoice-like document exists).
 """
 
+import itertools
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
@@ -61,6 +62,7 @@ async def segment_file(ingested: IngestedFile, client: LlmClient, model: str) ->
         response_model=SegmentationAnswer,
         params=PARAMS,
     )
+    answer, notes = complete_trailing_pages(answer, len(ingested.pages))
     problems = check_ranges(answer, len(ingested.pages), types)
     if problems:
         return SegmentationResult(
@@ -74,8 +76,30 @@ async def segment_file(ingested: IngestedFile, client: LlmClient, model: str) ->
             for d in answer.documents
         ),
         trace=trace,
-        problems=(),
+        problems=tuple(notes),
     )
+
+
+def complete_trailing_pages(
+    answer: SegmentationAnswer, page_count: int
+) -> tuple[SegmentationAnswer, list[str]]:
+    """Contiguous documents that stop early (or run past the end) get the last pages.
+
+    A page that continues the previous document belongs to it (prompt rule 3), so pages
+    after the last range join the last document instead of discarding the whole split.
+    """
+    documents = list(answer.documents)
+    if not documents or documents[0].first_page != 1:
+        return answer, []
+    for before, after in itertools.pairwise(documents):
+        if after.first_page != before.last_page + 1:
+            return answer, []
+    last = documents[-1]
+    if last.last_page == page_count or last.first_page > page_count:
+        return answer, []
+    documents[-1] = last.model_copy(update={"last_page": page_count})
+    note = f"pages up to {page_count} added to the last document (it ended at {last.last_page})"
+    return answer.model_copy(update={"documents": documents}), [note]
 
 
 def check_ranges(answer: SegmentationAnswer, page_count: int, types: DocumentTypes) -> list[str]:
