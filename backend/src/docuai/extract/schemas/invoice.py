@@ -69,9 +69,21 @@ class InvoiceRow(_Answer):
     packages_count: Cited | None
 
 
+class InvoiceAdjustment(_Answer):
+    label: Cited = Field(description="What the adjustment is, as printed, e.g. Credit Note.")
+    kind: Literal["deduction", "charge"] = Field(
+        description="deduction: lowers the price of these goods (discount, rebate, credit"
+        " note); charge: added to the goods (freight, insurance, packing, other costs)."
+    )
+    amount: CitedAmount
+
+
 class InvoiceExtraction(_Answer):
     decimal_separator: Literal[",", "."] | None = Field(
         description="The decimal separator the document uses for amounts, if you can tell."
     )
     header: InvoiceHeader
     rows: list[InvoiceRow] = Field(description="Every goods row, in document order.")
+    adjustments: list[InvoiceAdjustment] = Field(
+        description="Amounts printed outside the goods rows that lead from them to the total."
+    )

@@ -327,6 +327,7 @@ It runs in this order. Every step is deterministic, pure and unit-testable.
 4. **Precedence.** Choose a value for each slot and field from the **single precedence table** (`draft/precedence.yaml`), per field and document type.
 5. **Commands.** Apply field commands in order.
 6. **Derived values.**
+   - invoice-level deductions (discount, rebate, credit note) lower the item prices of that invoice's lines, allocated by line amount (`draft/derived.py`). This one runs on the machine draft before step 5, so a user's edit wins;
    - totals;
    - allocation of freight and insurance to lines;
    - customs value (Art. 70 plus additions);

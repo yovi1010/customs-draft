@@ -100,9 +100,11 @@ cited on its own line (`unit_line`). All pairs re-recorded on the same OCR text.
 
 ## Still open
 
-- **A credit note or discount at invoice level** is not applied to the rows (see above).
+- ~~A credit note or discount at invoice level~~: fixed after this record. The invoice extractor reports adjustments, and projection step 6 allocates deductions to the lines (`tr-soap-noodles-sea-2020` back to 0.765).
 - **An ambiguous mass number** (`253.305 MT` in a `,` document) is parsed with the document's
   separator and comes out 1000 times too large (see above).
+  The value comes from another company's invoice in the packet; the packing-list extractor
+  (precedence for masses) and MASS-02 are the fix, not a separator guess.
 - **A currency printed only as a sign** (`$`). Mistral reports `USD` from elsewhere on
   the page; GPT reports `$`. Mapping a sign to a code is a code decision. Today a `$`
   stays unresolved.

@@ -111,5 +111,9 @@ def line_spec(name: str) -> FieldSpec | None:
     return _LINE.get(name)
 
 
+# Invoice-level adjustments: observed, but not draft fields. Projection step 6 allocates them.
+ADJUSTMENT_KEYS = frozenset({"adjustment.deduction", "adjustment.charge"})
+
+
 def is_registered(field_key: str) -> bool:
-    return field_key in _BY_OBSERVATION_KEY
+    return field_key in _BY_OBSERVATION_KEY or field_key in ADJUSTMENT_KEYS

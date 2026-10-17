@@ -63,6 +63,7 @@ ANSWER = {
         row("p1L4", "Ball valve DN50", "240", "18.240,00"),
         row("p1L5", "Gate valve DN80", "120", "30.080,00"),
     ],
+    "adjustments": [],
 }
 
 
@@ -237,6 +238,27 @@ async def test_a_unit_on_an_invented_line_is_not_used(tmp_path: Path) -> None:
     net = [o for o in result.observations if o.field_key == "row.net_mass_kg"]
     assert all(o.derivation is None or o.derivation.operation != "row_quantity_in_mass_unit"
                for o in net)  # fmt: skip
+
+
+async def test_adjustments_are_observed_as_printed(tmp_path: Path) -> None:
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    credit = {
+        "label": {"value": "Total", "line": "p1L7"},
+        "kind": "deduction",
+        "amount": {"value": "48.320,00", "currency": "EUR", "line": "p1L7"},
+    }
+    answer = ANSWER | {"adjustments": [credit]}
+    client = LlmClient(Scripted(answer), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
+    result = await extract_invoice(document, client, model="test-model")
+    found = [o for o in result.observations if o.field_key == "adjustment.deduction"]
+    assert [(o.raw_value, o.row_id is not None) for o in found] == [("48.320,00", True)]
 
 
 async def test_same_document_gives_same_observations_and_row_ids(tmp_path: Path) -> None:

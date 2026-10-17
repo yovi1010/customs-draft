@@ -1,7 +1,7 @@
 """project(): facts + commands -> draft. Pure and deterministic, no I/O (ARCHITECTURE.md §7).
 
-Steps: 1 documents · 2 slots · 3 lines · 4 precedence · 5 commands · 8 checks.
-Steps 6 (derived values) and 7 (grouping) arrive in M2/M3.
+Steps: 1 documents · 2 slots · 3 lines · 4 precedence · 6 derived (deductions, before
+commands so a user edit wins) · 5 commands · 8 checks. Step 7 (grouping) arrives in M3.
 """
 
 from collections.abc import Mapping, Sequence
@@ -12,6 +12,7 @@ from docuai.checks.catalogue import CheckInput, Tolerances, run_checks
 from docuai.checks.rules import RULES
 from docuai.draft.apply_commands import apply_commands
 from docuai.draft.commands import AcceptFinding, Command
+from docuai.draft.derived import allocate_deductions
 from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
 from docuai.draft.findings import Finding
 from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
@@ -35,7 +36,10 @@ def project(inputs: ProjectionInputs) -> DraftState:
     commands = effective_commands(inputs.commands)
     documents, document_outcomes = resolve_documents(inputs.documents, commands)
     slots = build_slots(inputs.observations, inputs.documents, documents)
-    draft, field_outcomes = apply_commands(machine_draft(slots, inputs.precedence), commands)
+    machine = allocate_deductions(
+        machine_draft(slots, inputs.precedence), inputs.observations, inputs.documents
+    )
+    draft, field_outcomes = apply_commands(machine, commands)
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
     outcomes = tuple(by_id[c.command_id] for c in commands if c.command_id in by_id)
 

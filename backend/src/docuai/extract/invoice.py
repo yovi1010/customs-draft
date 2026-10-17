@@ -21,6 +21,7 @@ from docuai.extract.schemas.invoice import (
     Cited,
     CitedAmount,
     CitedQuantity,
+    InvoiceAdjustment,
     InvoiceExtraction,
     InvoiceHeader,
     InvoiceRow,
@@ -123,6 +124,8 @@ async def extract_invoice(document: DocumentPages, client: LlmClient, model: str
             defaults.append((parent, operation))
     for row in answer.rows:
         builder.add_row(row, defaults)
+    for adjustment in answer.adjustments:
+        builder.add_adjustment(adjustment)
     return InvoiceResult(
         observations=tuple(builder.observations),
         decimal_separator=answer.decimal_separator,
@@ -193,7 +196,7 @@ class _Builder:
         return citation
 
     def add_row(self, row: InvoiceRow, defaults: list[tuple[Observation, str]]) -> None:
-        row_id = self._row_id(row)
+        row_id = self._row_id([*row.lines, row.description.line])
         if row_id is None:
             self.problems.append(f"row {row.description.value!r}: no existing line cited")
             return
@@ -242,8 +245,16 @@ class _Builder:
             )
         )
 
-    def _row_id(self, row: InvoiceRow) -> str | None:
-        for short in [*row.lines, row.description.line]:
+    def add_adjustment(self, adjustment: InvoiceAdjustment) -> None:
+        """Recorded as printed; projection step 6 allocates it to lines (code decides)."""
+        row_id = self._row_id([adjustment.amount.line, adjustment.label.line])
+        if row_id is None:
+            self.problems.append(f"adjustment {adjustment.label.value!r}: no existing line cited")
+            return
+        self.add(f"adjustment.{adjustment.kind}", adjustment.amount, row_id=row_id)
+
+    def _row_id(self, lines: list[str]) -> str | None:
+        for short in lines:
             line = self.evidence.lines.get(short)
             if line is not None:
                 return build_extraction_source_row_id(

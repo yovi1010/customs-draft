@@ -64,7 +64,7 @@ class Scripted:
                  "packages_count"]
             ) | {"lines": ["p1L2"], "description": cited("Valve DN50", "p1L2"),
                  "amount": cited("18.240,00", "p1L2") | {"currency": None}}  # fmt: skip
-            answer = {"decimal_separator": ",", "header": header, "rows": [row]}
+            answer = {"decimal_separator": ",", "header": header, "rows": [row], "adjustments": []}
         return LlmCompletion(text=json.dumps(answer), usage=Usage())
 
 
