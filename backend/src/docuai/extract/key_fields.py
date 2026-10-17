@@ -12,7 +12,7 @@ from collections.abc import Callable
 from docuai.core.ids import stable_sha256
 from docuai.extract.builder import ExtractionResult, ObservationBuilder
 from docuai.extract.evidence import DocumentPages, build_evidence
-from docuai.extract.schemas.cited import Value
+from docuai.extract.schemas.cited import Cited, Value
 from docuai.extract.schemas.key_fields import KeyFieldsExtraction, KeyFieldsGoods
 from docuai.llm.client import LlmClient
 from docuai.llm.interface import GenerationParams, TextPart
@@ -62,6 +62,9 @@ async def extract_key_fields(
     builder.add("document.date", answer.document_date)
     builder.add("document.issuer", answer.issuer)
     builder.add("document.amount", answer.amount)
+    if answer.amount is not None and answer.amount.currency:
+        currency = Cited(value=answer.amount.currency, line=answer.amount.line)
+        builder.add("document.currency", currency)
     builder.add("header.gross_mass_kg", answer.gross_mass)
     builder.add("header.packages_count", answer.packages_count)
     for invoice in answer.invoices:

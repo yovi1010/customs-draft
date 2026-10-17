@@ -110,6 +110,7 @@ class File(Base):
     media_type: Mapped[str] = mapped_column(String(100))
     size: Mapped[int] = mapped_column(BigInteger)
     storage_key: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), server_default="ok")  # or "unreadable"
     created_at: Mapped[datetime] = _now()
 
 

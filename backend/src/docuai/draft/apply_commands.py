@@ -72,12 +72,17 @@ def apply_commands(
         else:
             outcomes.append(_outcome(command, OutcomeStatus.NOOP))
 
-    draft = ImportDeclarationDraft(
-        header=header,
-        lines=tuple(
-            GoodsLine(line_key=key, source_document_id=sources[key], fields=fields)
-            for key, fields in lines.items()
-        ),
+    by_key = {line.line_key: line for line in machine.lines}
+    draft = machine.model_copy(
+        update={
+            "header": header,
+            "lines": tuple(
+                by_key[key].model_copy(update={"fields": fields})
+                if key in by_key
+                else GoodsLine(line_key=key, source_document_id=sources[key], fields=fields)
+                for key, fields in lines.items()
+            ),
+        }
     )
     return draft, tuple(outcomes)
 

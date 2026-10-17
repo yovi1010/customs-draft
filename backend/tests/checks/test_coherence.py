@@ -97,3 +97,36 @@ def test_mass_03_and_pkg_02() -> None:
     line_gross = obs("inv", "row.gross_mass_kg", "22840", row_number=1, normalized="22840")
     found = rules((*LINE, line_gross, gross("pl", "23000")), (INV, PL, CMR))
     assert {"MASS-03", "PKG-02"} <= found
+
+
+def test_inc_01_until_a_freight_amount_is_in_the_packet() -> None:
+    freight = doc("fr", "freight_invoice")
+    fca = (*LINE, obs("inv", "header.incoterm", "FCA"))
+    assert "INC-01" in rules(fca, (INV, CMR))
+    with_amount = (
+        *fca,
+        obs("fr", "document.amount", "1.250,00"),
+        obs("fr", "document.currency", "EUR"),
+    )
+    assert "INC-01" not in rules(with_amount, (INV, CMR, freight))
+    assert "INC-01" not in rules((*LINE, obs("inv", "header.incoterm", "CIF")), (INV, CMR))
+
+
+def test_line_01_for_unmatched_lines_and_rows() -> None:
+    packing = (
+        obs("pl", "row.description", "PVC granules 25 kg bags", row_number=1),
+        obs("pl", "row.description", "ON 17 PALLETS", row_number=2),
+    )
+    state = project(
+        ProjectionInputs(
+            documents=(INV, PL, CMR),
+            observations=(*LINE, *packing),
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+        )
+    )
+    found = [f for f in state.findings if f.rule_id == "LINE-01"]
+    assert [f.params["side"] for f in found] == ["rows"]  # the line matched; the pallets row didn't
+    assert found[0].params["rows"] == "ON 17 PALLETS"
+    assert "LINE-01" in rules(LINE, (INV, PL, CMR))  # a packing list with no rows at all

@@ -20,7 +20,8 @@ describe("i18n catalogues", () => {
 
   test.each(LOCALES)("%s messages use the same placeholders as en", (locale) => {
     const placeholders = (message: string) =>
-      [...message.matchAll(/\{(\w+)/g)].map((match) => match[1]).sort();
+      // `{name}` or `{name, select …}`; the first word of a select branch is not a placeholder.
+      [...message.matchAll(/\{(\w+)\s*[,}]/g)].map((match) => match[1]).sort();
     for (const [key, message] of Object.entries(CATALOGUES.en)) {
       const translated = CATALOGUES[locale][key as keyof typeof CATALOGUES.en];
       expect(new Set(placeholders(translated)), key).toEqual(new Set(placeholders(message)));

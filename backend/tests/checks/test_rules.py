@@ -124,3 +124,22 @@ def test_blk02_fires_when_an_invoice_gives_no_goods_lines() -> None:
     row = (obs("inv", "row.description", "Ball valve", row_number=1),)
     assert blockers([INV, PL], observations=row, rule_id="BLK-02") == []
     assert blockers([PL], rule_id="BLK-02") == []  # no invoice: that is BLK-01
+
+
+def test_blk03_fires_when_no_file_could_be_read() -> None:
+    def blk03(documents: tuple[DocumentInfo, ...], unreadable: tuple[str, ...]) -> list[str]:
+        state = project(
+            ProjectionInputs(
+                documents=documents,
+                observations=(),
+                commands=(),
+                precedence=load_precedence(),
+                tolerances=load_tolerances(),
+                unreadable_files=unreadable,
+            )
+        )
+        return [f.finding_id for f in state.findings if f.rule_id == "BLK-03"]
+
+    assert blk03((), ("scan.pdf",)) == ["BLK-03:packet"]
+    assert blk03((INV,), ("scan.pdf",)) == []  # something was read
+    assert blk03((), ()) == []  # nothing dropped yet

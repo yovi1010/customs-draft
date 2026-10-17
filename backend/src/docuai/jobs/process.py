@@ -43,6 +43,16 @@ async def process_packet(
             for document in run.documents
         ],
     )
+    if run.unreadable_files:
+        await db.execute(
+            update(File)
+            .where(
+                File.company_id == company_id,
+                File.packet_id == packet_id,
+                File.filename.in_(run.unreadable_files),
+            )
+            .values(status="unreadable")
+        )
     await save_observations(
         db, company_id=company_id, packet_id=packet_id, observations=run.observations
     )

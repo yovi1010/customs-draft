@@ -7,7 +7,7 @@ from docuai.draft.documents import effective_commands, resolve_documents
 from docuai.draft.field_keys import ValueKind
 from docuai.draft.lines import driver_rows
 from docuai.draft.model import OutcomeStatus
-from docuai.draft.slots import build_slots, normalize
+from docuai.draft.slots import build_slots, normalize, normalize_value
 
 INV = doc("inv", "commercial_invoice")
 PL = doc("pl", "packing_list")
@@ -118,3 +118,9 @@ def test_candidates_carry_their_evidence() -> None:
     assert candidate.evidence is not None
     assert (candidate.evidence.page_number, candidate.evidence.printed) == (2, "48.320,00")
     assert candidate.evidence.file_sha256 == observation.source.file_sha256
+
+
+def test_a_number_that_reads_one_way_survives_a_wrong_document_separator() -> None:
+    assert normalize_value(ValueKind.AMOUNT, "1250.00", ",") == Decimal("1250.00")
+    assert normalize_value(ValueKind.AMOUNT, "20.250,00", ",") == Decimal("20250.00")
+    assert normalize_value(ValueKind.MASS, "1.226", None) is None  # ambiguous stays unread

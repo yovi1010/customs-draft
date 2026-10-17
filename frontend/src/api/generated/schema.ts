@@ -421,6 +421,11 @@ export interface components {
             };
             /** Line Key */
             line_key: string;
+            /**
+             * Matched Rows
+             * @default []
+             */
+            matched_rows: components["schemas"]["RowRef"][];
             /** Source Document Id */
             source_document_id: string | null;
         };
@@ -445,6 +450,16 @@ export interface components {
             };
             /** Lines */
             lines: components["schemas"]["GoodsLine"][];
+            /**
+             * Supporting Documents
+             * @default []
+             */
+            supporting_documents: components["schemas"]["SupportingDocument"][];
+            /**
+             * Unmatched Rows
+             * @default []
+             */
+            unmatched_rows: components["schemas"]["RowRef"][];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -501,6 +516,20 @@ export interface components {
             state: components["schemas"]["DraftState"];
         };
         /**
+         * RowRef
+         * @description A row of another document, as the matcher saw it (draft/matching.py).
+         */
+        RowRef: {
+            /** Description */
+            description?: string | null;
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /** Row Id */
+            row_id: string;
+        };
+        /**
          * Scope
          * @enum {string}
          */
@@ -510,6 +539,26 @@ export interface components {
          * @enum {string}
          */
         Severity: "blocker" | "decision" | "check" | "info";
+        /**
+         * SupportingDocument
+         * @description Key fields of a tier-2 document: the declaration's document list (M3) and checks.
+         */
+        SupportingDocument: {
+            /** Amount */
+            amount?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Date */
+            date?: string | null;
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /** Issuer */
+            issuer?: string | null;
+            /** Number */
+            number?: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */

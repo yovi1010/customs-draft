@@ -63,6 +63,41 @@ def eori_missing_or_malformed(rule: Rule, data: CheckInput) -> Iterator[Finding]
         )
 
 
+def addition_without_amount(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """INC-01: the Incoterm needs freight or insurance added, and no amount is in the packet."""
+    data_ = data.tolerances.for_rule(rule.rule_id)
+    incoterm = data.draft.header.get("incoterm")
+    code = incoterm.value if incoterm is not None else None
+    if code is None or str(code) not in data_.codes or not data.draft.lines:
+        return
+    if any(
+        d.doc_type in data_.document_types and d.amount is not None
+        for d in data.draft.supporting_documents
+    ):
+        return
+    yield Finding(
+        rule_id=rule.rule_id,
+        severity=rule.severity,
+        targets=("header.incoterm",),
+        observation_ids=ids(incoterm),
+        message_key=rule.message_key,
+        params={"incoterm": str(code)},
+        actions=actions("header.incoterm"),
+    )
+
+
+def no_readable_files(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """BLK-03: files were dropped, but nothing could be read from any of them."""
+    if data.unreadable_files and not data.documents:
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=("packet",),
+            message_key=rule.message_key,
+            params={"files": ", ".join(data.unreadable_files)},
+        )
+
+
 def no_goods_lines(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     """BLK-02: an invoice-like document was read, but no goods line came out of it."""
     types = load_document_types()

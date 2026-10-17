@@ -89,13 +89,21 @@ def normalize_value(
 
 
 def _number(kind: ValueKind, text: str, separator: DecimalSeparator | None) -> Decimal | None:
-    try:
-        value = ExactCustomsNumber.parse(text, decimal_separator=separator).value
-    except ValueError:
-        return None
+    """With the document's separator; a number that doesn't fit it but reads only one way
+    on its own ("1250.00" in a "1.250,00" document) is read that way. Ambiguous stays None."""
+    value = _parse(text, separator)
+    if value is None and separator is not None:
+        value = _parse(text, None)
     if value is None or (kind is ValueKind.COUNT and value != value.to_integral_value()):
         return None
     return value
+
+
+def _parse(text: str, separator: DecimalSeparator | None) -> Decimal | None:
+    try:
+        return ExactCustomsNumber.parse(text, decimal_separator=separator).value
+    except ValueError:
+        return None
 
 
 def build_slots(

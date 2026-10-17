@@ -161,6 +161,7 @@ class ProjectionData(BaseModel):
     documents: tuple[DocumentInfo, ...]
     observations: tuple[Observation, ...]
     commands: tuple[Command, ...]
+    unreadable_files: tuple[str, ...] = ()
 
 
 async def load_projection_data(db: AsyncSession, company_id: str, packet_id: str) -> ProjectionData:
@@ -180,7 +181,17 @@ async def load_projection_data(db: AsyncSession, company_id: str, packet_id: str
         .where(CommandRow.company_id == company_id, CommandRow.packet_id == packet_id)
         .order_by(CommandRow.seq)
     )
+    unreadable = await db.scalars(
+        select(File.filename)
+        .where(
+            File.company_id == company_id,
+            File.packet_id == packet_id,
+            File.status == "unreadable",
+        )
+        .order_by(File.filename)
+    )
     return ProjectionData(
+        unreadable_files=tuple(unreadable),
         documents=tuple(
             DocumentInfo(
                 document_id=d.document_key,

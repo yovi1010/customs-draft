@@ -121,7 +121,8 @@ ADJUSTMENT_KEYS = frozenset({"adjustment.deduction", "adjustment.charge"})
 DOCUMENT_KEYS = frozenset(
     {
         "document.number", "document.date", "document.issuer", "document.origin",
-        "document.invoice_ref", "document.amount", "document.shipper", "document.consignee",
+        "document.invoice_ref", "document.amount", "document.currency", "document.shipper",
+        "document.consignee",
     }
 )  # fmt: skip
 

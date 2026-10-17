@@ -24,6 +24,7 @@ from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
 from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.slots import build_slots
+from docuai.draft.supporting import supporting_documents
 from docuai.draft.template import DeclarationTemplate, apply_template
 from docuai.draft.upstream import mark_upstream
 from docuai.facts.observations import Observation
@@ -38,6 +39,7 @@ class ProjectionInputs(BaseModel):
     precedence: PrecedenceTable
     tolerances: Tolerances
     template: DeclarationTemplate = DeclarationTemplate()  # none unless the caller passes one
+    unreadable_files: tuple[str, ...] = ()  # file names nothing could be read from (BLK-03)
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -58,6 +60,8 @@ def project(inputs: ProjectionInputs) -> DraftState:
         inputs.observations,
         inputs.documents,
     )
+    supporting = supporting_documents(inputs.observations, inputs.documents, documents)
+    machine = machine.model_copy(update={"supporting_documents": supporting})
     draft, field_outcomes = apply_commands(machine, commands)
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
     outcomes = tuple(by_id[c.command_id] for c in commands if c.command_id in by_id)
@@ -65,7 +69,11 @@ def project(inputs: ProjectionInputs) -> DraftState:
     findings = run_checks(
         RULES,
         CheckInput(
-            draft=draft, documents=documents, commands=outcomes, tolerances=inputs.tolerances
+            draft=draft,
+            documents=documents,
+            commands=outcomes,
+            tolerances=inputs.tolerances,
+            unreadable_files=inputs.unreadable_files,
         ),
     )
     findings = _mark_accepted(findings, commands)
@@ -98,12 +106,16 @@ def _attach_findings(
             elif isinstance(path, LinePath) and path.field is not None:
                 fields = lines.setdefault(path.line_key, {})
                 fields.setdefault(path.field, []).append(finding.finding_id)
-    return ImportDeclarationDraft(
-        header=_with_ids(draft.header, header),
-        lines=tuple(
-            line.model_copy(update={"fields": _with_ids(line.fields, lines.get(line.line_key, {}))})
-            for line in draft.lines
-        ),
+    return draft.model_copy(
+        update={
+            "header": _with_ids(draft.header, header),
+            "lines": tuple(
+                line.model_copy(
+                    update={"fields": _with_ids(line.fields, lines.get(line.line_key, {}))}
+                )
+                for line in draft.lines
+            ),
+        }
     )
 
 

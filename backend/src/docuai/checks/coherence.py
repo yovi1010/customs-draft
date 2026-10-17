@@ -153,5 +153,34 @@ def currencies_differ(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     )
 
 
+def rows_without_match(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """LINE-01: a line no packing-list row describes, and packing-list rows no line took."""
+    types = data.tolerances.for_rule(rule.rule_id).document_types
+    present = {d.doc_type for d in data.documents if d.usable and d.doc_type in types}
+    if not present or not data.draft.lines:
+        return
+    for line in data.draft.lines:
+        if not any(row.doc_type in present for row in line.matched_rows):
+            yield Finding(
+                rule_id=rule.rule_id,
+                severity=rule.severity,
+                targets=(f"lines[{line.line_key}]",),
+                message_key=rule.message_key,
+                params={"side": "line", "document": ", ".join(sorted(present))},
+            )
+    left: dict[str, list[str]] = {}
+    for row in data.draft.unmatched_rows:
+        if row.doc_type in present:
+            left.setdefault(row.document_id, []).append(row.description or "")
+    for document_id, descriptions in left.items():
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=(f"documents[{document_id}]",),
+            message_key=rule.message_key,
+            params={"side": "rows", "rows": "; ".join(descriptions)},
+        )
+
+
 def _distinct(candidates: Sequence[Candidate], document_types: Sequence[str]) -> set[str]:
     return {str(c.value) for c in candidates if c.doc_type in document_types}

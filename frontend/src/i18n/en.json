@@ -201,5 +201,11 @@
   "workspace.finding.ORG-01.title": "Origin differs from the proof of origin",
   "workspace.finding.ORG-01.body": "The proof of origin says {proof}; the invoice says {invoice}.",
   "workspace.finding.PTY-01.title": "EORI number missing or not valid",
-  "workspace.finding.PTY-01.body": "{field}: \"{value}\" is not a valid EORI number, or none was found. Enter it."
+  "workspace.finding.PTY-01.body": "{field}: \"{value}\" is not a valid EORI number, or none was found. Enter it.",
+  "workspace.finding.INC-01.title": "Freight or insurance to add",
+  "workspace.finding.INC-01.body": "Under {incoterm} the price doesn't include transport to the EU border, and the packet has no freight or insurance amount. Add the costs or a freight invoice.",
+  "workspace.finding.LINE-01.title": "Packing list and invoice don't match",
+  "workspace.finding.LINE-01.body": "{side, select, line {No row of the {document} describes this line.} other {Rows of the packing list that no invoice line took: {rows}.}}",
+  "workspace.finding.BLK-03.title": "No readable files",
+  "workspace.finding.BLK-03.body": "Nothing could be read from the files: {files}. Check that they are PDFs or images and not password-protected."
 }

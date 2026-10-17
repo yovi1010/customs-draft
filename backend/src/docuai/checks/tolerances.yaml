@@ -23,3 +23,9 @@ rules:
     document_types: [cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill]
   ORG-01:  # proofs of origin (an A.TR is not one)
     document_types: [eur1, eur_med, origin_declaration, certificate_of_origin]
+  INC-01:  # Incoterms whose price excludes freight or insurance to the EU border, and the
+           # documents whose amount covers that addition
+    codes: [EXW, FCA, FAS, FOB, CFR, CPT]
+    document_types: [freight_invoice, insurance]
+  LINE-01:  # documents whose rows should each describe a goods line
+    document_types: [packing_list]

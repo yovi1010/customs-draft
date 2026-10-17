@@ -13,11 +13,14 @@ from docuai.checks.coherence import (
     line_gross_vs_header,
     package_kind_missing,
     packages_disagree,
+    rows_without_match,
 )
 from docuai.checks.common import KEEP_AS_IS, USE_DOCUMENT_VALUE, actions, decimal, ids
 from docuai.checks.documents import (
+    addition_without_amount,
     eori_missing_or_malformed,
     no_goods_lines,
+    no_readable_files,
     no_transport_document,
     origin_disagrees_with_proof,
 )
@@ -196,4 +199,7 @@ RULES: tuple[Rule, ...] = (
         ("header.declarant_eori", "header.importer_eori"),
         eori_missing_or_malformed,
     ),
+    Rule("INC-01", Severity.CHECK, ("header.incoterm",), addition_without_amount),
+    Rule("LINE-01", Severity.CHECK, (), rows_without_match),
+    Rule("BLK-03", Severity.BLOCKER, (), no_readable_files),
 )

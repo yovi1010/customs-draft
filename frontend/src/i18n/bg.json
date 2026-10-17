@@ -201,5 +201,11 @@
   "workspace.finding.ORG-01.title": "Произходът се различава от доказателството за произход",
   "workspace.finding.ORG-01.body": "Доказателството за произход посочва {proof}; фактурата посочва {invoice}.",
   "workspace.finding.PTY-01.title": "Липсва или е невалиден EORI номер",
-  "workspace.finding.PTY-01.body": "{field}: „{value}“ не е валиден EORI номер или такъв не е намерен. Въведете го."
+  "workspace.finding.PTY-01.body": "{field}: „{value}“ не е валиден EORI номер или такъв не е намерен. Въведете го.",
+  "workspace.finding.INC-01.title": "Да се добавят навло или застраховка",
+  "workspace.finding.INC-01.body": "При {incoterm} цената не включва транспорта до границата на ЕС, а в пратката няма сума за навло или застраховка. Добавете разходите или фактура за навло.",
+  "workspace.finding.LINE-01.title": "Спецификацията и фактурата не съвпадат",
+  "workspace.finding.LINE-01.body": "{side, select, line {Нито един ред от {document} не описва този ред.} other {Редове от спецификацията, които не са свързани с ред от фактурата: {rows}.}}",
+  "workspace.finding.BLK-03.title": "Няма четими файлове",
+  "workspace.finding.BLK-03.body": "Нищо не можа да се прочете от файловете: {files}. Проверете дали са PDF или изображения и дали не са защитени с парола."
 }

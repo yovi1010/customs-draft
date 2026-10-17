@@ -19,8 +19,9 @@ from docuai.draft.model import (
     FieldStatus,
     GoodsLine,
     ImportDeclarationDraft,
+    RowRef,
 )
-from docuai.draft.slots import Slots
+from docuai.draft.slots import RowSlots, Slots
 
 
 class PrecedenceGroup(BaseModel):
@@ -121,6 +122,10 @@ def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraf
     drivers = driver_rows(slots, table.line_drivers)
     driver_ids = {row.row_id for row in drivers}
     matched = match_rows(drivers, (row for row in slots.rows if row.row_id not in driver_ids))
+    taken = {r.row_id for rows in matched.values() for r in rows}
+    unmatched = tuple(
+        _ref(row) for row in slots.rows if row.row_id not in driver_ids and row.row_id not in taken
+    )
     lines = []
     for row in drivers:
         extra = merged_candidates(matched[row.row_id])
@@ -137,6 +142,21 @@ def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraf
             for spec in LINE_FIELDS
         }
         lines.append(
-            GoodsLine(line_key=row.row_id, source_document_id=row.document_id, fields=fields)
+            GoodsLine(
+                line_key=row.row_id,
+                source_document_id=row.document_id,
+                fields=fields,
+                matched_rows=tuple(_ref(r) for r in matched[row.row_id]),
+            )
         )
-    return ImportDeclarationDraft(header=header, lines=tuple(lines))
+    return ImportDeclarationDraft(header=header, lines=tuple(lines), unmatched_rows=unmatched)
+
+
+def _ref(row: RowSlots) -> RowRef:
+    description = row.fields.get("description", ())
+    return RowRef(
+        row_id=row.row_id,
+        document_id=row.document_id,
+        doc_type=row.doc_type,
+        description=str(description[0].value) if description else None,
+    )

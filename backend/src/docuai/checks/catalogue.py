@@ -23,6 +23,7 @@ class Tolerance(BaseModel):
     relative: Decimal = Decimal(0)
     # Rule data: the document types a rule compares or looks for.
     document_types: tuple[str, ...] = ()
+    codes: tuple[str, ...] = ()  # e.g. the Incoterms a rule applies to
 
     def allows(self, value: Decimal, reference: Decimal) -> bool:
         return abs(value - reference) <= max(self.absolute, self.relative * abs(reference))
@@ -52,6 +53,7 @@ class CheckInput(BaseModel):
     documents: tuple[ActiveDocument, ...]
     commands: tuple[CommandOutcome, ...]
     tolerances: Tolerances
+    unreadable_files: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

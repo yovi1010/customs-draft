@@ -80,12 +80,22 @@ class DraftField(_Frozen):
     decision: FieldDecision = FieldDecision()
 
 
+class RowRef(_Frozen):
+    """A row of another document, as the matcher saw it (draft/matching.py)."""
+
+    row_id: str
+    document_id: str
+    doc_type: str
+    description: str | None = None
+
+
 class GoodsLine(_Frozen):
     """One driver row (normally an invoice row). Line commands target ``line_key``."""
 
     line_key: str
     source_document_id: str | None  # None for manually added lines
     fields: Mapping[str, DraftField]
+    matched_rows: tuple[RowRef, ...] = ()  # rows of other documents describing this line
 
 
 class ActiveDocument(_Frozen):
@@ -121,9 +131,23 @@ class CommandOutcome(_Frozen):
     stale: bool = False  # machine_value no longer matches before
 
 
+class SupportingDocument(_Frozen):
+    """Key fields of a tier-2 document: the declaration's document list (M3) and checks."""
+
+    document_id: str
+    doc_type: str
+    number: str | None = None
+    date: str | None = None
+    issuer: str | None = None
+    amount: Decimal | None = None
+    currency: str | None = None
+
+
 class ImportDeclarationDraft(_Frozen):
     header: Mapping[str, DraftField]
     lines: tuple[GoodsLine, ...]
+    unmatched_rows: tuple[RowRef, ...] = ()  # rows of other documents no line took
+    supporting_documents: tuple[SupportingDocument, ...] = ()
 
     def line(self, line_key: str) -> GoodsLine | None:
         return next((line for line in self.lines if line.line_key == line_key), None)

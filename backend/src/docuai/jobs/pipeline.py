@@ -87,6 +87,7 @@ class PacketRun(BaseModel):
     traces: tuple[CallTrace, ...]
     problems: tuple[str, ...]
     missing_recordings: int
+    unreadable_files: tuple[str, ...]
     state: DraftState
 
 
@@ -98,12 +99,14 @@ class _FileRun(BaseModel):
     traces: tuple[CallTrace, ...] = ()
     problems: tuple[str, ...] = ()
     missing_recordings: int = 0
+    unreadable: bool = False
 
 
 async def run_packet(
     files: Sequence[tuple[str, bytes]], deps: PipelineDeps, commands: Sequence[Command] = ()
 ) -> PacketRun:
     runs = await asyncio.gather(*(_run_file(name, data, deps) for name, data in files))
+    unreadable = tuple(name for (name, _), run in zip(files, runs, strict=True) if run.unreadable)
     documents = tuple(d for run in runs for d in run.documents)
     observations = tuple(o for run in runs for o in run.observations)
     state = project(
@@ -114,6 +117,7 @@ async def run_packet(
             precedence=deps.precedence,
             tolerances=deps.tolerances,
             template=deps.template,
+            unreadable_files=unreadable,
         )
     )
     return PacketRun(
@@ -122,6 +126,7 @@ async def run_packet(
         traces=tuple(t for run in runs for t in run.traces),
         problems=tuple(p for run in runs for p in run.problems),
         missing_recordings=sum(run.missing_recordings for run in runs),
+        unreadable_files=unreadable,
         state=state,
     )
 
@@ -133,7 +138,9 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
         segmentation = await segment_file(ingested, deps.segment.client, deps.segment.model)
     except RecordingMissingError:
         return _FileRun(problems=(f"{name}: no recording",), missing_recordings=1)
-    except (UnreadableFileError, ProviderError, StructuredOutputError) as exc:
+    except UnreadableFileError as exc:
+        return _FileRun(problems=(f"{name}: {exc}",), unreadable=True)
+    except (ProviderError, StructuredOutputError) as exc:
         return _FileRun(problems=(f"{name}: {exc}",))
 
     types = load_document_types()

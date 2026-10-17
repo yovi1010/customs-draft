@@ -117,6 +117,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
             precedence=precedence,
             tolerances=tolerances,
             template=template,
+            unreadable_files=data.unreadable_files,
         )
     )
     return PacketView(
