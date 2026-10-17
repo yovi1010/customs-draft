@@ -19,6 +19,7 @@ import asyncio
 import json
 import sys
 import tempfile
+import time
 from decimal import Decimal
 from pathlib import Path
 
@@ -33,7 +34,11 @@ CORPUS = ROOT / "corpus"
 
 
 async def run_one(
-    packet_dir: Path, settings: Settings, mode: RecordingMode, storage: Path
+    packet_dir: Path,
+    settings: Settings,
+    mode: RecordingMode,
+    storage: Path,
+    fresh: bool = False,
 ) -> PacketScore:
     expected = ExpectedPacket.model_validate_json(
         (packet_dir / "expected.json").read_text(encoding="utf-8")
@@ -48,18 +53,18 @@ async def run_one(
     if not files_dir.is_dir():
         return base
     files = [(p.name, p.read_bytes()) for p in sorted(files_dir.iterdir()) if p.is_file()]
-    deps = build_deps(
-        settings,
-        recorder=FileRecorder(packet_dir / "recordings"),
-        mode=mode,
-        storage_root=storage,
-    )
+    # --fresh: an empty recorder, so every call is real and the time is drop-to-draft (§2).
+    recordings = storage / "fresh" / packet_dir.name if fresh else packet_dir / "recordings"
+    deps = build_deps(settings, recorder=FileRecorder(recordings), mode=mode, storage_root=storage)
+    started = time.perf_counter()
     run = await run_packet(files, deps)
+    seconds = Decimal(str(round(time.perf_counter() - started, 1)))
     usage = {
         "llm_calls": len(run.traces),
         "input_tokens": sum(t.usage.input_tokens for t in run.traces),
         "output_tokens": sum(t.usage.output_tokens for t in run.traces),
         "llm_latency_ms": sum(t.latency_ms for t in run.traces if not t.replayed),
+        "seconds": seconds if fresh else None,
     }
     base = base.model_copy(update=usage)
     if run.missing_recordings:
@@ -80,6 +85,7 @@ async def run_corpus(
     holdout: bool,
     mode: RecordingMode,
     only: str | None = None,
+    fresh: bool = False,
 ) -> list[PacketScore]:
     split = "holdout" if holdout else "development"
     results = []
@@ -90,7 +96,7 @@ async def run_corpus(
             raw = json.loads((packet_dir / "expected.json").read_text(encoding="utf-8"))
             if raw.get("split") != split:
                 continue
-            results.append(await run_one(packet_dir, settings, mode, Path(storage)))
+            results.append(await run_one(packet_dir, settings, mode, Path(storage), fresh))
     return results
 
 
@@ -168,25 +174,33 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--segment", help="segment role as provider:model")
     parser.add_argument("--extract", help="extract role as provider:model")
     parser.add_argument("--tag", help="report name for a model comparison run")
+    parser.add_argument(
+        "--fresh", action="store_true", help="time real calls (no recordings): drop-to-draft"
+    )
     args = parser.parse_args(argv)
-    mode = RecordingMode.LIVE if args.live else RecordingMode.REPLAY
+    mode = RecordingMode.LIVE if args.live or args.fresh else RecordingMode.REPLAY
     overrides = {"segment_model": args.segment, "extract_model": args.extract}
-    comparing = any(overrides.values()) or args.tag is not None
+    comparing = any(overrides.values()) or args.tag is not None or args.fresh
     settings = get_settings().model_copy(update={k: v for k, v in overrides.items() if v})
     root = CORPUS / "synthetic" if args.synthetic else CORPUS
     results = asyncio.run(
-        run_corpus(root, settings, holdout=args.holdout, mode=mode, only=args.packet)
+        run_corpus(
+            root, settings, holdout=args.holdout, mode=mode, only=args.packet, fresh=args.fresh
+        )
     )
 
     name = "report.holdout.json" if args.holdout else "report.json"
     if comparing:
-        name = f"report.{args.tag or 'compare'}{'.holdout' if args.holdout else ''}.json"
+        tag = args.tag or ("timing" if args.fresh else "compare")
+        name = f"report.{tag}{'.holdout' if args.holdout else ''}.json"
     summary = report(results, settings)
     (root / name).write_text(json.dumps(summary, indent=2, ensure_ascii=False), "utf-8")
     for r in results:
         accuracy = r.field_accuracy if r.field_accuracy is not None else "-"
         docs = f"{r.document_correct}/{r.document_total}"
-        print(f"{r.packet:40} {r.status:13} fields {accuracy}  docs {docs:6} ({r.expected_status})")
+        timing = f"  {r.seconds}s" if r.seconds is not None else ""
+        status = f"({r.expected_status}){timing}"
+        print(f"{r.packet:40} {r.status:13} fields {accuracy}  docs {docs:6} {status}")
     where = f"{root.relative_to(ROOT)}/{name}"
     print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> {where}")
     print(f"document type accuracy: {summary['document_type_accuracy']}")
