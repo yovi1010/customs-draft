@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from docuai.checks.catalogue import CheckInput, Tolerances, run_checks
 from docuai.checks.rules import RULES
 from docuai.draft.apply_commands import apply_commands
-from docuai.draft.commands import AcceptFinding, Command
+from docuai.draft.commands import AcceptFinding, Command, SetDocumentType
 from docuai.draft.derived import (
     allocate_deductions,
     header_totals_from_lines,
@@ -21,10 +21,11 @@ from docuai.draft.derived import (
 from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
 from docuai.draft.findings import Finding
 from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
-from docuai.draft.paths import HeaderPath, LinePath, parse_target
+from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.slots import build_slots
 from docuai.draft.template import DeclarationTemplate, apply_template
+from docuai.draft.upstream import mark_upstream
 from docuai.facts.observations import Observation
 
 
@@ -42,6 +43,12 @@ class ProjectionInputs(BaseModel):
 def project(inputs: ProjectionInputs) -> DraftState:
     commands = effective_commands(inputs.commands)
     documents, document_outcomes = resolve_documents(inputs.documents, commands)
+    typed = {
+        path.document_id
+        for c in commands
+        if isinstance(c, SetDocumentType) and isinstance(path := c.path, DocumentPath)
+    }
+    documents = mark_upstream(documents, inputs.observations, typed)
     slots = build_slots(inputs.observations, inputs.documents, documents)
     machine = header_totals_from_lines(
         sum_partial_documents(machine_draft(slots, inputs.precedence))

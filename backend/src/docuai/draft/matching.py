@@ -13,7 +13,7 @@ type when there are several (code does the arithmetic, rule 5).
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
 
-from docuai.core.text import fold
+from docuai.core.text import compact, trigram_similarity
 from docuai.draft.model import Candidate
 from docuai.draft.slots import RowSlots
 
@@ -70,7 +70,9 @@ def _sum(found: Sequence[Candidate]) -> Candidate:
 
 def _score(row: RowSlots, driver: RowSlots) -> float | None:
     article = _same_text(row.fields, driver.fields, "article_no")
-    description = _similarity(_text(row.fields, "description"), _text(driver.fields, "description"))
+    description = trigram_similarity(
+        _text(row.fields, "description"), _text(driver.fields, "description")
+    )
     if not article and description < MIN_DESCRIPTION:
         return None
     net_row, net_driver = _first(row.fields, "net_mass_kg"), _first(driver.fields, "net_mass_kg")
@@ -85,7 +87,7 @@ def _first(fields: Mapping[str, tuple[Candidate, ...]], name: str) -> Candidate 
 
 def _text(fields: Mapping[str, tuple[Candidate, ...]], name: str) -> str:
     first = _first(fields, name)
-    return fold(str(first.value)).replace(" ", "") if first is not None else ""
+    return compact(str(first.value)) if first is not None else ""
 
 
 def _same_text(
@@ -93,12 +95,3 @@ def _same_text(
 ) -> bool:
     left, right = _text(a, name), _text(b, name)
     return bool(left) and left == right
-
-
-def _similarity(a: str, b: str) -> float:
-    """Dice coefficient of character trigrams."""
-    grams_a = {a[i : i + 3] for i in range(len(a) - 2)}
-    grams_b = {b[i : i + 3] for i in range(len(b) - 2)}
-    if not grams_a or not grams_b:
-        return 0.0
-    return 2 * len(grams_a & grams_b) / (len(grams_a) + len(grams_b))

@@ -32,3 +32,18 @@ def fold(text: str) -> str:
 def _latin_if_mixed(word: str) -> str:
     scripts = {unicodedata.name(char, "").split(" ", 1)[0] for char in word}
     return word.translate(_TO_LATIN) if {"LATIN", "CYRILLIC"} <= scripts else word
+
+
+def compact(text: str) -> str:
+    """Folded and without spaces, so "BF 395" meets "BF395"."""
+    return fold(text).replace(" ", "")
+
+
+def trigram_similarity(a: str, b: str) -> float:
+    """Dice coefficient of the character trigrams of two compacted texts (0..1)."""
+    left, right = compact(a), compact(b)
+    grams_a = {left[i : i + 3] for i in range(len(left) - 2)}
+    grams_b = {right[i : i + 3] for i in range(len(right) - 2)}
+    if not grams_a or not grams_b:
+        return 0.0
+    return 2 * len(grams_a & grams_b) / (len(grams_a) + len(grams_b))

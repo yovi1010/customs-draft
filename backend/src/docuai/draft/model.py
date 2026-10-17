@@ -95,10 +95,11 @@ class ActiveDocument(_Frozen):
     doc_type: str
     excluded: bool = False
     superseded_by: str | None = None
+    upstream_of: str | None = None  # an earlier purchase in the chain (draft/upstream.py)
 
     @property
     def usable(self) -> bool:
-        return not self.excluded and self.superseded_by is None
+        return not self.excluded and self.superseded_by is None and self.upstream_of is None
 
 
 class OutcomeStatus(StrEnum):

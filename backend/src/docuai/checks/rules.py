@@ -160,6 +160,19 @@ def no_invoice(rule: Rule, data: CheckInput) -> Iterator[Finding]:
         )
 
 
+def upstream_invoices(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """DOC-03: an invoice for an earlier purchase in the chain is not used (draft/upstream.py)."""
+    for document in data.documents:
+        if document.upstream_of is not None and not document.excluded:
+            yield Finding(
+                rule_id=rule.rule_id,
+                severity=rule.severity,
+                targets=(f"documents[{document.document_id}]",),
+                message_key=rule.message_key,
+                params={},
+            )
+
+
 _MASS_FIELDS = ("row.net_mass_kg", "row.gross_mass_kg", "header.gross_mass_kg")
 _VALUE_FIELDS = ("row.amount", "header.invoice_total")
 
@@ -169,4 +182,5 @@ RULES: tuple[Rule, ...] = (
     Rule("VAL-01", Severity.DECISION, _VALUE_FIELDS, line_amounts_vs_total),
     Rule("CMD-01", Severity.DECISION, (), orphaned_commands),
     Rule("CMD-02", Severity.DECISION, (), stale_edits),
+    Rule("DOC-03", Severity.INFO, (), upstream_invoices),
 )

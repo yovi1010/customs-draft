@@ -34,6 +34,8 @@ HEADER_FIELDS: tuple[tuple[str, Callable[[InvoiceHeader], Value]], ...] = (
     ("header.gross_mass_kg", lambda h: h.gross_mass),
     ("header.packages_count", lambda h: h.packages_count),
     ("header.packages_kind", lambda h: h.packages_kind),
+    ("header.exporter_name", lambda h: h.seller_name),
+    ("header.importer_name", lambda h: h.buyer_name),
 )
 ROW_FIELDS: tuple[tuple[str, Callable[[InvoiceRow], Value]], ...] = (
     ("row.description", lambda r: r.description),

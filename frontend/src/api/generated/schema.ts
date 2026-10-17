@@ -178,6 +178,8 @@ export interface components {
             excluded: boolean;
             /** Superseded By */
             superseded_by?: string | null;
+            /** Upstream Of */
+            upstream_of?: string | null;
         };
         /** Body_post_packet_api_packets_post */
         Body_post_packet_api_packets_post: {

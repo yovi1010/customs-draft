@@ -1,0 +1,54 @@
+"""An upstream invoice (an earlier purchase in the chain) is not used for the draft."""
+
+from decimal import Decimal
+
+from builders import T0, doc, obs
+
+from docuai.checks.catalogue import load_tolerances
+from docuai.draft.commands import Command, SetDocumentType
+from docuai.draft.model import DraftState
+from docuai.draft.precedence import load_precedence
+from docuai.projection.project import ProjectionInputs, project
+
+MAKER = doc("maker", "commercial_invoice")  # manufacturer -> exporter
+SELLER = doc("seller", "commercial_invoice")  # exporter -> importer
+FACTS = (
+    obs("maker", "header.exporter_name", "Basell International Trading FZE"),
+    obs("maker", "header.importer_name", "PLASMAR PLASTIK VE KIMYA SAN. VE DIS. TIC. A.S"),
+    obs("maker", "header.invoice_total", "300.000,00"),
+    obs("maker", "row.description", "HOSTALEN CRP 100 BLACK", row_number=1),
+    obs("seller", "header.exporter_name", "PLASMAR PLASTİK VE KİMYA SANAYİ VE DIŞ TİCARET A.Ş."),
+    obs("seller", "header.importer_name", "SAİPOL LTD"),
+    obs("seller", "header.invoice_total", "30.000,00"),
+    obs("seller", "row.description", "PE - HDPE PIPE - HOSTALEN CRP100 BLACK", row_number=1),
+)
+
+
+def run(commands: tuple[Command, ...] = ()) -> DraftState:
+    return project(
+        ProjectionInputs(
+            documents=(MAKER, SELLER),
+            observations=FACTS,
+            commands=commands,
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+        )
+    )
+
+
+def test_the_invoice_to_the_exporter_is_upstream_and_not_used() -> None:
+    state = run()
+    assert [d.upstream_of for d in state.documents] == ["seller", None]
+    assert state.draft.header["invoice_total"].value == Decimal("30000.00")
+    assert len(state.draft.lines) == 1
+    assert [f.rule_id for f in state.findings if f.rule_id == "DOC-03"] == ["DOC-03"]
+
+
+def test_a_user_who_sets_the_type_overrides_the_detection() -> None:
+    command = SetDocumentType(
+        command_id="c1", packet_id="pkt-1", actor="usr-1", created_at=T0,
+        target="documents[maker].type", doc_type="commercial_invoice",
+    )  # fmt: skip
+    state = run((command,))
+    assert all(d.upstream_of is None for d in state.documents)
+    assert len(state.draft.lines) == 2

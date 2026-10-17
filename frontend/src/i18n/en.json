@@ -179,6 +179,8 @@
   "workspace.inspector.printed": "Printed: {text}",
   "workspace.inspector.sources": "Sources",
   "design.section.documentViewer": "DocumentViewer",
+  "workspace.finding.DOC-03.title": "Earlier invoice in the chain not used",
+  "workspace.finding.DOC-03.body": "This invoice's buyer sells the goods on another invoice in the packet, so it is an earlier purchase and its values are not used. If it is the invoice for this import, set its type above.",
   "workspace.finding.BLK-01.title": "No invoice found",
   "workspace.finding.BLK-01.body": "None of the {documents} documents was read as an invoice, so there are no goods lines. If one of them is the invoice, change its type above.",
   "design.section.banner": "Banner"
