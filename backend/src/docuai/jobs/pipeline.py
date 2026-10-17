@@ -21,8 +21,10 @@ from docuai.draft.documents import DocumentInfo
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import PrecedenceTable
 from docuai.draft.template import DeclarationTemplate
+from docuai.extract.builder import ExtractionResult
 from docuai.extract.evidence import DocumentPages
-from docuai.extract.invoice import InvoiceResult, extract_invoice
+from docuai.extract.invoice import extract_invoice
+from docuai.extract.packing_list import extract_packing_list
 from docuai.extract.segment import segment_file
 from docuai.facts.observations import Observation
 from docuai.ingest.ocr import OcrProvider, apply_ocr
@@ -33,10 +35,13 @@ from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import StructuredOutputError
 from docuai.projection.project import ProjectionInputs, project
 
-type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[InvoiceResult]]
+type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionResult]]
 
 # Registry extractor name -> implementation. A new extractor is a new entry (rule 6).
-EXTRACTORS: dict[str, Extractor] = {"extract_invoice.v2": extract_invoice}
+EXTRACTORS: dict[str, Extractor] = {
+    "extract_invoice.v2": extract_invoice,
+    "extract_packing_list.v1": extract_packing_list,
+}
 
 
 @dataclass(frozen=True)
@@ -137,7 +142,7 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
         document = segment.document
         extractor_name = types.extractor(document.doc_type)
         extractor = EXTRACTORS.get(extractor_name) if extractor_name else None
-        result: InvoiceResult | None = None
+        result: ExtractionResult | None = None
         if extractor is not None:
             try:
                 result = await extractor(document, deps.extract.client, deps.extract.model)

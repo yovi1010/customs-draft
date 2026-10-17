@@ -1,46 +1,13 @@
-"""What the model returns for an invoice: printed values with citations, nothing computed.
-
-Every value is the exact text printed on the document plus the short id of the line it
-was read from. The model does no arithmetic, conversion or comparison (rule 5): units
-come back as printed, numbers keep their own separators. Absent values are null.
-"""
+"""What the model returns for an invoice: printed values with citations (schemas/cited.py)."""
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import Field
+
+from docuai.extract.schemas.cited import Answer, Cited, CitedAmount, CitedQuantity
 
 
-class _Answer(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-
-class Cited(_Answer):
-    value: str = Field(description="The value exactly as printed (verbatim substring).")
-    line: str = Field(description="Short id of the line it is printed on, e.g. p1L12.")
-
-
-class CitedQuantity(_Answer):
-    value: str = Field(description="The number exactly as printed, e.g. 1.226,00.")
-    unit: str | None = Field(
-        description="The unit exactly as printed next to it or in its column heading, e.g. kg, MT."
-    )
-    line: str
-    unit_line: str | None = Field(
-        description="Short id of the line the unit is printed on (the heading's line if there)."
-    )
-
-
-class CitedAmount(_Answer):
-    value: str = Field(
-        description="The number exactly as printed, without any currency sign or code."
-    )
-    currency: str | None = Field(
-        description="The currency sign or code printed next to the number (e.g. EUR, $), or null."
-    )
-    line: str
-
-
-class InvoiceHeader(_Answer):
+class InvoiceHeader(Answer):
     invoice_number: Cited | None
     invoice_date: Cited | None
     currency: Cited | None
@@ -56,7 +23,7 @@ class InvoiceHeader(_Answer):
     buyer_name: Cited | None
 
 
-class InvoiceRow(_Answer):
+class InvoiceRow(Answer):
     lines: list[str] = Field(description="Short ids of every line this goods row spans.")
     description: Cited
     article_no: Cited | None
@@ -69,7 +36,7 @@ class InvoiceRow(_Answer):
     packages_count: Cited | None
 
 
-class InvoiceAdjustment(_Answer):
+class InvoiceAdjustment(Answer):
     label: Cited = Field(description="What the adjustment is, as printed, e.g. Credit Note.")
     kind: Literal["deduction", "charge"] = Field(
         description="deduction: lowers the price of these goods (discount, rebate, credit"
@@ -78,7 +45,7 @@ class InvoiceAdjustment(_Answer):
     amount: CitedAmount
 
 
-class InvoiceExtraction(_Answer):
+class InvoiceExtraction(Answer):
     decimal_separator: Literal[",", "."] | None = Field(
         description="The decimal separator the document uses for amounts, if you can tell."
     )

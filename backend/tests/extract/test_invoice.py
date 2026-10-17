@@ -152,7 +152,7 @@ async def test_the_only_row_takes_the_invoice_totals(tmp_path: Path) -> None:
     gross = [o for o in result.observations if o.field_key == "row.gross_mass_kg"]
     assert [(o.raw_value, o.normalized_value) for o in gross] == [("1,226", "1226")]
     assert gross[0].derivation is not None
-    assert gross[0].derivation.operation == "invoice_total_of_its_only_row"
+    assert gross[0].derivation.operation == "total_of_its_only_row"
 
 
 async def test_a_quantity_in_tonnes_is_the_row_net_mass(tmp_path: Path) -> None:
