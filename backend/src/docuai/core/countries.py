@@ -66,10 +66,23 @@ def country_code(printed: str) -> str | None:
     return _names().get(fold(stripped))
 
 
-def place_without_country(printed: str) -> str:
-    """'Varna, Bulgaria' -> 'Varna': a trailing country name after a comma or slash is dropped."""
+def _trailing_country(printed: str) -> tuple[str, str] | None:
+    """('Varna', 'BG') for 'Varna, Bulgaria': a country after the last comma or slash."""
     for separator in (",", "/"):
         head, found, tail = printed.rpartition(separator)
-        if found and head.strip() and country_code(tail) is not None:
-            return place_without_country(head.strip())
-    return printed.strip()
+        code = country_code(tail) if found and head.strip() else None
+        if code is not None:
+            return head.strip(), code
+    return None
+
+
+def place_without_country(printed: str) -> str:
+    """'Varna, Bulgaria' -> 'Varna': a trailing country name after a comma or slash is dropped."""
+    split = _trailing_country(printed)
+    return place_without_country(split[0]) if split else printed.strip()
+
+
+def country_of_place(printed: str) -> str | None:
+    """'Gaziantep/Turkey' -> 'TR', 'Turkey' -> 'TR'; a place without a country -> None."""
+    split = _trailing_country(printed)
+    return split[1] if split else country_code(printed)

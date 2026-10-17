@@ -8,9 +8,9 @@ types:
   proforma_invoice: {tier: 1, extractor: extract_invoice.v2, invoice_like: true, description: "An invoice for the goods issued before shipment and titled proforma."}
   e_invoice: {tier: 3, extractor: null, description: "National electronic invoice (e.g. Turkish e-Fatura) issued next to the commercial invoice."}
   packing_list: {tier: 1, extractor: extract_packing_list.v1, description: "Packages, weights and contents per package or line, usually without prices. Titled packing list, packing specification or weight list."}
-  cmr: {tier: 1, extractor: null, description: "CMR international road consignment note."}
-  bill_of_lading: {tier: 1, extractor: null, description: "Bill of lading for sea freight."}
-  sea_waybill: {tier: 1, extractor: null, description: "Sea waybill (non-negotiable)."}
+  cmr: {tier: 1, extractor: extract_transport.v1, description: "CMR international road consignment note."}
+  bill_of_lading: {tier: 1, extractor: extract_transport.v1, description: "Bill of lading for sea freight."}
+  sea_waybill: {tier: 1, extractor: extract_transport.v1, description: "Sea waybill (non-negotiable)."}
   air_waybill: {tier: 1, extractor: null, description: "Air waybill (AWB)."}
   rail_waybill: {tier: 1, extractor: null, description: "Rail consignment note (CIM/SMGS)."}
   eur1: {tier: 2, extractor: null, description: "The EUR.1 movement certificate form (preferential origin), titled EUR.1. A chamber-of-commerce certificate of origin is certificate_of_origin."}

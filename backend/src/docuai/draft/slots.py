@@ -11,7 +11,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
-from docuai.core.countries import country_code, place_without_country
+from docuai.core.countries import country_of_place, place_without_country
 from docuai.core.currencies import currency_code
 from docuai.core.incoterms import incoterm_code
 from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
@@ -60,7 +60,7 @@ def normalize_value(
     if kind.is_numeric:
         return _number(kind, text, separator)
     if kind is ValueKind.COUNTRY:
-        return country_code(text)
+        return country_of_place(text)
     if kind is ValueKind.CURRENCY:
         return currency_code(text)
     if kind is ValueKind.INCOTERM:

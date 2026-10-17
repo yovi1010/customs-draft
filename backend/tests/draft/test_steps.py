@@ -76,6 +76,12 @@ def test_codes_and_units_are_normalised() -> None:
         == "PX"
     )
     assert normalize(ValueKind.PACKAGE_KIND, obs("pl", "header.packages_kind", "pcs"), None) is None
+    dispatch = obs("cmr", "header.country_of_dispatch", "GAZIANTEP/TURKEY")
+    assert normalize(ValueKind.COUNTRY, dispatch, None) == "TR"  # a place with its country
+    assert (
+        normalize(ValueKind.COUNTRY, obs("cmr", "header.country_of_dispatch", "IZMIR"), None)
+        is None
+    )
 
 
 def test_slots_skip_unusable_documents_and_unknown_keys() -> None:

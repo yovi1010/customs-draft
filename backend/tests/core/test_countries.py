@@ -1,6 +1,6 @@
 import pytest
 
-from docuai.core.countries import country_code, is_country_code
+from docuai.core.countries import country_code, country_of_place, is_country_code
 
 
 @pytest.mark.parametrize(
@@ -36,3 +36,15 @@ def test_unknown_or_non_country_names_are_not_guessed(printed: str) -> None:
 def test_codes_are_iso_alpha2() -> None:
     assert is_country_code("bg")
     assert not is_country_code("EU")
+
+
+@pytest.mark.parametrize(
+    ("printed", "code"),
+    [
+        ("GAZİANTEP/TURKEY", "TR"), ("Varna, Bulgaria", "BG"), ("İSTANBUL/ TR", "TR"),
+        ("MERSIN/TUR\u041aEY", "TR"),  # OCR put a Cyrillic KA into a Latin word
+        ("TÜRKİYE", "TR"), ("ISTANBUL", None), ("Hamburg, Halle 4", None), ("", None),
+    ],
+)  # fmt: skip
+def test_the_country_of_a_printed_place(printed: str, code: str | None) -> None:
+    assert country_of_place(printed) == code

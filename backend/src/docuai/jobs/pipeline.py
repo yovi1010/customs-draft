@@ -26,6 +26,7 @@ from docuai.extract.evidence import DocumentPages
 from docuai.extract.invoice import extract_invoice
 from docuai.extract.packing_list import extract_packing_list
 from docuai.extract.segment import segment_file
+from docuai.extract.transport import extract_transport
 from docuai.facts.observations import Observation
 from docuai.ingest.ocr import OcrProvider, apply_ocr
 from docuai.ingest.pdf import UnreadableFileError
@@ -41,6 +42,7 @@ type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionR
 EXTRACTORS: dict[str, Extractor] = {
     "extract_invoice.v2": extract_invoice,
     "extract_packing_list.v1": extract_packing_list,
+    "extract_transport.v1": extract_transport,
 }
 
 
