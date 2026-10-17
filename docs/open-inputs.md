@@ -23,7 +23,7 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 
 | # | What | Where |
 |---|---|---|
-| 6 | **Verify the 10 corpus `expected.json` files** and set `"status": "verified"`. Until then the corpus score measures against drafts. Recurring doubts: package kind (filed PC vs documents' JB/PX), origin (filed EU vs BE/DE), the SET_4 second CMR, SET_3 `DOC-01` (are transit declarations transport documents?), SET_7 being an H2 warehousing declaration, and whether a credit note's amount belongs in the invoice total (SET_6). | each packet's `notes.md` lists its doubts |
+| 6 | **Verify the 10 corpus `expected.json` files** and set `"status": "verified"`. *Deferred until the application is released for testing (decided 2026-10-17).* Until then the corpus score measures against drafts. Recurring doubts: package kind (filed PC vs documents' JB/PX), origin (filed EU vs BE/DE), the SET_4 second CMR, SET_3 `DOC-01` (are transit declarations transport documents?), SET_7 being an H2 warehousing declaration, and whether a credit note's amount belongs in the invoice total (SET_6). | each packet's `notes.md` lists its doubts |
 | 7 | **Bulgarian UI glossary** (DESIGN.md §8) and the bg catalogue wording | `frontend/src/i18n/bg.json` |
 | 8 | **EUCDM DE numbers** marked "verify" in the field registry: delivery-terms sub-elements, item price, exporter | `backend/src/docuai/draft/field_keys.py` |
 | 9 | **SET_1 `files/11-atr.pdf`** (7 MB) was classified without being read: confirm it is the 10 German A.TRs | `corpus/packets/de-hdpe-granules-road-2024/notes.md` |
