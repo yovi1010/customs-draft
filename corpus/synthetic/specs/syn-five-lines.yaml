@@ -1,0 +1,80 @@
+packet: syn-five-lines
+purpose: Five lines with article numbers, matched to the packing list.
+declaration_date: '2026-09-15'
+seller:
+  name: Anatolia Polymer Ltd
+  address: Organize Sanayi 12, Gebze
+  country: Turkey
+buyer:
+  name: Balkan Trade OOD
+  address: bul. Bulgaria 15, Sofia
+  country: Bulgaria
+invoice_number: INV-9946
+invoice_date: '2026-09-01'
+currency: EUR
+incoterm: FCA
+incoterm_place: Istanbul
+decimal: .
+package_kind: pallets
+package_code: PX
+unit_code: PCE
+dispatch_country: TR
+lines:
+- description: Steel flange PN16 DN50
+  article: FL-50
+  quantity: '300'
+  unit: PCS
+  amount: '4200.00'
+  net_kg: '900'
+  gross_kg: '940'
+  packages: 2
+  origin: Turkey
+- description: Steel flange PN16 DN80
+  article: FL-80
+  quantity: '200'
+  unit: PCS
+  amount: '5100.00'
+  net_kg: '1200'
+  gross_kg: '1240'
+  packages: 3
+  origin: Turkey
+- description: Steel flange PN16 DN100
+  article: FL-100
+  quantity: '150'
+  unit: PCS
+  amount: '6300.00'
+  net_kg: '1500'
+  gross_kg: '1540'
+  packages: 3
+  origin: Turkey
+- description: Steel flange PN16 DN150
+  article: FL-150
+  quantity: '80'
+  unit: PCS
+  amount: '7800.00'
+  net_kg: '1800'
+  gross_kg: '1840'
+  packages: 4
+  origin: Turkey
+- description: Steel flange PN16 DN200
+  article: FL-200
+  quantity: '40'
+  unit: PCS
+  amount: '6400.00'
+  net_kg: '1600'
+  gross_kg: '1640'
+  packages: 4
+  origin: Turkey
+documents:
+- type: commercial_invoice
+  file: 01-invoice.pdf
+- type: packing_list
+  file: 02-packing-list.pdf
+- type: cmr
+  file: 03-cmr.pdf
+- type: freight_invoice
+  file: 04-freight-invoice.pdf
+  amount: '850.00'
+findings:
+  must_not:
+  - LINE-01

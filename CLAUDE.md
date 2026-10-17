@@ -75,6 +75,8 @@ uv run poe web-e2e       # Playwright: /design screenshots in bg and en (DESIGN.
 
 uv run poe corpus        # replay the development packets through the pipeline and score them
 uv run poe corpus-record # live provider calls, refresh recordings (needs keys in .env)
+uv run poe synth        # render corpus/synthetic/specs/*.yaml into synthetic packets
+uv run poe corpus-synthetic  # score the synthetic packets on their own (add --live to record)
 
 ## Definition of done
 

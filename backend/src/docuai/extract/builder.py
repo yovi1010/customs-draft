@@ -16,7 +16,7 @@ from docuai.core.units import UnitFamily, to_kg, unit_family
 from docuai.draft.field_keys import is_registered
 from docuai.extract.citations import Citation, cite
 from docuai.extract.evidence import DocumentPages, Evidence
-from docuai.extract.schemas.cited import CitedQuantity, Value
+from docuai.extract.schemas.cited import CitedAmount, CitedQuantity, Value
 from docuai.facts.observations import (
     ExtractionSourceRowIdentity,
     Observation,
@@ -41,6 +41,18 @@ class ExtractionResult(BaseModel):
     extractor_version: str
     trace: CallTrace
     problems: tuple[str, ...]  # e.g. citations to lines that don't exist
+
+
+def printed_numbers(answer: BaseModel) -> list[str]:
+    """Every number the answer cites (quantities and amounts), for document_separator()."""
+    found: list[str] = []
+    for _, value in answer:
+        for item in value if isinstance(value, list | tuple) else (value,):
+            if isinstance(item, CitedQuantity | CitedAmount):
+                found.append(item.value)
+            elif isinstance(item, BaseModel):
+                found.extend(printed_numbers(item))
+    return found
 
 
 class ObservationBuilder:

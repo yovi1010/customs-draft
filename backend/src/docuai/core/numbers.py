@@ -15,6 +15,7 @@ This module and core/validators are the only places allowed to use ``re``.
 """
 
 import re
+from collections.abc import Iterable
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Literal, Self
 
@@ -119,6 +120,22 @@ class ExactCustomsNumber(BaseModel):
                 "rounding_applied": rounded != self.value,
             }
         )
+
+
+def document_separator(
+    printed: Iterable[str], stated: DecimalSeparator | None
+) -> DecimalSeparator | None:
+    """The document's decimal separator, decided by its own unambiguous numbers.
+
+    When every number that settles it ("18,240.00", "1.250,00", "1250.00") agrees, that
+    separator wins over the one the model stated; otherwise the stated one stands.
+    """
+    found = {
+        separator
+        for text in printed
+        if ("," in text or "." in text) and (separator := _infer_separator(text)) is not None
+    }
+    return found.pop() if len(found) == 1 else stated
 
 
 def _infer_separator(token: str) -> DecimalSeparator | None:

@@ -1,0 +1,50 @@
+packet: syn-exw-no-freight
+purpose: 'EXW without any freight amount: freight must be added (INC-01).'
+declaration_date: '2026-09-15'
+seller:
+  name: Anatolia Polymer Ltd
+  address: Organize Sanayi 12, Gebze
+  country: Turkey
+buyer:
+  name: Balkan Trade OOD
+  address: bul. Bulgaria 15, Sofia
+  country: Bulgaria
+invoice_number: INV-2324
+invoice_date: '2026-09-01'
+currency: EUR
+incoterm: EXW
+incoterm_place: Istanbul
+decimal: .
+package_kind: pallets
+package_code: PX
+unit_code: PCE
+dispatch_country: TR
+lines:
+- description: Ball valve DN50
+  article: BV-50
+  quantity: '240'
+  unit: PCS
+  amount: '18240.00'
+  net_kg: '1100'
+  gross_kg: '1180'
+  packages: 4
+  origin: Turkey
+- description: Gate valve DN80
+  article: GV-80
+  quantity: '120'
+  unit: PCS
+  amount: '30080.00'
+  net_kg: '2250'
+  gross_kg: '2390'
+  packages: 6
+  origin: Turkey
+documents:
+- type: commercial_invoice
+  file: 01-invoice.pdf
+- type: packing_list
+  file: 02-packing-list.pdf
+- type: cmr
+  file: 03-cmr.pdf
+findings:
+  must:
+  - INC-01

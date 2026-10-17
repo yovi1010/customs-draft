@@ -9,7 +9,7 @@
   "properties": {
     "packet": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "status": {
-      "description": "draft: pre-filled, not yet checked by a broker; never ground truth. verified: checked by a broker.",
+      "description": "draft: pre-filled, not yet checked by a broker; never ground truth. verified: checked by a broker, or generated from a synthetic spec (the spec is the ground truth).",
       "enum": ["draft", "verified"]
     },
     "split": {

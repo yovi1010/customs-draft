@@ -7,7 +7,8 @@ whose country it can read (core/countries.py) as the country of dispatch.
 
 from docuai.core.countries import country_of_place
 from docuai.core.ids import stable_sha256
-from docuai.extract.builder import ExtractionResult, ObservationBuilder
+from docuai.core.numbers import document_separator
+from docuai.extract.builder import ExtractionResult, ObservationBuilder, printed_numbers
 from docuai.extract.evidence import DocumentPages, build_evidence
 from docuai.extract.schemas.cited import Cited
 from docuai.extract.schemas.transport import TransportExtraction, TransportHeader
@@ -59,8 +60,9 @@ async def extract_transport(
         params=PARAMS,
     )
     version, config = extractor_version(model)
+    separator = document_separator(printed_numbers(answer), answer.decimal_separator)
     builder = ObservationBuilder(
-        document, evidence, answer.decimal_separator,
+        document, evidence, separator,
         extractor=EXTRACTOR, version=version, config=config,
     )  # fmt: skip
     header = answer.header
@@ -70,4 +72,4 @@ async def extract_transport(
     builder.add("header.packages_kind", header.packages_kind)
     builder.add("document.shipper", header.shipper)  # for upstream detection (draft/upstream.py)
     builder.add("document.consignee", header.consignee)
-    return builder.result(answer.decimal_separator, trace)
+    return builder.result(separator, trace)

@@ -1,0 +1,106 @@
+# Printed labels per language for the synthetic documents. A language is a new block.
+en:
+  invoice: COMMERCIAL INVOICE
+  packing_list: PACKING LIST
+  cmr: INTERNATIONAL CONSIGNMENT NOTE CMR
+  coo: CERTIFICATE OF ORIGIN
+  freight: FREIGHT INVOICE
+  atr: A.TR MOVEMENT CERTIFICATE
+  number: 'No'
+  date: Date
+  seller: Seller
+  buyer: Buyer
+  terms: Delivery terms
+  description: Description
+  article: Article
+  quantity: Quantity
+  unit: Unit
+  amount: Amount
+  origin: Origin
+  total: Total
+  credit: Credit note
+  packages: Packages
+  net: Net weight (kg)
+  gross: Gross weight (kg)
+  total_gross: Total gross weight
+  total_net: Total net weight
+  sender: 1 Sender
+  consignee: 2 Consignee
+  taking_over: 4 Place and date of taking over the goods
+  pkg_count: 7 Number of packages
+  packing: 8 Method of packing
+  cmr_gross: 11 Gross weight in kg
+  country_of_origin: Country of origin
+  invoice_ref: Invoice
+  transport: Transport
+  exporter: Exporter
+de:
+  invoice: HANDELSRECHNUNG
+  packing_list: PACKLISTE
+  cmr: INTERNATIONALER FRACHTBRIEF CMR
+  coo: URSPRUNGSZEUGNIS
+  freight: FRACHTRECHNUNG
+  atr: WARENVERKEHRSBESCHEINIGUNG A.TR
+  number: Nr.
+  date: Datum
+  seller: Verkäufer
+  buyer: Käufer
+  terms: Lieferbedingungen
+  description: Bezeichnung
+  article: Artikel
+  quantity: Menge
+  unit: Einheit
+  amount: Betrag
+  origin: Ursprung
+  total: Gesamtbetrag
+  credit: Gutschrift
+  packages: Packstücke
+  net: Nettogewicht (kg)
+  gross: Bruttogewicht (kg)
+  total_gross: Bruttogewicht gesamt
+  total_net: Nettogewicht gesamt
+  sender: 1 Absender
+  consignee: 2 Empfänger
+  taking_over: 4 Ort und Tag der Übernahme des Gutes
+  pkg_count: 7 Anzahl der Packstücke
+  packing: 8 Art der Verpackung
+  cmr_gross: 11 Bruttogewicht in kg
+  country_of_origin: Ursprungsland
+  invoice_ref: Rechnung
+  transport: Transport
+  exporter: Ausführer
+tr:
+  invoice: TİCARİ FATURA
+  packing_list: ÇEKİ LİSTESİ
+  cmr: ULUSLARARASI HAMULE SENEDİ CMR
+  coo: MENŞE ŞAHADETNAMESİ
+  freight: NAVLUN FATURASI
+  atr: A.TR DOLAŞIM BELGESİ
+  number: 'No'
+  date: Tarih
+  seller: Satıcı
+  buyer: Alıcı
+  terms: Teslim şekli
+  description: Mal tanımı
+  article: Ürün kodu
+  quantity: Miktar
+  unit: Birim
+  amount: Tutar
+  origin: Menşe
+  total: Toplam
+  credit: Alacak dekontu
+  packages: Koli
+  net: Net ağırlık (kg)
+  gross: Brüt ağırlık (kg)
+  total_gross: Toplam brüt ağırlık
+  total_net: Toplam net ağırlık
+  sender: 1 Gönderici
+  consignee: 2 Alıcı
+  taking_over: 4 Malın teslim alındığı yer ve tarih
+  pkg_count: 7 Koli adedi
+  packing: 8 Ambalaj şekli
+  cmr_gross: 11 Brüt ağırlık kg
+  country_of_origin: Menşe ülkesi
+  invoice_ref: Fatura
+  transport: Taşıma
+  exporter: İhracatçı

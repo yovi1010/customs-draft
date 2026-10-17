@@ -44,6 +44,8 @@ no-regex = "python tools/check_no_regex.py"
 corpus-check = "python tools/check_corpus.py"
 corpus = "python -m tools.corpus"
 corpus-record = "python -m tools.corpus --live"
+synth = "python -m tools.synth"
+corpus-synthetic = "python -m tools.corpus --synthetic"
 api-types = "python tools/api_types.py"
 api-types-check = "python tools/api_types.py --check"
 api = "uvicorn docuai.api.app:app --reload --port 8000"
@@ -88,6 +90,12 @@ mypy_path = ["backend/src", "backend/tests"]
 # pypdfium2 ships no type information; ingest/pdf.py is the only module that uses it
 # and it types every value it hands to the rest of the code.
 module = ["pypdfium2", "pypdfium2.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# reportlab ships no type information; only the synthetic packet renderer (tools/synth) and
+# the test fixtures draw PDFs with it.
+module = ["reportlab", "reportlab.*"]
 ignore_missing_imports = true
 
 # ---------------------------------------------------------------- pytest

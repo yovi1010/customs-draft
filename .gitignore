@@ -30,3 +30,5 @@ Thumbs.db
 # Playwright output
 test-results/
 playwright-report/
+corpus/synthetic/packets/*/recordings/
+corpus/synthetic/report*.json

@@ -2,6 +2,7 @@
 
     uv run poe corpus                  # development packets, replay mode (no network)
     uv run poe corpus --holdout        # holdout packets: only at the end of a milestone
+    uv run poe corpus --synthetic      # synthetic packets (corpus/synthetic), scored on their own
     uv run poe corpus-record           # live: call providers, refresh recordings (needs keys)
     uv run poe corpus --save-baseline  # write corpus/baseline.json (scores only, committed)
     uv run poe corpus-record --extract openai:gpt-5.5 --tag gpt55   # model comparison
@@ -157,6 +158,7 @@ def regressions(results: list[PacketScore], baseline: dict[str, str]) -> list[st
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="corpus")
     parser.add_argument("--holdout", action="store_true", help="score the holdout packets")
+    parser.add_argument("--synthetic", action="store_true", help="score the synthetic packets")
     parser.add_argument("--live", action="store_true", help="call providers and record responses")
     parser.add_argument("--packet", help="run one packet by id")
     parser.add_argument("--save-baseline", action="store_true", help="write corpus/baseline.json")
@@ -168,27 +170,29 @@ def main(argv: list[str]) -> int:
     overrides = {"segment_model": args.segment, "extract_model": args.extract}
     comparing = any(overrides.values()) or args.tag is not None
     settings = get_settings().model_copy(update={k: v for k, v in overrides.items() if v})
+    root = CORPUS / "synthetic" if args.synthetic else CORPUS
     results = asyncio.run(
-        run_corpus(CORPUS, settings, holdout=args.holdout, mode=mode, only=args.packet)
+        run_corpus(root, settings, holdout=args.holdout, mode=mode, only=args.packet)
     )
 
     name = "report.holdout.json" if args.holdout else "report.json"
     if comparing:
         name = f"report.{args.tag or 'compare'}{'.holdout' if args.holdout else ''}.json"
     summary = report(results, settings)
-    (CORPUS / name).write_text(json.dumps(summary, indent=2, ensure_ascii=False), "utf-8")
+    (root / name).write_text(json.dumps(summary, indent=2, ensure_ascii=False), "utf-8")
     for r in results:
         accuracy = r.field_accuracy if r.field_accuracy is not None else "-"
         docs = f"{r.document_correct}/{r.document_total}"
         print(f"{r.packet:40} {r.status:13} fields {accuracy}  docs {docs:6} ({r.expected_status})")
-    print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> corpus/{name}")
+    where = f"{root.relative_to(ROOT)}/{name}"
+    print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> {where}")
     print(f"document type accuracy: {summary['document_type_accuracy']}")
     print(f"findings: {summary['findings']}")
     print(f"llm: {summary['llm']}")
     if comparing:
         return 0
 
-    baseline_path = CORPUS / "baseline.json"
+    baseline_path = root / "baseline.json"
     scores = {r.packet: str(r.field_accuracy) for r in results if r.field_accuracy is not None}
     if args.save_baseline:
         baseline_path.write_text(json.dumps(scores, indent=2, sort_keys=True) + "\n", "utf-8")

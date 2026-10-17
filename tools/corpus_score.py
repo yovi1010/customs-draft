@@ -61,6 +61,7 @@ class ExpectedPacket(BaseModel):
     packet: str
     status: Literal["draft", "verified"]
     split: Literal["development", "holdout"]
+    declaration_date: str | None = None
     documents: list[ExpectedDocument]
     header: dict[str, str]
     lines: list[ExpectedLine]

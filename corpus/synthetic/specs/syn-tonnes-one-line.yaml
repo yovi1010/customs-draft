@@ -1,0 +1,39 @@
+packet: syn-tonnes-one-line
+purpose: 'One line invoiced in tonnes, no packing list: net mass from the quantity.'
+declaration_date: '2026-09-15'
+seller:
+  name: Anatolia Polymer Ltd
+  address: Organize Sanayi 12, Gebze
+  country: Turkey
+buyer:
+  name: Balkan Trade OOD
+  address: bul. Bulgaria 15, Sofia
+  country: Bulgaria
+invoice_number: INV-9589
+invoice_date: '2026-09-01'
+currency: EUR
+incoterm: FCA
+incoterm_place: Istanbul
+decimal: .
+package_kind: pallets
+package_code: PX
+unit_code: TNE
+dispatch_country: TR
+lines:
+- description: PVC resin K67
+  article: PVC-67
+  quantity: '20'
+  unit: MT
+  amount: '18400.00'
+  net_kg: '20000'
+  gross_kg: '20320'
+  packages: 16
+  origin: Turkey
+documents:
+- type: commercial_invoice
+  file: 01-invoice.pdf
+- type: cmr
+  file: 03-cmr.pdf
+- type: freight_invoice
+  file: 04-freight-invoice.pdf
+  amount: '850.00'

@@ -1,0 +1,22 @@
+{
+  "syn-atr-no-origin": "1.000",
+  "syn-basic-fca": "1.000",
+  "syn-cif-no-freight": "1.000",
+  "syn-credit-note": "1.000",
+  "syn-exw-no-freight": "1.000",
+  "syn-exw-with-freight": "1.000",
+  "syn-five-lines": "1.000",
+  "syn-german": "1.000",
+  "syn-mass-disagree": "1.000",
+  "syn-merged-pdf": "1.000",
+  "syn-no-transport": "1.000",
+  "syn-origin-mismatch": "1.000",
+  "syn-packages-disagree": "1.000",
+  "syn-pallets-vs-bags": "1.000",
+  "syn-scan-cmr": "1.000",
+  "syn-scan-invoice": "1.000",
+  "syn-tonnes-one-line": "1.000",
+  "syn-total-mismatch": "1.000",
+  "syn-turkish": "0.917",
+  "syn-two-lines-no-pl": "1.000"
+}

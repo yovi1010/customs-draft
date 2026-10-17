@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from docuai.core.numbers import ExactCustomsNumber
+from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber, document_separator
 
 
 @pytest.mark.parametrize(
@@ -66,3 +66,19 @@ def test_quantize_rounds_half_up_and_records_it() -> None:
     assert rounded.rounding_applied
     assert rounded.currency_mismatch
     assert number.value == Decimal("2.345")  # the original is unchanged
+
+
+@pytest.mark.parametrize(
+    ("printed", "stated", "decided"),
+    [
+        (["240.000", "18,240.00"], ",", "."),  # the amount settles it; the model was wrong
+        (["1.250,00", "20.250,00"], ".", ","),
+        (["240.000", "1.226"], ",", ","),  # nothing settles it: the stated one stands
+        (["18,240.00", "1.250,00"], ".", "."),  # the document contradicts itself: stated
+        ([], None, None),
+    ],
+)  # fmt: skip
+def test_the_documents_own_numbers_decide_its_separator(
+    printed: list[str], stated: DecimalSeparator | None, decided: DecimalSeparator | None
+) -> None:
+    assert document_separator(printed, stated) == decided

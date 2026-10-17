@@ -1,0 +1,82 @@
+{
+  "packet": "syn-total-mismatch",
+  "status": "verified",
+  "split": "development",
+  "declaration_date": "2026-09-15",
+  "documents": [
+    {
+      "file": "01-invoice.pdf",
+      "pages": "1",
+      "type": "commercial_invoice"
+    },
+    {
+      "file": "02-packing-list.pdf",
+      "pages": "1",
+      "type": "packing_list"
+    },
+    {
+      "file": "03-cmr.pdf",
+      "pages": "1",
+      "type": "cmr"
+    },
+    {
+      "file": "04-freight-invoice.pdf",
+      "pages": "1",
+      "type": "freight_invoice"
+    }
+  ],
+  "header": {
+    "declaration_type": "IM",
+    "additional_declaration_type": "A",
+    "invoice_currency": "EUR",
+    "invoice_total": "48000.00",
+    "incoterm": "FCA",
+    "incoterm_place": "Istanbul",
+    "gross_mass_kg": "3570",
+    "packages_count": "10",
+    "packages_kind": "PX",
+    "country_of_dispatch": "TR"
+  },
+  "lines": [
+    {
+      "match": {
+        "description_contains": "Ball valve DN50"
+      },
+      "quantity": "240",
+      "unit": "PCE",
+      "amount": "18240.00",
+      "origin": "TR",
+      "net_mass_kg": "1100",
+      "gross_mass_kg": "1180",
+      "packages_count": "4"
+    },
+    {
+      "match": {
+        "description_contains": "Gate valve DN80"
+      },
+      "quantity": "120",
+      "unit": "PCE",
+      "amount": "30080.00",
+      "origin": "TR",
+      "net_mass_kg": "2250",
+      "gross_mass_kg": "2390",
+      "packages_count": "6"
+    }
+  ],
+  "findings": {
+    "must": [
+      "VAL-01"
+    ],
+    "must_not": [
+      "DOC-03",
+      "MASS-02",
+      "VAL-02"
+    ]
+  },
+  "ignore": [
+    "header.exporter_name",
+    "header.importer_name",
+    "header.importer_eori",
+    "header.declarant_eori"
+  ]
+}

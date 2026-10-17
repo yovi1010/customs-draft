@@ -85,7 +85,8 @@ corpus/packets/<packet-id>/
 
 1. **Real packets: all 10.** A broker writes `expected.json` for each one once. That file is the ground truth.
 2. **Holdout: 3 of the 10.** Never look at them while tuning prompts or rules. Score them only at the end of each milestone. This protects against quietly tuning the system to the other 7.
-3. **Synthetic packets** (from M2). A generator (`corpus/generator/`) renders invoices, packing lists and CMRs as PDFs, and as degraded "scans", from a YAML spec with known ground truth.
+3. **Synthetic packets** (from M2). A generator (`tools/synth/`, `uv run poe synth`) renders invoices, packing lists, CMRs, certificates of origin, A.TRs and freight invoices as PDFs, and as degraded "scans", from a YAML spec with known ground truth (`corpus/synthetic/specs/`). The rendered packets (`corpus/synthetic/packets/`, committed) get an `expected.json` derived from the spec by precedence, and are scored with `uv run poe corpus-synthetic` against their own baseline.
+   - 20 packets cover: pallets vs bags, EXW with and without freight, CIF, origin mismatch, A.TR, merged PDF, German and Turkish documents with `1.234,56` numbers, scanned invoice and CMR, mass and package disagreements, no transport document, a credit note, five matched lines, a total mismatch, tonnes on one line, no packing list.
    - They are a cheap way to cover each rule: pallets vs pieces, EXW without freight, origin mismatch, merged PDFs, other languages, handwriting-style fields.
    - They can also contain deliberate inconsistencies.
    - They test logic and layout variety, but they don't replace real packets, and they're scored separately.

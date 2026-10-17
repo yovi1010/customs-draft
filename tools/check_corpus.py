@@ -94,7 +94,12 @@ def main() -> int:
     validator = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
     errors = registry_mismatches(schema)
     warnings: list[str] = []
-    packets = sorted(p for p in (CORPUS / "packets").glob("*") if p.is_dir())
+    packets = sorted(
+        p
+        for root in (CORPUS / "packets", CORPUS / "synthetic" / "packets")
+        for p in root.glob("*")
+        if p.is_dir()
+    )
     for packet_dir in packets:
         packet_errs, packet_warns = packet_errors(packet_dir, validator)
         errors += packet_errs

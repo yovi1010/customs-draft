@@ -1,0 +1,48 @@
+packet: syn-pallets-vs-bags
+purpose: 'The CMR counts 10 pallets, the packing list 480 bags: different kinds, no
+  conflict.'
+declaration_date: '2026-09-15'
+seller:
+  name: Anatolia Polymer Ltd
+  address: Organize Sanayi 12, Gebze
+  country: Turkey
+buyer:
+  name: Balkan Trade OOD
+  address: bul. Bulgaria 15, Sofia
+  country: Bulgaria
+invoice_number: INV-5593
+invoice_date: '2026-09-01'
+currency: EUR
+incoterm: FCA
+incoterm_place: Istanbul
+decimal: .
+package_kind: bags
+package_code: BG
+unit_code: KGM
+dispatch_country: TR
+lines:
+- description: PVC resin K67
+  article: PVC-67
+  quantity: '20000'
+  unit: KG
+  amount: '18400.00'
+  net_kg: '20000'
+  gross_kg: '20320'
+  packages: 16
+  origin: Turkey
+documents:
+- type: commercial_invoice
+  file: 01-invoice.pdf
+- type: packing_list
+  file: 02-packing-list.pdf
+- type: cmr
+  file: 03-cmr.pdf
+  overrides:
+    packages: 10
+    package_kind: pallets
+- type: freight_invoice
+  file: 04-freight-invoice.pdf
+  amount: '850.00'
+findings:
+  must_not:
+  - PKG-01

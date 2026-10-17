@@ -1,0 +1,54 @@
+packet: syn-german
+purpose: German documents with 1.234,56 numbers.
+declaration_date: '2026-09-15'
+seller:
+  name: Rheinchem GmbH
+  address: Hafenstrasse 4, Duisburg
+  country: Germany
+buyer:
+  name: Balkan Trade OOD
+  address: bul. Bulgaria 15, Sofia
+  country: Bulgaria
+invoice_number: INV-9158
+invoice_date: '2026-09-01'
+currency: EUR
+incoterm: FCA
+incoterm_place: Duisburg
+decimal: ','
+package_kind: pallets
+package_code: PX
+unit_code: PCE
+dispatch_country: DE
+lines:
+- description: Ball valve DN50
+  article: BV-50
+  quantity: '240'
+  unit: PCS
+  amount: '18240.00'
+  net_kg: '1100'
+  gross_kg: '1180'
+  packages: 4
+  origin: Germany
+- description: Gate valve DN80
+  article: GV-80
+  quantity: '120'
+  unit: PCS
+  amount: '30080.00'
+  net_kg: '2250'
+  gross_kg: '2390'
+  packages: 6
+  origin: Germany
+documents:
+- type: commercial_invoice
+  file: 01-invoice.pdf
+  language: de
+- type: packing_list
+  file: 02-packing-list.pdf
+  language: de
+- type: cmr
+  file: 03-cmr.pdf
+  language: de
+- type: freight_invoice
+  file: 04-freight-invoice.pdf
+  amount: '850.00'
+  language: de

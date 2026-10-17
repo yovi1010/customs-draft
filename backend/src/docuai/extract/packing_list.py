@@ -7,7 +7,8 @@ rows become goods-line values once projection step 3 matches them to invoice row
 from collections.abc import Callable
 
 from docuai.core.ids import stable_sha256
-from docuai.extract.builder import ONLY_ROW, ExtractionResult, ObservationBuilder
+from docuai.core.numbers import document_separator
+from docuai.extract.builder import ONLY_ROW, ExtractionResult, ObservationBuilder, printed_numbers
 from docuai.extract.evidence import DocumentPages, build_evidence
 from docuai.extract.schemas.cited import Value
 from docuai.extract.schemas.packing_list import (
@@ -64,8 +65,9 @@ async def extract_packing_list(
         params=PARAMS,
     )
     version, config = extractor_version(model)
+    separator = document_separator(printed_numbers(answer), answer.decimal_separator)
     builder = ObservationBuilder(
-        document, evidence, answer.decimal_separator,
+        document, evidence, separator,
         extractor=EXTRACTOR, version=version, config=config,
     )  # fmt: skip
     for key, read in HEADER_FIELDS:
@@ -82,4 +84,4 @@ async def extract_packing_list(
     for row in answer.rows:
         lines = [*row.lines, row.description.line]
         builder.add_row(row, lines, ROW_FIELDS, row.quantity, defaults)
-    return builder.result(answer.decimal_separator, trace)
+    return builder.result(separator, trace)
