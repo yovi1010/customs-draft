@@ -34,6 +34,8 @@ ANSWER = {
         "gross_mass": {"value": "22.840,00", "unit": "kg", "line": "p1L5", "unit_line": "p1L4"},
         "packages_count": {"value": "18", "line": "p1L5"},
         "packages_kind": {"value": "BIGBAGS", "line": "p1L5"},
+        "shipper": None,
+        "consignee": None,
     },
 }
 
@@ -73,7 +75,7 @@ def header(place: str | None, country: str | None, loading: str | None) -> Trans
     return TransportHeader(
         taking_over_place=cited(place), taking_over_country=cited(country),
         loading_place=cited(loading), loading_country=None,
-        gross_mass=None, packages_count=None, packages_kind=None,
+        gross_mass=None, packages_count=None, packages_kind=None, shipper=None, consignee=None,
     )  # fmt: skip
 
 

@@ -30,5 +30,7 @@ Rules:
    unit is printed. Not a container tare weight.
 9. `packages_count` and `packages_kind`: the total number of packages and their kind as
    printed (e.g. `18` and `BIGBAGS`). A number of containers is not a number of packages.
-10. `decimal_separator`: the character the document uses before decimals in weights
+10. `shipper` and `consignee`: the name of the sender (shipper) and of the consignee as
+   printed in their boxes, without the address.
+11. `decimal_separator`: the character the document uses before decimals in weights
    (`,` in 22.840,00 and `.` in 22,840.00), or null if you cannot tell from the document.

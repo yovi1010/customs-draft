@@ -78,7 +78,7 @@ def test_finding_recall_and_precision() -> None:
     result = score(ExpectedPacket.model_validate(EXPECTED), state())
     assert result.finding_recall == Decimal(0)  # VAL-01 not raised: lines add up
     assert "finding VAL-01 not raised" in result.misses
-    assert result.finding_precision is None  # nothing raised at all
+    assert result.finding_precision == Decimal(1)  # DOC-01 and PTY-01 raised; none forbidden
 
 
 def test_a_drop_below_the_baseline_is_a_regression() -> None:

@@ -21,6 +21,8 @@ class Tolerance(BaseModel):
 
     absolute: Decimal = Decimal(0)
     relative: Decimal = Decimal(0)
+    # Rule data: the document types a rule compares or looks for.
+    document_types: tuple[str, ...] = ()
 
     def allows(self, value: Decimal, reference: Decimal) -> bool:
         return abs(value - reference) <= max(self.absolute, self.relative * abs(reference))

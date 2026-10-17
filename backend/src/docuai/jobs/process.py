@@ -1,15 +1,18 @@
 """The process_packet job: run the pipeline over a packet's stored files and save the facts.
 
 Only facts are saved (documents, observations); the draft is projected on read. The
-packet status follows the result: ready, or needs_attention when findings are open.
+packet status follows the result: ready, or needs_attention when blockers or decisions are open.
 """
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.db.tables import File, Packet
+from docuai.draft.findings import Severity
 from docuai.jobs.pipeline import PipelineDeps, run_packet
 from docuai.jobs.store import StoredDocument, save_documents, save_observations
+
+NEEDS_ATTENTION = frozenset({Severity.BLOCKER, Severity.DECISION})
 
 
 async def process_packet(
@@ -43,7 +46,10 @@ async def process_packet(
     await save_observations(
         db, company_id=company_id, packet_id=packet_id, observations=run.observations
     )
-    open_findings = [f for f in run.state.findings if not f.accepted]
+    # Blockers and decisions need the user; checks and info are in the queue, not the status.
+    open_findings = [
+        f for f in run.state.findings if not f.accepted and f.severity in NEEDS_ATTENTION
+    ]
     status = "needs_attention" if open_findings or run.problems else "ready"
     await db.execute(
         update(Packet)

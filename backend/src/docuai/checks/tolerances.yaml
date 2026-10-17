@@ -1,4 +1,5 @@
-# Rule tolerances (ARCHITECTURE.md §9.1). Read by the rules, never duplicated in code.
+# Rule tolerances and rule data (ARCHITECTURE.md §9.1). Read by the rules, never
+# duplicated in code. `document_types`: the types a rule compares or looks for.
 # A difference is tolerated when |a - b| <= max(absolute, relative * |reference|).
 version: 1
 rules:
@@ -8,3 +9,17 @@ rules:
   MASS-02:  # net mass may not exceed gross mass
     absolute: "0"
     relative: "0"
+  MASS-01:  # gross mass across documents (sums per type for partial documents)
+    relative: "0.02"
+    document_types: [packing_list, cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill,
+                     commercial_invoice, proforma_invoice]
+  MASS-03:  # sum of line gross vs header gross (BG rule RBG022)
+    absolute: "1"
+  PKG-01:  # package count across packing list / CMR / B/L
+    document_types: [packing_list, cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill]
+  VAL-02:  # currencies on the invoice-like documents
+    document_types: [commercial_invoice, proforma_invoice]
+  DOC-01:  # transport documents
+    document_types: [cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill]
+  ORG-01:  # proofs of origin (an A.TR is not one)
+    document_types: [eur1, eur_med, origin_declaration, certificate_of_origin]

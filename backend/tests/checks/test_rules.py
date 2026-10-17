@@ -82,17 +82,22 @@ def test_val01_waits_for_every_line_amount() -> None:
     assert not [f for f in state.findings if f.rule_id == "VAL-01"]
 
 
-def blockers(documents: list[DocumentInfo], commands: list[Command] | None = None) -> list[str]:
+def blockers(
+    documents: list[DocumentInfo],
+    commands: list[Command] | None = None,
+    observations: tuple[Observation, ...] = (),
+    rule_id: str = "BLK-01",
+) -> list[str]:
     state = project(
         ProjectionInputs(
             documents=tuple(documents),
-            observations=(),
+            observations=observations,
             commands=tuple(commands or ()),
             precedence=load_precedence(),
             tolerances=load_tolerances(),
         )
     )
-    return [f.finding_id for f in state.findings if f.severity is Severity.BLOCKER]
+    return [f.finding_id for f in state.findings if f.rule_id == rule_id]
 
 
 def test_blk01_fires_when_no_document_is_invoice_like() -> None:
@@ -112,3 +117,10 @@ def test_blk01_follows_document_commands() -> None:
     )  # fmt: skip
     assert blockers([INV, PL], [exclude]) == ["BLK-01:packet"]
     assert blockers([INV, PL], [exclude, retype]) == []
+
+
+def test_blk02_fires_when_an_invoice_gives_no_goods_lines() -> None:
+    assert blockers([INV, PL], rule_id="BLK-02") == ["BLK-02:packet"]
+    row = (obs("inv", "row.description", "Ball valve", row_number=1),)
+    assert blockers([INV, PL], observations=row, rule_id="BLK-02") == []
+    assert blockers([PL], rule_id="BLK-02") == []  # no invoice: that is BLK-01

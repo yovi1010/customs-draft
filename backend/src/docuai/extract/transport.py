@@ -16,7 +16,7 @@ from docuai.llm.interface import GenerationParams, TextPart
 from docuai.llm.prompts import load_prompt
 from docuai.llm.schema import schema_hash, strict_schema
 
-PROMPT = "extract_transport.v1"
+PROMPT = "extract_transport.v2"
 EXTRACTOR = "extract_transport"
 PARAMS = GenerationParams(max_output_tokens=4000)
 
@@ -68,4 +68,6 @@ async def extract_transport(
     builder.add("header.gross_mass_kg", header.gross_mass)
     builder.add("header.packages_count", header.packages_count)
     builder.add("header.packages_kind", header.packages_kind)
+    builder.add("document.shipper", header.shipper)  # for upstream detection (draft/upstream.py)
+    builder.add("document.consignee", header.consignee)
     return builder.result(answer.decimal_separator, trace)

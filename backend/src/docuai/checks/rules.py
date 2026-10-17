@@ -1,37 +1,29 @@
-"""Initial rules: MASS-02, VAL-01, CMD-01, CMD-02 (ARCHITECTURE.md §9.1)."""
+"""The rule catalogue (ARCHITECTURE.md §9.1): the registry and the first rules.
+
+Coherence rules live in checks/coherence.py, document and party rules in checks/documents.py.
+"""
 
 from collections.abc import Iterator
 from decimal import Decimal
 
 from docuai.checks.catalogue import CheckInput, Rule
+from docuai.checks.coherence import (
+    currencies_differ,
+    gross_mass_disagrees,
+    line_gross_vs_header,
+    package_kind_missing,
+    packages_disagree,
+)
+from docuai.checks.common import KEEP_AS_IS, USE_DOCUMENT_VALUE, actions, decimal, ids
+from docuai.checks.documents import (
+    eori_missing_or_malformed,
+    no_goods_lines,
+    no_transport_document,
+    origin_disagrees_with_proof,
+)
 from docuai.draft.document_types import load_document_types
 from docuai.draft.findings import CommandTemplate, Finding, Severity
-from docuai.draft.model import DraftField, OutcomeStatus
-
-ENTER_VALUE = "workspace.action.enter_value"
-KEEP_AS_IS = "workspace.action.keep_as_is"
-USE_DOCUMENT_VALUE = "workspace.action.use_document_value"
-
-
-def _decimal(field: DraftField | None) -> Decimal | None:
-    return field.value if field is not None and isinstance(field.value, Decimal) else None
-
-
-def _ids(*fields: DraftField | None) -> tuple[str, ...]:
-    return tuple(
-        oid
-        for field in fields
-        if field
-        for c in field.decision.candidates
-        for oid in c.observation_ids
-    )
-
-
-def _actions(target: str) -> tuple[CommandTemplate, ...]:
-    return (
-        CommandTemplate(kind="SetValue", target=target, label_key=ENTER_VALUE),
-        CommandTemplate(kind="AcceptFinding", target=target, label_key=KEEP_AS_IS),
-    )
+from docuai.draft.model import OutcomeStatus
 
 
 def net_exceeds_gross(rule: Rule, data: CheckInput) -> Iterator[Finding]:
@@ -39,21 +31,21 @@ def net_exceeds_gross(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     tolerance = data.tolerances.for_rule(rule.rule_id)
     for line in data.draft.lines:
         net, gross = line.fields.get("net_mass_kg"), line.fields.get("gross_mass_kg")
-        net_kg, gross_kg = _decimal(net), _decimal(gross)
+        net_kg, gross_kg = decimal(net), decimal(gross)
         if net_kg is not None and gross_kg is not None and net_kg - gross_kg > tolerance.absolute:
             target = f"lines[{line.line_key}].net_mass_kg"
             yield Finding(
                 rule_id=rule.rule_id,
                 severity=rule.severity,
                 targets=(target, f"lines[{line.line_key}].gross_mass_kg"),
-                observation_ids=_ids(net, gross),
+                observation_ids=ids(net, gross),
                 message_key=rule.message_key,
                 params={"net": str(net_kg), "gross": str(gross_kg)},
-                actions=_actions(target),
+                actions=actions(target),
             )
-    nets = [_decimal(line.fields.get("net_mass_kg")) for line in data.draft.lines]
+    nets = [decimal(line.fields.get("net_mass_kg")) for line in data.draft.lines]
     header_gross = data.draft.header.get("gross_mass_kg")
-    gross_kg = _decimal(header_gross)
+    gross_kg = decimal(header_gross)
     if gross_kg is None or not nets or any(n is None for n in nets):
         return
     total_net = sum((n for n in nets if n is not None), Decimal(0))
@@ -62,18 +54,18 @@ def net_exceeds_gross(rule: Rule, data: CheckInput) -> Iterator[Finding]:
             rule_id=rule.rule_id,
             severity=rule.severity,
             targets=("header.gross_mass_kg",),
-            observation_ids=_ids(header_gross),
+            observation_ids=ids(header_gross),
             message_key=rule.message_key,
             params={"net": str(total_net), "gross": str(gross_kg)},
-            actions=_actions("header.gross_mass_kg"),
+            actions=actions("header.gross_mass_kg"),
         )
 
 
 def line_amounts_vs_total(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     """VAL-01: the sum of line amounts differs from the invoice total."""
     total_field = data.draft.header.get("invoice_total")
-    total = _decimal(total_field)
-    amounts = [_decimal(line.fields.get("amount")) for line in data.draft.lines]
+    total = decimal(total_field)
+    amounts = [decimal(line.fields.get("amount")) for line in data.draft.lines]
     if total is None or not amounts or any(a is None for a in amounts):
         return
     line_sum = sum((a for a in amounts if a is not None), Decimal(0))
@@ -84,7 +76,7 @@ def line_amounts_vs_total(rule: Rule, data: CheckInput) -> Iterator[Finding]:
         rule_id=rule.rule_id,
         severity=rule.severity,
         targets=("header.invoice_total",),
-        observation_ids=_ids(total_field),
+        observation_ids=ids(total_field),
         message_key=rule.message_key,
         params={
             "sum": str(line_sum),
@@ -92,7 +84,7 @@ def line_amounts_vs_total(rule: Rule, data: CheckInput) -> Iterator[Finding]:
             "difference": str(line_sum - total),
             "currency": str(currency.value) if currency and currency.value else "",
         },
-        actions=_actions("header.invoice_total"),
+        actions=actions("header.invoice_total"),
         impact=abs(line_sum - total),
     )
 
@@ -161,7 +153,7 @@ def no_invoice(rule: Rule, data: CheckInput) -> Iterator[Finding]:
 
 
 def upstream_invoices(rule: Rule, data: CheckInput) -> Iterator[Finding]:
-    """DOC-03: an invoice for an earlier purchase in the chain is not used (draft/upstream.py)."""
+    """DOC-03: a document of an earlier purchase in the chain is not used (draft/upstream.py)."""
     for document in data.documents:
         if document.upstream_of is not None and not document.excluded:
             yield Finding(
@@ -175,6 +167,8 @@ def upstream_invoices(rule: Rule, data: CheckInput) -> Iterator[Finding]:
 
 _MASS_FIELDS = ("row.net_mass_kg", "row.gross_mass_kg", "header.gross_mass_kg")
 _VALUE_FIELDS = ("row.amount", "header.invoice_total")
+_GROSS_FIELDS = ("row.gross_mass_kg", "header.gross_mass_kg")
+_EORI_FIELDS = ("header.declarant_eori", "header.importer_eori")
 
 RULES: tuple[Rule, ...] = (
     Rule("BLK-01", Severity.BLOCKER, (), no_invoice),
@@ -183,4 +177,23 @@ RULES: tuple[Rule, ...] = (
     Rule("CMD-01", Severity.DECISION, (), orphaned_commands),
     Rule("CMD-02", Severity.DECISION, (), stale_edits),
     Rule("DOC-03", Severity.INFO, (), upstream_invoices),
+    Rule("BLK-02", Severity.BLOCKER, (), no_goods_lines),
+    Rule("PKG-01", Severity.DECISION, ("header.packages_count",), packages_disagree),
+    Rule("PKG-02", Severity.CHECK, ("header.packages_kind",), package_kind_missing),
+    Rule("MASS-01", Severity.DECISION, ("header.gross_mass_kg",), gross_mass_disagrees),
+    Rule(
+        "MASS-03",
+        Severity.CHECK,
+        ("row.gross_mass_kg", "header.gross_mass_kg"),
+        line_gross_vs_header,
+    ),
+    Rule("VAL-02", Severity.DECISION, ("header.invoice_currency",), currencies_differ),
+    Rule("DOC-01", Severity.CHECK, (), no_transport_document),
+    Rule("ORG-01", Severity.DECISION, ("row.origin",), origin_disagrees_with_proof),
+    Rule(
+        "PTY-01",
+        Severity.CHECK,
+        ("header.declarant_eori", "header.importer_eori"),
+        eori_missing_or_malformed,
+    ),
 )

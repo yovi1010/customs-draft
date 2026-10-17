@@ -25,6 +25,8 @@ class TransportHeader(Answer):
     gross_mass: CitedQuantity | None = Field(description="Total gross weight of the goods.")
     packages_count: Cited | None = Field(description="Total number of packages.")
     packages_kind: Cited | None = Field(description="Kind of package as printed, e.g. pallets.")
+    shipper: Cited | None = Field(description="Sender's (shipper's) name, without the address.")
+    consignee: Cited | None = Field(description="Consignee's name, without the address.")
 
 
 class TransportExtraction(Answer):
