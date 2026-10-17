@@ -32,6 +32,7 @@ groups:
     order: [eur1, eur_med, origin_declaration, certificate_of_origin, commercial_invoice,
             proforma_invoice]
     fields: [row.origin]
+    only_listed: true
 
   transport:
     order: [cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill, commercial_invoice,

@@ -79,7 +79,7 @@ A document is worth extracting only if it changes at least one of:
 
 Everything else is classified and stored, but not extracted.
 
-Document types and their extraction schemas live in a **registry (data)**. Adding a type means adding a schema, a prompt and a corpus packet; no pipeline code changes. The classifier can use a broad label set (the old app had 58 types), because extraction effort follows the tier, not the label.
+Document types and their extraction schemas live in a **registry (data)**. Tier 2 shares one extractor, `extract_key_fields` (number, date, issuer, invoices covered, amount, origin, gross mass, packages). Adding a type means adding a schema, a prompt and a corpus packet; no pipeline code changes. The classifier can use a broad label set (the old app had 58 types), because extraction effort follows the tier, not the label.
 
 | Tier | Types | Extracted | Why it matters |
 |---|---|---|---|
@@ -370,6 +370,7 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
   - A text layer whose fonts don't map to real characters (control characters, or garbled glyphs) counts as unreadable, so those pages go to OCR.
   - On the corpus (M1 start): 9 of 10 commercial invoices are scans, and 78 of 128 development-packet pages need OCR. OCR is on the critical path.
 - **Scans and photos:** OCR through an `OcrProvider` interface. It returns layout lines with polygons, plus confidence per line or word.
+  - Mistral OCR lines come from its blocks (with boxes). When the blocks hold less than half of the page's text (a form returned as one table annotation), the page's markdown is used instead, without polygons: text and table rows in reading order.
   - The default is Mistral OCR: good on printed text, and an EU-based provider.
 - **Geometry and confidence matter as much as the text.** Citations need line- or word-level boxes.
   - Confirm what granularity Mistral OCR returns; the old code normalises block, token and table boxes (`batch/ocr.py:1102`).
@@ -432,7 +433,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 There is **one precedence table**, used by both the projection and the UI:
 - gross/net mass and packages: packing list > CMR > B/L > invoice
 - value, currency, Incoterm and parties: invoice > proforma
-- origin: proof of origin > invoice
+- origin: proof of origin > invoice; only the listed types may supply it (`only_listed`), so an A.TR never does. A document-wide origin is a candidate for every goods line.
 - transport: CMR / B/L / AWB
 
 The ordering is configurable per company later, in M4.

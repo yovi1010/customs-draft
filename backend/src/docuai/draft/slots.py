@@ -17,9 +17,19 @@ from docuai.core.incoterms import incoterm_code
 from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
 from docuai.core.units import UnitFamily, canonical_unit, unit_family
 from docuai.draft.documents import DocumentInfo
-from docuai.draft.field_keys import FieldSpec, Scope, ValueKind, spec_for_observation_key
+from docuai.draft.field_keys import (
+    FieldSpec,
+    Scope,
+    ValueKind,
+    line_spec,
+    spec_for_observation_key,
+)
 from docuai.draft.model import ActiveDocument, Candidate, Evidence, EvidencePoint, FieldValue
 from docuai.facts.observations import Observation
+
+_ORIGIN = line_spec("origin")
+assert _ORIGIN is not None
+ORIGIN: FieldSpec = _ORIGIN
 
 
 class RowSlots(BaseModel):
@@ -39,6 +49,8 @@ class Slots(BaseModel):
 
     header: Mapping[str, tuple[Candidate, ...]]
     rows: tuple[RowSlots, ...]
+    # An origin a document states for all its goods: a candidate for every goods line.
+    document_origins: tuple[Candidate, ...] = ()
 
 
 def normalize(
@@ -100,8 +112,14 @@ def build_slots(
     header: dict[str, list[Candidate]] = {}
     rows: dict[str, dict[str, list[Candidate]]] = {}
     row_meta: dict[str, tuple[str, tuple[int, int, int]]] = {}
+    document_origins: list[Candidate] = []
     for index, observation in enumerate(observations):
         document_id = observation.source.document_id
+        if observation.field_key == "document.origin" and document_id in order:
+            origin = _candidate(ORIGIN, observation, info[document_id], doc_type[document_id])
+            if origin is not None:
+                document_origins.append(origin)
+            continue
         spec = spec_for_observation_key(observation.field_key)
         if document_id not in order or spec is None:
             continue
@@ -119,6 +137,7 @@ def build_slots(
 
     return Slots(
         header={name: tuple(found) for name, found in header.items()},
+        document_origins=tuple(document_origins),
         rows=tuple(
             sorted(
                 (

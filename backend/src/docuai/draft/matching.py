@@ -7,7 +7,7 @@ mass as the tie-breaker. Several rows may go to one line (lots, containers); a r
 resembles no line enough (e.g. "ON 17 PALLETS") stays unmatched.
 
 Matched rows bring their weights and package counts to the line, summed per document
-type when there are several (code does the arithmetic, rule 5).
+type when there are several (code does the arithmetic, rule 5), and their origin.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -51,6 +51,14 @@ def merged_candidates(rows: Sequence[RowSlots]) -> dict[str, tuple[Candidate, ..
                 candidates.append(_sum(found))
         if candidates:
             merged[name] = tuple(candidates)
+    # Origin is not additive: the first matched row's origin per document type.
+    origins: dict[str, Candidate] = {}
+    for row in rows:
+        origin = _first(row.fields, "origin")
+        if origin is not None:
+            origins.setdefault(row.doc_type, origin)
+    if origins:
+        merged["origin"] = tuple(origins.values())
     return merged
 
 

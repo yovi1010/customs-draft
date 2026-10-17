@@ -28,6 +28,8 @@ class PrecedenceGroup(BaseModel):
 
     order: tuple[str, ...]
     fields: tuple[str, ...]
+    # Only the listed document types may supply these fields (e.g. A.TR is no proof of origin).
+    only_listed: bool = False
 
 
 class PrecedenceTable(BaseModel):
@@ -50,6 +52,12 @@ class PrecedenceTable(BaseModel):
                     raise ValueError(f"precedence: {key} is in more than one group")
                 seen.add(key)
         return self
+
+    def admitted(self, field_key: str, candidates: Sequence[Candidate]) -> tuple[Candidate, ...]:
+        for group in self.groups.values():
+            if field_key in group.fields and group.only_listed:
+                return tuple(c for c in candidates if c.doc_type in group.order)
+        return tuple(candidates)
 
     def order_for(self, field_key: str) -> tuple[str, ...]:
         for group in self.groups.values():
@@ -104,7 +112,9 @@ def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraf
     threshold = table.check_below_confidence
     header = {
         spec.name: choose(
-            slots.header.get(spec.name, ()), table.order_for(spec.observation_key), threshold
+            table.admitted(spec.observation_key, slots.header.get(spec.name, ())),
+            table.order_for(spec.observation_key),
+            threshold,
         )
         for spec in HEADER_FIELDS
     }
@@ -114,9 +124,13 @@ def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraf
     lines = []
     for row in drivers:
         extra = merged_candidates(matched[row.row_id])
+        extra = {**extra, "origin": (*extra.get("origin", ()), *slots.document_origins)}
         fields = {
             spec.name: choose(
-                (*row.fields.get(spec.name, ()), *extra.get(spec.name, ())),
+                table.admitted(
+                    spec.observation_key,
+                    (*row.fields.get(spec.name, ()), *extra.get(spec.name, ())),
+                ),
                 table.order_for(spec.observation_key),
                 threshold,
             )

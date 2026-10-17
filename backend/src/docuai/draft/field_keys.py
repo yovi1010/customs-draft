@@ -116,5 +116,19 @@ def line_spec(name: str) -> FieldSpec | None:
 ADJUSTMENT_KEYS = frozenset({"adjustment.deduction", "adjustment.charge"})
 
 
+# Key fields of supporting documents (tier 2, ARCHITECTURE.md §4.1): observed per document,
+# used by checks, by origin (document.origin) and by the declaration's document list (M3).
+DOCUMENT_KEYS = frozenset(
+    {
+        "document.number", "document.date", "document.issuer", "document.origin",
+        "document.invoice_ref", "document.amount",
+    }
+)  # fmt: skip
+
+
 def is_registered(field_key: str) -> bool:
-    return field_key in _BY_OBSERVATION_KEY or field_key in ADJUSTMENT_KEYS
+    return (
+        field_key in _BY_OBSERVATION_KEY
+        or field_key in ADJUSTMENT_KEYS
+        or field_key in DOCUMENT_KEYS
+    )

@@ -24,6 +24,7 @@ from docuai.draft.template import DeclarationTemplate
 from docuai.extract.builder import ExtractionResult
 from docuai.extract.evidence import DocumentPages
 from docuai.extract.invoice import extract_invoice
+from docuai.extract.key_fields import extract_key_fields
 from docuai.extract.packing_list import extract_packing_list
 from docuai.extract.segment import segment_file
 from docuai.extract.transport import extract_transport
@@ -42,6 +43,7 @@ type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionR
 EXTRACTORS: dict[str, Extractor] = {
     "extract_invoice.v2": extract_invoice,
     "extract_packing_list.v1": extract_packing_list,
+    "extract_key_fields.v1": extract_key_fields,
     "extract_transport.v1": extract_transport,
 }
 
