@@ -142,9 +142,15 @@ function FieldDetail({
       <p className={styles.muted}>
         {decision?.chosen_by === "user_command"
           ? t("workspace.inspector.rule.user")
-          : chosenDocument
-            ? t("workspace.inspector.rule.precedence", { document: documentLabel(chosenDocument) })
-            : t("workspace.inspector.rule.none")}
+          : decision?.chosen_by === "default"
+            ? t("workspace.inspector.rule.default")
+            : decision?.chosen_by === "derived"
+              ? t("workspace.inspector.rule.derived")
+              : chosenDocument
+                ? t("workspace.inspector.rule.precedence", {
+                    document: documentLabel(chosenDocument),
+                  })
+                : t("workspace.inspector.rule.none")}
       </p>
       <SourcePanel packetId={packetId} candidates={decision?.candidates ?? []} />
     </div>

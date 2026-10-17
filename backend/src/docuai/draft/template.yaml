@@ -1,0 +1,7 @@
+# The declaration template (ARCHITECTURE.md §2): values a declaration needs that no
+# document states. A field takes its default only when no document and no user gives
+# one. Per-company templates are M4; this is the bundled default.
+name: "H1 / IM / A / 40 / 00 / 000"
+header:
+  declaration_type: IM
+  additional_declaration_type: A

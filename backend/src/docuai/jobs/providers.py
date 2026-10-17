@@ -6,6 +6,7 @@ from docuai.checks.catalogue import load_tolerances
 from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.core.settings import Settings
 from docuai.draft.precedence import load_precedence
+from docuai.draft.template import load_template
 from docuai.ingest.mistral_ocr import MistralOcr
 from docuai.ingest.storage import LocalDiskStorage, Storage
 from docuai.jobs.pipeline import LlmRole, PipelineDeps
@@ -32,6 +33,7 @@ def build_deps(
         extract=_role(settings, settings.extract_model, recorder, mode),
         precedence=load_precedence(),
         tolerances=load_tolerances(),
+        template=load_template(),
     )
 
 

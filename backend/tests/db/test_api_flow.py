@@ -18,6 +18,7 @@ from docuai.checks.catalogue import load_tolerances
 from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.db.engine import db_session
 from docuai.draft.precedence import load_precedence
+from docuai.draft.template import load_template
 from docuai.ingest.ocr import OcrResult
 from docuai.ingest.storage import LocalDiskStorage
 from docuai.jobs.pipeline import LlmRole, PipelineDeps
@@ -114,7 +115,7 @@ async def test_upload_process_view_and_edit(
         ocr=NoOcr(),
         segment=LlmRole(client=llm, model="s"),
         extract=LlmRole(client=llm, model="e"),
-        precedence=load_precedence(), tolerances=load_tolerances(),
+        precedence=load_precedence(), tolerances=load_tolerances(), template=load_template(),
     )  # fmt: skip
     assert (
         await process_packet(db, deps, company_id=admin.company_id, packet_id=packet_id) == "ready"

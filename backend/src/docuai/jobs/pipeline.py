@@ -20,6 +20,7 @@ from docuai.draft.document_types import load_document_types
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import PrecedenceTable
+from docuai.draft.template import DeclarationTemplate
 from docuai.extract.evidence import DocumentPages
 from docuai.extract.invoice import InvoiceResult, extract_invoice
 from docuai.extract.segment import segment_file
@@ -56,6 +57,7 @@ class PipelineDeps:
     extract: LlmRole
     precedence: PrecedenceTable
     tolerances: Tolerances
+    template: DeclarationTemplate
 
 
 class DocumentRun(BaseModel):
@@ -102,6 +104,7 @@ async def run_packet(
             commands=tuple(commands),
             precedence=deps.precedence,
             tolerances=deps.tolerances,
+            template=deps.template,
         )
     )
     return PacketRun(

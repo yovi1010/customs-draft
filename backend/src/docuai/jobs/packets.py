@@ -17,6 +17,7 @@ from docuai.db.tables import File, Packet
 from docuai.draft.commands import Command
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import PrecedenceTable, load_precedence
+from docuai.draft.template import DeclarationTemplate, load_template
 from docuai.facts.layout import SourceFile
 from docuai.ingest.pdf import sniff_media_type
 from docuai.ingest.storage import Storage, content_key
@@ -64,8 +65,8 @@ class CommandRequest(BaseModel):
 
 
 @lru_cache(maxsize=1)
-def _rules() -> tuple[PrecedenceTable, Tolerances]:
-    return load_precedence(), load_tolerances()
+def _rules() -> tuple[PrecedenceTable, Tolerances, DeclarationTemplate]:
+    return load_precedence(), load_tolerances(), load_template()
 
 
 async def create_from_upload(
@@ -107,7 +108,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
     if packet is None:
         raise PacketNotFoundError(packet_id)
     data = await load_projection_data(db, company_id, packet_id)
-    precedence, tolerances = _rules()
+    precedence, tolerances, template = _rules()
     state = project(
         ProjectionInputs(
             documents=data.documents,
@@ -115,6 +116,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
             commands=data.commands,
             precedence=precedence,
             tolerances=tolerances,
+            template=template,
         )
     )
     return PacketView(

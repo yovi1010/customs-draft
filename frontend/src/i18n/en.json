@@ -152,6 +152,8 @@
   "workspace.inspector.useThis": "Use this",
   "workspace.inspector.rule.precedence": "Chosen by precedence: {document} first",
   "workspace.inspector.rule.user": "Your value",
+  "workspace.inspector.rule.default": "Default from the declaration template",
+  "workspace.inspector.rule.derived": "Calculated: the invoice's discount or credit note, shared over its lines by amount",
   "workspace.inspector.rule.none": "No document gives this value",
   "workspace.inspector.edit": "Value",
   "workspace.inspector.save": "Save",

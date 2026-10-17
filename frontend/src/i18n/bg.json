@@ -152,6 +152,8 @@
   "workspace.inspector.useThis": "Използвай",
   "workspace.inspector.rule.precedence": "Избрано по приоритет: първо {document}",
   "workspace.inspector.rule.user": "Вашата стойност",
+  "workspace.inspector.rule.default": "Стойност по подразбиране от шаблона на декларацията",
+  "workspace.inspector.rule.derived": "Изчислено: отстъпката или кредитното известие по фактурата, разпределени по редовете пропорционално на сумите",
   "workspace.inspector.rule.none": "Нито един документ не дава тази стойност",
   "workspace.inspector.edit": "Стойност",
   "workspace.inspector.save": "Запази",

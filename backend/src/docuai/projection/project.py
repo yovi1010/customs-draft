@@ -1,7 +1,8 @@
 """project(): facts + commands -> draft. Pure and deterministic, no I/O (ARCHITECTURE.md §7).
 
-Steps: 1 documents · 2 slots · 3 lines · 4 precedence · 6 derived (deductions, before
-commands so a user edit wins) · 5 commands · 8 checks. Step 7 (grouping) arrives in M3.
+Steps: 1 documents · 2 slots · 3 lines · 4 precedence and template defaults · 6 derived
+(deductions, before commands so a user edit wins) · 5 commands · 8 checks.
+Step 7 (grouping) arrives in M3.
 """
 
 from collections.abc import Mapping, Sequence
@@ -19,6 +20,7 @@ from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
 from docuai.draft.paths import HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.slots import build_slots
+from docuai.draft.template import DeclarationTemplate, apply_template
 from docuai.facts.observations import Observation
 
 
@@ -30,6 +32,7 @@ class ProjectionInputs(BaseModel):
     commands: tuple[Command, ...]  # in append order
     precedence: PrecedenceTable
     tolerances: Tolerances
+    template: DeclarationTemplate = DeclarationTemplate()  # none unless the caller passes one
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -37,7 +40,9 @@ def project(inputs: ProjectionInputs) -> DraftState:
     documents, document_outcomes = resolve_documents(inputs.documents, commands)
     slots = build_slots(inputs.observations, inputs.documents, documents)
     machine = allocate_deductions(
-        machine_draft(slots, inputs.precedence), inputs.observations, inputs.documents
+        apply_template(machine_draft(slots, inputs.precedence), inputs.template),
+        inputs.observations,
+        inputs.documents,
     )
     draft, field_outcomes = apply_commands(machine, commands)
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
