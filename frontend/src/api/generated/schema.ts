@@ -525,7 +525,7 @@ export interface components {
          * ValueKind
          * @enum {string}
          */
-        ValueKind: "amount" | "mass" | "quantity" | "count" | "text" | "code" | "currency" | "country" | "incoterm" | "unit" | "package_kind";
+        ValueKind: "amount" | "mass" | "quantity" | "count" | "text" | "place" | "code" | "currency" | "country" | "incoterm" | "unit" | "package_kind";
     };
     responses: never;
     parameters: never;

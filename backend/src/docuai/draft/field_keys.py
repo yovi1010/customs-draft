@@ -20,6 +20,7 @@ class ValueKind(StrEnum):
     QUANTITY = "quantity"  # Decimal, with a unit field next to it
     COUNT = "count"  # whole number, stored as Decimal
     TEXT = "text"
+    PLACE = "place"  # a place name, without a trailing country
     CODE = "code"  # declaration codes, CN/TARIC codes, EORI
     CURRENCY = "currency"  # ISO 4217
     COUNTRY = "country"  # ISO 3166 alpha-2
@@ -67,7 +68,7 @@ HEADER_FIELDS: tuple[FieldSpec, ...] = (
     _h("invoice_currency", ValueKind.CURRENCY, "14 05 000 000", required=True),
     _h("invoice_total", ValueKind.AMOUNT, "14 06 000 000", required=True),
     _h("incoterm", ValueKind.INCOTERM, "14 01 000 000"),  # delivery terms; verify sub-element
-    _h("incoterm_place", ValueKind.TEXT),  # verify DE
+    _h("incoterm_place", ValueKind.PLACE),  # verify DE
     _h("gross_mass_kg", ValueKind.MASS, "18 04 000 000", required=True),
     _h("packages_count", ValueKind.COUNT, "18 06 004 000", required=True),
     _h("packages_kind", ValueKind.PACKAGE_KIND, "18 06 003 000"),

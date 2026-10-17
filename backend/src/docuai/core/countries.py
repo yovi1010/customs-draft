@@ -6,11 +6,12 @@ locales below plus a short alias list (data). An unknown name returns None: the 
 stays as printed and the field is not filled, rather than guessed.
 """
 
-import unicodedata
 from functools import lru_cache
 from typing import Final
 
 from babel import Locale
+
+from docuai.core.text import fold
 
 # Languages our documents and users come in. Adding one is data, not code.
 NAME_LOCALES: Final = (
@@ -31,15 +32,6 @@ ALIASES: Final[dict[str, str]] = {
 _EXCLUDED: Final = frozenset({"EU", "EZ", "UN", "QO", "XA", "XB", "XK", "ZZ"})
 
 
-def _fold(text: str) -> str:
-    """Case- and accent-insensitive; abbreviation dots dropped, other punctuation is a space."""
-    decomposed = unicodedata.normalize("NFKD", text.casefold().replace(".", ""))
-    kept = [
-        char if char.isalnum() else " " for char in decomposed if not unicodedata.combining(char)
-    ]
-    return " ".join("".join(kept).split())
-
-
 @lru_cache(maxsize=1)
 def _codes() -> frozenset[str]:
     return frozenset(
@@ -56,9 +48,9 @@ def _names() -> dict[str, str]:
     for locale in NAME_LOCALES:
         for code, name in Locale.parse(locale).territories.items():
             if code in codes:
-                names.setdefault(_fold(name), code)
+                names.setdefault(fold(name), code)
     for alias, code in ALIASES.items():
-        names.setdefault(_fold(alias), code)
+        names.setdefault(fold(alias), code)
     return names
 
 
@@ -71,4 +63,13 @@ def country_code(printed: str) -> str | None:
     stripped = printed.strip()
     if len(stripped) == 2 and stripped.isalpha() and is_country_code(stripped):
         return stripped.upper()
-    return _names().get(_fold(stripped))
+    return _names().get(fold(stripped))
+
+
+def place_without_country(printed: str) -> str:
+    """'Varna, Bulgaria' -> 'Varna': a trailing country name after a comma or slash is dropped."""
+    for separator in (",", "/"):
+        head, found, tail = printed.rpartition(separator)
+        if found and head.strip() and country_code(tail) is not None:
+            return place_without_country(head.strip())
+    return printed.strip()
