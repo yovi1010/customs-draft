@@ -3,8 +3,8 @@
 The whole file is sent inline (base64 data URL), with only the pages that need OCR.
 Responses are recorded and replayed (core/recording.py). Geometry: Mistral returns
 block-level boxes in page pixels; a block's text lines share its box, split evenly
-by height. Without blocks, lines come from the page markdown with no polygon.
-The exact response shape is to be confirmed on the first live call (docs/open-inputs.md).
+by height. When there are no blocks, or they hold less than half of the page's text (a
+form returned as one table annotation), lines come from the page markdown, without polygons.
 """
 
 import base64
@@ -20,6 +20,8 @@ from docuai.facts.layout import MediaType, Point
 from docuai.ingest.ocr import OcrLine, OcrPage, OcrResult
 
 type Json = dict[str, JsonValue]
+
+BLOCK_COVERAGE = 0.5  # blocks holding less of the page's text than this: use the markdown
 
 
 class MistralOcr:
@@ -108,16 +110,17 @@ def _page(page: Json) -> OcrPage:
     number = (index if isinstance(index, int) else 0) + 1
     width, height = _dimensions(page.get("dimensions"))
     blocks = page.get("blocks")
-    lines: list[OcrLine] = []
-    if isinstance(blocks, list) and blocks and width and height:
+    block_lines: list[OcrLine] = []
+    if isinstance(blocks, list) and width and height:
         for block in blocks:
             if isinstance(block, dict):
-                lines.extend(_block_lines(block, width, height))
-    else:
-        markdown = page.get("markdown")
-        if isinstance(markdown, str):
-            lines = [OcrLine(text=text) for text in _text_lines(markdown)]
-    return OcrPage(number=number, lines=tuple(lines))
+                block_lines.extend(_block_lines(block, width, height))
+    markdown = page.get("markdown")
+    markdown_lines = _text_lines(markdown) if isinstance(markdown, str) else []
+    covered = sum(len(line.text) for line in block_lines)
+    if block_lines and covered >= BLOCK_COVERAGE * sum(len(text) for text in markdown_lines):
+        return OcrPage(number=number, lines=tuple(block_lines))
+    return OcrPage(number=number, lines=tuple(OcrLine(text=text) for text in markdown_lines))
 
 
 def _block_lines(block: Json, width: float, height: float) -> list[OcrLine]:
@@ -144,34 +147,54 @@ def _block_lines(block: Json, width: float, height: float) -> list[OcrLine]:
 
 
 def _text_lines(content: str) -> list[str]:
-    """Plain lines; an HTML table becomes one line per row, cells joined by ' | '."""
-    if "<table" in content:
-        parser = _TableRows()
-        parser.feed(content)
-        return [" | ".join(row) for row in parser.rows if any(cell for cell in row)]
-    return [line.strip() for line in content.splitlines() if line.strip()]
+    """Plain lines in reading order; an HTML table row becomes one line, cells joined by ' | '."""
+    parser = _Lines()
+    parser.feed(content)  # also reads tables inside the provider's element annotations
+    parser.close()
+    return parser.lines
 
 
-class _TableRows(HTMLParser):
+class _Lines(HTMLParser):
+    """Text outside tables line by line; each table row as one line."""
+
     def __init__(self) -> None:
         super().__init__()
-        self.rows: list[list[str]] = []
+        self.lines: list[str] = []
+        self._text: list[str] = []
+        self._row: list[str] | None = None
         self._cell: list[str] | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == "tr":
-            self.rows.append([])
+        if tag == "table":
+            self._flush_text()
+        elif tag == "tr":
+            self._row = []
         elif tag in {"td", "th"}:
             self._cell = []
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in {"td", "th"} and self._cell is not None and self.rows:
-            self.rows[-1].append(" ".join("".join(self._cell).split()))
+        if tag in {"td", "th"} and self._cell is not None and self._row is not None:
+            self._row.append(" ".join("".join(self._cell).split()))
             self._cell = None
+        elif tag == "tr" and self._row is not None:
+            if any(self._row):
+                self.lines.append(" | ".join(self._row))
+            self._row = None
 
     def handle_data(self, data: str) -> None:
         if self._cell is not None:
             self._cell.append(data)
+        elif self._row is None:
+            self._text.append(data)
+
+    def close(self) -> None:
+        super().close()
+        self._flush_text()
+
+    def _flush_text(self) -> None:
+        text = "".join(self._text)
+        self.lines.extend(line.strip() for line in text.splitlines() if line.strip())
+        self._text = []
 
 
 def _dimensions(value: JsonValue) -> tuple[float, float]:

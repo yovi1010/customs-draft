@@ -23,7 +23,7 @@ RESPONSE: JsonValue = {
         {
             "index": 0,
             "dimensions": {"width": 1000, "height": 2000, "dpi": 200},
-            "markdown": "ignored when blocks exist",
+            "markdown": "COMMERCIAL INVOICE No 2024-118 (blocks cover it)",
             "blocks": [
                 {
                     "type": "text",
@@ -160,3 +160,30 @@ async def test_apply_ocr_fills_scanned_pages_only(tmp_path: Path) -> None:
     assert first.text_source == "ocr"
     assert first.lines[0].line_id == f"{first.page_id}:L1"
     assert first.lines[3].text == "Ball valve DN50 | 240 PCS"
+
+
+def test_sparse_blocks_fall_back_to_the_markdown_text_and_tables() -> None:
+    # A form returned as one table annotation: the blocks hold only the header and footer.
+    form = (
+        'TUMB\n(253)8682[{"box_2d": [82, 90], "label": "table", "caption": ["'
+        "<table><tr><td>3. Country of Origin</td></tr><tr><td>Belgium</td></tr></table>"
+        "\nNET WEIGHT 22500 KGS"
+    )
+    response: JsonValue = {
+        "pages": [
+            {
+                "index": 0,
+                "dimensions": {"width": 1000, "height": 2000},
+                "markdown": form,
+                "blocks": [
+                    {"type": "header", "content": "TUMB",
+                     "bbox": {"x0": 0, "y0": 0, "x1": 100, "y1": 20}},
+                ],
+            }
+        ]
+    }  # fmt: skip
+    (page,) = parse_response(response)
+    texts = [line.text for line in page.lines]
+    assert texts[0] == "TUMB"
+    assert texts[-3:] == ["3. Country of Origin", "Belgium", "NET WEIGHT 22500 KGS"]
+    assert all(line.polygon == () for line in page.lines)
