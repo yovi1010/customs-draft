@@ -442,6 +442,8 @@ The ordering is configurable per company later, in M4.
 
 The share of findings that lead to a change is a tracked metric. A rule whose findings are ignored more than 70% of the time on the corpus gets its tolerance tuned or is removed.
 
+On the corpus it is measured now as precision: the share of raised rules (per packet) that the packet's `expected.json` doesn't forbid, next to the recall of expected findings (`uv run poe corpus` prints both). In use, it will be the share of findings that lead to a command.
+
 ## 10. LLM usage
 
 - **One provider interface** (`llm/`). Adapters: Mistral chat completions and OpenAI Responses, both with strict JSON-schema output. Each pipeline role (segment, extract) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`); `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.

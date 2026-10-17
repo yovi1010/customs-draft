@@ -87,6 +87,11 @@ class PacketScore(BaseModel):
     document_total: int = 0
     finding_recall: Decimal | None = None
     finding_precision: Decimal | None = None
+    # Counts behind them, so the corpus total is a ratio of sums, not a mean of ratios.
+    findings_expected: int = 0
+    findings_expected_raised: int = 0
+    findings_raised: int = 0
+    findings_forbidden_raised: int = 0
     misses: list[str] = Field(default_factory=list)
     problems: list[str] = Field(default_factory=list)
     llm_calls: int = 0
@@ -155,6 +160,8 @@ def score(
         score_documents(result, expected.documents, documents)
     raised = {f.rule_id for f in state.findings if not f.accepted}
     must, must_not = set(expected.findings.must), set(expected.findings.must_not)
+    result.findings_expected, result.findings_expected_raised = len(must), len(must & raised)
+    result.findings_raised, result.findings_forbidden_raised = len(raised), len(must_not & raised)
     if must:
         result.finding_recall = _ratio(len(must & raised), len(must))
     if raised:

@@ -109,6 +109,7 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
             else None
         ),
         "documents": {"correct": doc_correct, "total": doc_total},
+        "findings": _findings(scored),
         "llm": {
             "calls": sum(r.llm_calls for r in results),
             "input_tokens": sum(r.input_tokens for r in results),
@@ -120,6 +121,23 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
             | {"field_accuracy": str(r.field_accuracy) if r.field_accuracy is not None else None}
             for r in results
         ],
+    }
+
+
+def _findings(scored: list[PacketScore]) -> dict[str, object]:
+    """Recall of expected findings and precision (raised findings that aren't forbidden)."""
+    expected = sum(r.findings_expected for r in scored)
+    raised = sum(r.findings_raised for r in scored)
+    found = sum(r.findings_expected_raised for r in scored)
+    forbidden = sum(r.findings_forbidden_raised for r in scored)
+    return {
+        "recall": str((Decimal(found) / expected).quantize(Decimal("0.001"))) if expected else None,
+        "precision": (
+            str((1 - Decimal(forbidden) / raised).quantize(Decimal("0.001"))) if raised else None
+        ),
+        "raised": raised,
+        "forbidden_raised": forbidden,
+        "expected": expected,
     }
 
 
@@ -165,6 +183,7 @@ def main(argv: list[str]) -> int:
         print(f"{r.packet:40} {r.status:13} fields {accuracy}  docs {docs:6} ({r.expected_status})")
     print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> corpus/{name}")
     print(f"document type accuracy: {summary['document_type_accuracy']}")
+    print(f"findings: {summary['findings']}")
     print(f"llm: {summary['llm']}")
     if comparing:
         return 0
