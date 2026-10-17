@@ -12,6 +12,13 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 - **PDF library:** no AGPL dependencies; PyMuPDF was replaced by PDFium.
 - **Intermittent gate failure:** found and fixed. Storage keys were checked with `Path.resolve()`, which on Windows can fail while a parallel write replaces the same file.
 
+## Waiting for you (M1/M2 close-out, 2026-10-17)
+
+| What | Why |
+|---|---|
+| **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
+| **Check the debug view and live fill in the app** | Sign in to http://localhost:8080 (the stack is running), drop a packet (e.g. the files of `corpus/synthetic/packets/syn-basic-fca/files/`), watch the workspace fill without reloading, then open `/debug/packets/<id>`. Claude could not sign in: reading the local test password was blocked. |
+
 ## Decisions
 
 | # | What | Needed by |
