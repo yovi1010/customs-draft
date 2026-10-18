@@ -1,0 +1,140 @@
+"""BG415A (MISV 5.07) XML writer: a ``Declaration`` as unsigned draft XML, in schema order.
+
+Ported from the old ``misv/bg415a/xml_writer.py`` with the fixes in docs/porting.md: the
+declarant is never dropped silently (a missing EORI is an export gap before writing), the
+export country, importer and exporter are written, and texts are cut to the schema's
+lengths. The XML carries no duty values (ARCHITECTURE.md §11).
+"""
+
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from lxml import etree
+
+from docuai.core.ids import stable_sha256
+from docuai.export.declaration import Declaration, DocumentRef, Item
+
+DRAFT_COMMENT = (
+    "BG415A unsigned draft prepared by DocuAI for review; not submitted to MISV; not a filing."
+)
+MESSAGE_TYPE = "BG415A"
+
+
+def write_bg415a(declaration: Declaration) -> bytes:
+    root = etree.Element("BG415A")
+    _message(root, declaration)
+    _dechea(root, declaration)
+    _cusdec(root, declaration)
+    root.addprevious(etree.Comment(DRAFT_COMMENT))
+    return etree.tostring(
+        etree.ElementTree(root), encoding="UTF-8", xml_declaration=True, pretty_print=True
+    )
+
+
+def _message(root: etree._Element, d: Declaration) -> None:
+    profile = d.profile
+    reference = stable_sha256([d.lrn, d.prepared_at.isoformat()])[:14].upper()
+    local = d.prepared_at.astimezone(ZoneInfo("Europe/Sofia")).replace(tzinfo=None)
+    _text(root, "Sender", profile.sender, 35)
+    _text(root, "SenderCode", profile.sender_code, 35)
+    _text(root, "Recipient", profile.recipient, 35)
+    _text(root, "RecipientCode", profile.recipient_code, 35)
+    _text(root, "preparationDateAndTime", local.isoformat(timespec="seconds"))
+    _text(root, "IntConRef", reference)
+    _text(root, "TestIndicator", profile.test_indicator)
+    _text(root, "MessageId", reference)
+    _text(root, "MessageType", MESSAGE_TYPE)
+
+
+def _dechea(root: etree._Element, d: Declaration) -> None:
+    element = etree.SubElement(root, "DECHEA")
+    _text(element, "DeclarationCode", d.profile.declaration_code)
+    _text(element, "Lrn", d.lrn, 22)
+    _text(element, "DeclarationType", d.declaration_type)
+    _text(element, "AddDeclarationType", d.additional_type)
+    _amount(element, "TotalAmountInvoiced", d.total_invoiced)
+    _text(element, "InvoiceCurrency", d.currency)
+    _number(element, "TotalGrossMassKg", d.total_gross_kg)
+    _text(element, "TotalNumberOfItems", str(len(d.items)))
+    _text(element, "TotalPackages", None if d.total_packages is None else str(d.total_packages))
+
+
+def _cusdec(root: etree._Element, d: Declaration) -> None:
+    declarant = etree.SubElement(root, "DECLARANT")
+    _text(declarant, "TIN", d.declarant_eori)
+    if d.exporter_name:
+        exporter = etree.SubElement(root, "EXPORTER")
+        _text(exporter, "Name", d.exporter_name, 70)
+    shipment = etree.SubElement(root, "GOODSSHIPMENT")
+    if d.transport_documents:
+        consignment = etree.SubElement(shipment, "CONSIGNMENT")
+        for document in d.transport_documents:
+            _transport_document(consignment, document)
+    if d.country_of_dispatch:
+        export_country = etree.SubElement(shipment, "EXPORTCOUNTRY")
+        _text(export_country, "CountryOfDispatch", d.country_of_dispatch)
+    for item in d.items:
+        _item(shipment, item)
+    importer = etree.SubElement(shipment, "IMPORTER")
+    _text(importer, "Name", d.importer_name, 70)
+    _text(importer, "TIN", d.importer_eori)
+    if d.incoterm:
+        terms = etree.SubElement(shipment, "DeliveryTerms")
+        _text(terms, "incotermCode", d.incoterm)
+        _text(terms, "location", d.incoterm_place, 35)
+    for document in d.supporting_documents:
+        supporting = etree.SubElement(shipment, "SupportingDocument")
+        _text(supporting, "referenceNumber", document.reference, 70)
+        _text(supporting, "type", document.code)
+    office = etree.SubElement(root, "LODGINGOFFICE")
+    _text(office, "CustOfficeCode", d.profile.lodging_office)
+
+
+def _item(shipment: etree._Element, item: Item) -> None:
+    element = etree.SubElement(shipment, "GOODITEM")
+    _text(element, "GoodsItemNo", str(item.number))
+    commodity = etree.SubElement(element, "Commodity")
+    _text(commodity, "descriptionOfGoods", item.description, 512)
+    code = etree.SubElement(commodity, "CommodityCode")
+    _text(code, "harmonizedSystemSubheadingCode", item.hs6)
+    _text(code, "combinedNomenclatureCode", item.cn2)
+    _text(code, "taricCode", item.taric2)
+    measure = etree.SubElement(commodity, "GOODSMEASURE")
+    _number(measure, "GrossMassKg", item.gross_kg)
+    _number(measure, "NetMassKg", item.net_kg)
+    requested, previous, additional = item.procedure
+    procedure = etree.SubElement(element, "Procedure")
+    _text(procedure, "requestedProcedure", requested)
+    _text(procedure, "previousProcedure", previous)
+    for code_value in additional:
+        _text(etree.SubElement(procedure, "AdditionalProcedure"), "additionalProcedure", code_value)
+    if item.origin:
+        _text(etree.SubElement(element, "ORIGIN"), "CountryOfOrigin", item.origin)
+    packaging = etree.SubElement(element, "PACKAGING")
+    _text(packaging, "NumberOfPackages", None if item.packages is None else str(item.packages))
+    _text(packaging, "TypeOfPackages", item.package_kind)
+
+
+def _transport_document(parent: etree._Element, document: DocumentRef) -> None:
+    element = etree.SubElement(parent, "TransportDocument")
+    _text(element, "type", document.code)
+    _text(element, "referenceNumber", document.reference, 70)
+
+
+def _amount(parent: etree._Element, tag: str, value: Decimal | None) -> None:
+    """Money keeps its two decimals (n..16.2)."""
+    if value is not None:
+        _text(parent, tag, f"{value:.2f}")
+
+
+def _number(parent: etree._Element, tag: str, value: Decimal | None) -> None:
+    if value is not None:
+        text = format(value.normalize(), "f")
+        _text(parent, tag, "0" if text == "-0" else text)
+
+
+def _text(parent: etree._Element, tag: str, value: str | None, limit: int | None = None) -> None:
+    if value is None or not value.strip():
+        return
+    text = value.strip()
+    etree.SubElement(parent, tag).text = text[:limit] if limit else text

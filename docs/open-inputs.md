@@ -26,6 +26,15 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | 4 | **WCO explanatory notes licence** (ARCHITECTURE.md §17.2) | before any paying customer |
 | 5 | **Your own admin account.** A local test account `dev-admin` exists (password in `data/dev-admin-password.txt`, git-ignored). Create yours with `docker compose exec api python -m docuai.accounts.cli create-company --name "…" --admin <username>`. | when you start using the app |
 
+## For the BG415A export (M3)
+
+| What | Where |
+|---|---|
+| **Company export profile:** MISV sender and sender code, recipient and recipient code, lodging office (CL141), declarant EORI. Without them the XML export lists them as gaps. | `export/declaration.py` `ExportProfile` (until a company settings screen exists) |
+| **Document codes** marked "verify": rail consignment note N720, certificate of origin N861 or N864. | `backend/src/docuai/export/codes.yaml` |
+| **INVOICELINE/InvDest:** what the flag means (the item price is not written until it is known). | BG415A XSD, `INVOICELINE` |
+| **LRN numbering:** how your LRNs are built (the export asks for one; MISV format `an..22`). | export dialog |
+
 ## Verification by a broker
 
 | # | What | Where |

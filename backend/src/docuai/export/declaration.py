@@ -1,0 +1,248 @@
+"""The declaration as exported (ARCHITECTURE.md §11): built from the projected draft.
+
+``build_declaration`` reads the draft and the export profile and returns the declaration
+plus its gaps: mandatory values that are missing or can't be written (a commodity code
+that isn't 10 digits, an EORI in the wrong format). Each gap names where to fix it: a
+draft field (``header.…``, ``lines[…].…``) or an export input (``export.…``). The XML is
+written only when there are no gaps; nothing is invented to fill one.
+"""
+
+from collections.abc import Mapping
+from datetime import datetime
+from decimal import Decimal
+from functools import lru_cache
+from importlib.resources import files
+
+import yaml
+from pydantic import BaseModel, ConfigDict
+
+from docuai.core.validators.eori import is_eori
+from docuai.draft.model import DraftField, DraftState, GoodsLine
+
+CENT = Decimal("0.01")
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ExportProfile(_Model):
+    """The declaration template's export part plus the company's MISV settings."""
+
+    declaration_code: str = "H1"
+    requested_procedure: str = "40"
+    previous_procedure: str = "00"
+    additional_procedures: tuple[str, ...] = ("000",)
+    test_indicator: str = "1"
+    sender: str | None = None
+    sender_code: str | None = None
+    recipient: str | None = None
+    recipient_code: str | None = None
+    lodging_office: str | None = None
+    declarant_eori: str | None = None
+
+
+class ExportRequest(_Model):
+    lrn: str | None = None
+    prepared_at: datetime
+
+
+class DocumentRef(_Model):
+    code: str
+    reference: str
+
+
+class Item(_Model):
+    number: int
+    description: str
+    hs6: str
+    cn2: str
+    taric2: str
+    gross_kg: Decimal
+    net_kg: Decimal | None
+    item_price: Decimal | None
+    origin: str | None
+    packages: int | None
+    package_kind: str
+    procedure: tuple[str, str, tuple[str, ...]]
+
+
+class Declaration(_Model):
+    profile: ExportProfile
+    lrn: str
+    prepared_at: datetime
+    declaration_type: str
+    additional_type: str
+    currency: str
+    total_invoiced: Decimal | None
+    total_gross_kg: Decimal
+    total_packages: int | None
+    declarant_eori: str
+    exporter_name: str | None
+    importer_name: str | None
+    importer_eori: str | None
+    incoterm: str | None
+    incoterm_place: str | None
+    country_of_dispatch: str | None
+    transport_documents: tuple[DocumentRef, ...]
+    supporting_documents: tuple[DocumentRef, ...]
+    items: tuple[Item, ...]
+
+
+class ExportGap(_Model):
+    target: str  # where to fix it: a draft path, or "export.lrn" / "export.<profile field>"
+    element: str  # the BG415A element it fills
+    reason: str  # i18n key suffix: missing | format
+
+
+class DocumentCode(_Model):
+    code: str
+    transport: bool = False
+
+
+class _Codes(_Model):
+    documents: Mapping[str, DocumentCode]
+
+
+@lru_cache(maxsize=1)
+def document_codes() -> Mapping[str, DocumentCode]:
+    text = files(__package__).joinpath("codes.yaml").read_text(encoding="utf-8")
+    return _Codes.model_validate(yaml.safe_load(text)).documents
+
+
+@lru_cache(maxsize=1)
+def default_profile() -> ExportProfile:
+    text = files(__package__).joinpath("profile.yaml").read_text(encoding="utf-8")
+    return ExportProfile.model_validate(yaml.safe_load(text))
+
+
+class _Gaps:
+    def __init__(self) -> None:
+        self.found: list[ExportGap] = []
+
+    def need(self, value: str | None, target: str, element: str) -> str:
+        if not value:
+            self.found.append(ExportGap(target=target, element=element, reason="missing"))
+        return value or ""
+
+    def format(self, target: str, element: str) -> None:
+        self.found.append(ExportGap(target=target, element=element, reason="format"))
+
+
+def build_declaration(
+    state: DraftState, profile: ExportProfile, request: ExportRequest
+) -> tuple[Declaration | None, tuple[ExportGap, ...]]:
+    header = state.draft.header
+    gaps = _Gaps()
+    company = (
+        ("sender", profile.sender), ("sender_code", profile.sender_code),
+        ("recipient", profile.recipient), ("recipient_code", profile.recipient_code),
+        ("lodging_office", profile.lodging_office),
+    )  # fmt: skip
+    for name, value in company:
+        gaps.need(value, f"export.{name}", name)
+    lrn = gaps.need(request.lrn, "export.lrn", "Lrn")
+    declarant = _text(header.get("declarant_eori")) or profile.declarant_eori
+    gaps.need(declarant, "header.declarant_eori", "DECLARANT/TIN")
+    if declarant and not is_eori(declarant):
+        gaps.format("header.declarant_eori", "DECLARANT/TIN")
+    importer_eori = _text(header.get("importer_eori"))
+    if importer_eori and not is_eori(importer_eori):
+        gaps.format("header.importer_eori", "IMPORTER/TIN")
+    currency = gaps.need(
+        _text(header.get("invoice_currency")), "header.invoice_currency", "InvoiceCurrency"
+    )
+    gross = _decimal(header.get("gross_mass_kg"))
+    if gross is None:
+        gaps.need(None, "header.gross_mass_kg", "TotalGrossMassKg")
+    kind = gaps.need(_text(header.get("packages_kind")), "header.packages_kind", "TypeOfPackages")
+    if not state.draft.lines:
+        gaps.need(None, "packet", "GOODITEM")
+    items = tuple(
+        _item(n, line, kind, profile, gaps) for n, line in enumerate(state.draft.lines, start=1)
+    )
+    transport, supporting = _documents(state)
+    if gaps.found or gross is None:
+        return None, tuple(gaps.found)
+    packages = _decimal(header.get("packages_count"))
+    total = _decimal(header.get("invoice_total"))
+    declaration = Declaration(
+        profile=profile,
+        lrn=lrn,
+        prepared_at=request.prepared_at,
+        declaration_type=_text(header.get("declaration_type")) or "IM",
+        additional_type=_text(header.get("additional_declaration_type")) or "A",
+        currency=currency,
+        total_invoiced=total.quantize(CENT) if total is not None else None,
+        total_gross_kg=gross,
+        total_packages=int(packages) if packages is not None else None,
+        declarant_eori=declarant or "",
+        exporter_name=_text(header.get("exporter_name")),
+        importer_name=_text(header.get("importer_name")),
+        importer_eori=importer_eori,
+        incoterm=_text(header.get("incoterm")),
+        incoterm_place=_text(header.get("incoterm_place")),
+        country_of_dispatch=_text(header.get("country_of_dispatch")),
+        transport_documents=transport,
+        supporting_documents=supporting,
+        items=items,
+    )
+    return declaration, ()
+
+
+def _item(number: int, line: GoodsLine, kind: str, profile: ExportProfile, gaps: _Gaps) -> Item:
+    at = f"lines[{line.line_key}]"
+    description = gaps.need(
+        _text(line.fields.get("description")), f"{at}.description", "descriptionOfGoods"
+    )
+    code = "".join(ch for ch in (_text(line.fields.get("commodity_code")) or "") if ch.isdigit())
+    if not code:
+        gaps.need(None, f"{at}.commodity_code", "CommodityCode")
+    elif len(code) != 10:
+        gaps.format(f"{at}.commodity_code", "CommodityCode")
+    gross = _decimal(line.fields.get("gross_mass_kg"))
+    if gross is None:
+        gaps.need(None, f"{at}.gross_mass_kg", "GrossMassKg")
+    amount = _decimal(line.fields.get("amount"))
+    packages = _decimal(line.fields.get("packages_count"))
+    return Item(
+        number=number,
+        description=description,
+        hs6=code[:6],
+        cn2=code[6:8],
+        taric2=code[8:10],
+        gross_kg=gross or Decimal(0),
+        net_kg=_decimal(line.fields.get("net_mass_kg")),
+        item_price=amount.quantize(CENT) if amount is not None else None,
+        origin=_text(line.fields.get("origin")),
+        packages=int(packages) if packages is not None else None,
+        package_kind=kind,
+        procedure=(
+            profile.requested_procedure,
+            profile.previous_procedure,
+            profile.additional_procedures,
+        ),
+    )
+
+
+def _documents(state: DraftState) -> tuple[tuple[DocumentRef, ...], tuple[DocumentRef, ...]]:
+    codes = document_codes()
+    transport: list[DocumentRef] = []
+    supporting: list[DocumentRef] = []
+    for document in state.draft.supporting_documents:
+        code = codes.get(document.doc_type)
+        if code is None or not document.number:
+            continue  # no code for this type, or no number printed: not a document reference
+        ref = DocumentRef(code=code.code, reference=document.number[:70])
+        (transport if code.transport else supporting).append(ref)
+    return tuple(transport), tuple(supporting)
+
+
+def _text(field: DraftField | None) -> str | None:
+    if field is None or field.value is None:
+        return None
+    return str(field.value).strip() or None
+
+
+def _decimal(field: DraftField | None) -> Decimal | None:
+    return field.value if field is not None and isinstance(field.value, Decimal) else None

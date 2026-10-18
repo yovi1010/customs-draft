@@ -1,0 +1,16 @@
+# Document type -> code on the declaration (EU customs data model, document codes). Data,
+# not code: a type that isn't listed is not written to the XML. `transport: true` puts the
+# document under CONSIGNMENT/TransportDocument instead of SupportingDocument.
+# Codes marked "verify" are waiting for a broker's check (docs/open-inputs.md).
+documents:
+  commercial_invoice: {code: N380}
+  proforma_invoice: {code: N325}
+  packing_list: {code: N271}
+  cmr: {code: N730, transport: true}
+  bill_of_lading: {code: N705, transport: true}
+  air_waybill: {code: N740, transport: true}
+  rail_waybill: {code: N720, transport: true}  # verify
+  eur1: {code: N954}
+  eur_med: {code: N955}
+  atr: {code: N018}
+  certificate_of_origin: {code: N861}  # verify: N861 or N864 for this certificate

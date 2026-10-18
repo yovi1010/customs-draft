@@ -18,6 +18,8 @@ dependencies = [
     "python-multipart>=0.0.20",
     "pypdfium2>=4.30",
     "pillow>=11",
+    "lxml>=5.3",
+    "tzdata>=2025.2",
 ]
 
 [build-system]
