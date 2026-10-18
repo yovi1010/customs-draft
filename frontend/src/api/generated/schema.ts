@@ -378,6 +378,30 @@ export interface components {
             /** Sender Code */
             sender_code?: string | null;
         };
+        /**
+         * DeclarationItem
+         * @description Goods lines grouped for the declaration (draft/grouping.py, projection step 7).
+         */
+        DeclarationItem: {
+            /** Amount */
+            amount: string | null;
+            /** Commodity Code */
+            commodity_code: string | null;
+            /** Description */
+            description: string | null;
+            /** Gross Mass Kg */
+            gross_mass_kg: string | null;
+            /** Line Keys */
+            line_keys: string[];
+            /** Net Mass Kg */
+            net_mass_kg: string | null;
+            /** Number */
+            number: number;
+            /** Origin */
+            origin: string | null;
+            /** Packages Count */
+            packages_count: string | null;
+        };
         /** DocumentTypeMeta */
         DocumentTypeMeta: {
             /** Doc Type */
@@ -572,6 +596,11 @@ export interface components {
             header: {
                 [key: string]: components["schemas"]["DraftField"];
             };
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["DeclarationItem"][];
             /** Lines */
             lines: components["schemas"]["GoodsLine"][];
             /**

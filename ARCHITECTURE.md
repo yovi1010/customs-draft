@@ -335,7 +335,7 @@ It runs in this order. Every step is deterministic, pure and unit-testable.
    - statistical value;
    - supplementary units from the TARIC measure snapshot;
    - the indicative duty estimate.
-7. **Grouping.** Group lines into declaration items.
+7. **Grouping.** Group lines into declaration items: same commodity code and origin (preference and procedure join the key once they exist); masses, packages and item price are summed, and a line without a code or origin stays its own item (`draft/grouping.py`). The BG415A export writes one goods item per declaration item.
 8. **Checks.** Run the rule catalogue (§9) to produce findings.
 
 - **Speed.** Target under 50 ms for 200 lines.

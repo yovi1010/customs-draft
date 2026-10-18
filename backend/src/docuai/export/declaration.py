@@ -17,7 +17,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 from docuai.core.validators.eori import is_eori
-from docuai.draft.model import DraftField, DraftState, GoodsLine
+from docuai.draft.model import DeclarationItem, DraftField, DraftState, GoodsLine
 
 CENT = Decimal("0.01")
 
@@ -158,9 +158,9 @@ def build_declaration(
     kind = gaps.need(_text(header.get("packages_kind")), "header.packages_kind", "TypeOfPackages")
     if not state.draft.lines:
         gaps.need(None, "packet", "GOODITEM")
-    items = tuple(
-        _item(n, line, kind, profile, gaps) for n, line in enumerate(state.draft.lines, start=1)
-    )
+    for line in state.draft.lines:
+        _check_line(line, gaps)
+    items = tuple(_item(item, kind, profile) for item in state.draft.items)
     transport, supporting = _documents(state)
     if gaps.found or gross is None:
         return None, tuple(gaps.found)
@@ -190,32 +190,33 @@ def build_declaration(
     return declaration, ()
 
 
-def _item(number: int, line: GoodsLine, kind: str, profile: ExportProfile, gaps: _Gaps) -> Item:
+def _check_line(line: GoodsLine, gaps: _Gaps) -> None:
+    """Gaps are found per line, so "go to field" opens the line that needs the value."""
     at = f"lines[{line.line_key}]"
-    description = gaps.need(
-        _text(line.fields.get("description")), f"{at}.description", "descriptionOfGoods"
-    )
-    code = "".join(ch for ch in (_text(line.fields.get("commodity_code")) or "") if ch.isdigit())
+    gaps.need(_text(line.fields.get("description")), f"{at}.description", "descriptionOfGoods")
+    code = _digits(_text(line.fields.get("commodity_code")))
     if not code:
         gaps.need(None, f"{at}.commodity_code", "CommodityCode")
     elif len(code) != 10:
         gaps.format(f"{at}.commodity_code", "CommodityCode")
-    gross = _decimal(line.fields.get("gross_mass_kg"))
-    if gross is None:
+    if _decimal(line.fields.get("gross_mass_kg")) is None:
         gaps.need(None, f"{at}.gross_mass_kg", "GrossMassKg")
-    amount = _decimal(line.fields.get("amount"))
-    packages = _decimal(line.fields.get("packages_count"))
+
+
+def _item(item: DeclarationItem, kind: str, profile: ExportProfile) -> Item:
+    """One goods item per declaration item (lines grouped by code and origin, step 7)."""
+    code = _digits(item.commodity_code)
     return Item(
-        number=number,
-        description=description,
+        number=item.number,
+        description=item.description or "",
         hs6=code[:6],
         cn2=code[6:8],
         taric2=code[8:10],
-        gross_kg=gross or Decimal(0),
-        net_kg=_decimal(line.fields.get("net_mass_kg")),
-        item_price=amount.quantize(CENT) if amount is not None else None,
-        origin=_text(line.fields.get("origin")),
-        packages=int(packages) if packages is not None else None,
+        gross_kg=item.gross_mass_kg or Decimal(0),
+        net_kg=item.net_mass_kg,
+        item_price=item.amount.quantize(CENT) if item.amount is not None else None,
+        origin=item.origin,
+        packages=int(item.packages_count) if item.packages_count is not None else None,
         package_kind=kind,
         procedure=(
             profile.requested_procedure,
@@ -223,6 +224,10 @@ def _item(number: int, line: GoodsLine, kind: str, profile: ExportProfile, gaps:
             profile.additional_procedures,
         ),
     )
+
+
+def _digits(text: str | None) -> str:
+    return "".join(ch for ch in text or "" if ch.isdigit())
 
 
 def _documents(state: DraftState) -> tuple[tuple[DocumentRef, ...], tuple[DocumentRef, ...]]:

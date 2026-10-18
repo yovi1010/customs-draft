@@ -1,8 +1,8 @@
 """project(): facts + commands -> draft. Pure and deterministic, no I/O (ARCHITECTURE.md §7).
 
 Steps: 1 documents · 2 slots · 3 lines · 4 precedence and template defaults · 6 derived
-(deductions, before commands so a user edit wins) · 5 commands · 8 checks.
-Step 7 (grouping) arrives in M3.
+(deductions, before commands so a user edit wins) · 5 commands · 7 grouping into items ·
+8 checks.
 """
 
 from collections.abc import Mapping, Sequence
@@ -20,6 +20,7 @@ from docuai.draft.derived import (
 )
 from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
 from docuai.draft.findings import Finding
+from docuai.draft.grouping import group_lines, grouping_enabled
 from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
 from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
@@ -63,6 +64,8 @@ def project(inputs: ProjectionInputs) -> DraftState:
     supporting = supporting_documents(inputs.observations, inputs.documents, documents)
     machine = machine.model_copy(update={"supporting_documents": supporting})
     draft, field_outcomes = apply_commands(machine, commands)
+    items = group_lines(draft.lines, grouping_enabled(commands))
+    draft = draft.model_copy(update={"items": items})
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
     outcomes = tuple(by_id[c.command_id] for c in commands if c.command_id in by_id)
 

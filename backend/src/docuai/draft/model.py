@@ -143,11 +143,26 @@ class SupportingDocument(_Frozen):
     currency: str | None = None
 
 
+class DeclarationItem(_Frozen):
+    """Goods lines grouped for the declaration (draft/grouping.py, projection step 7)."""
+
+    number: int
+    line_keys: tuple[str, ...]  # the item's identity (§6.4)
+    commodity_code: str | None
+    origin: str | None
+    description: str | None
+    gross_mass_kg: Decimal | None
+    net_mass_kg: Decimal | None
+    packages_count: Decimal | None
+    amount: Decimal | None
+
+
 class ImportDeclarationDraft(_Frozen):
     header: Mapping[str, DraftField]
     lines: tuple[GoodsLine, ...]
     unmatched_rows: tuple[RowRef, ...] = ()  # rows of other documents no line took
     supporting_documents: tuple[SupportingDocument, ...] = ()
+    items: tuple[DeclarationItem, ...] = ()  # step 7
 
     def line(self, line_key: str) -> GoodsLine | None:
         return next((line for line in self.lines if line.line_key == line_key), None)
