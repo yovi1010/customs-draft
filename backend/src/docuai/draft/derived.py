@@ -27,6 +27,7 @@ from docuai.draft.model import (
     ImportDeclarationDraft,
 )
 from docuai.draft.slots import normalize_value
+from docuai.draft.taric import CodeLookup
 from docuai.facts.observations import Observation
 
 CENT = Decimal("0.01")
@@ -150,3 +151,40 @@ def header_totals_from_lines(draft: ImportDeclarationDraft) -> ImportDeclaration
             decision=FieldDecision(chosen_by=ChosenBy.DERIVED, rule=LINES_RULE),
         )
     return draft.model_copy(update={"header": header})
+
+
+TARIC_RULE = "derived:taric_completion"
+
+
+def complete_codes(
+    draft: ImportDeclarationDraft, lookups: Sequence[CodeLookup]
+) -> ImportDeclarationDraft:
+    """A printed code that TARIC completes to exactly one declarable code takes it ("check").
+
+    The printed code stays the field's candidate, so the source is still shown; a code
+    with several possible completions is left as printed and raises HS-02 instead.
+    """
+    by_printed = {lookup.printed: lookup for lookup in lookups}
+    lines = []
+    for line in draft.lines:
+        field = line.fields.get("commodity_code")
+        printed = _digits(field.value) if field is not None else ""
+        lookup = by_printed.get(printed)
+        if field is None or lookup is None or lookup.status != "completed" or not lookup.code:
+            lines.append(line)
+            continue
+        completed = DraftField(
+            value=lookup.code,
+            status=FieldStatus.CHECK,
+            decision=field.decision.model_copy(
+                update={"chosen_by": ChosenBy.DERIVED, "rule": TARIC_RULE}
+            ),
+        )
+        lines.append(
+            line.model_copy(update={"fields": {**line.fields, "commodity_code": completed}})
+        )
+    return draft.model_copy(update={"lines": tuple(lines)})
+
+
+def _digits(value: str | Decimal | None) -> str:
+    return "".join(ch for ch in str(value or "") if ch.isdigit())

@@ -266,5 +266,9 @@
   "export.dialog.setting.recipient_code": "Код на получателя в МИСВ",
   "export.dialog.setting.lodging_office": "Митница на подаване",
   "export.dialog.setting.declarant_eori": "EORI на декларатора",
-  "design.section.dialog": "Dialog"
+  "design.section.dialog": "Dialog",
+  "workspace.finding.HS-01.title": "Кодът на стоката не е валиден в ТАРИК",
+  "workspace.finding.HS-01.body": "В ТАРИК няма код за деклариране {code} към {date}. {candidates}",
+  "workspace.finding.HS-02.title": "Непълен код на стоката",
+  "workspace.finding.HS-02.body": "{code} продължава в няколко кода за деклариране. Изберете един: {candidates}"
 }

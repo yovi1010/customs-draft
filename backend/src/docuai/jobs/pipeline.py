@@ -8,6 +8,7 @@ Providers sit behind record/replay, so a corpus run in replay mode is determinis
 import asyncio
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
@@ -34,9 +35,11 @@ from docuai.ingest.ocr import OcrProvider, apply_ocr
 from docuai.ingest.pdf import UnreadableFileError
 from docuai.ingest.service import ingest_file
 from docuai.ingest.storage import Storage
+from docuai.jobs.reference import code_lookups
 from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import StructuredOutputError
 from docuai.projection.project import ProjectionInputs, project
+from docuai.reference.taric import TaricClient
 
 type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionResult]]
 
@@ -68,6 +71,7 @@ class PipelineDeps:
     precedence: PrecedenceTable
     tolerances: Tolerances
     template: DeclarationTemplate
+    taric: TaricClient
 
 
 class DocumentRun(BaseModel):
@@ -117,23 +121,27 @@ class _FileRun(BaseModel):
 
 
 async def run_packet(
-    files: Sequence[tuple[str, bytes]], deps: PipelineDeps, commands: Sequence[Command] = ()
+    files: Sequence[tuple[str, bytes]],
+    deps: PipelineDeps,
+    commands: Sequence[Command] = (),
+    reference_date: date | None = None,
 ) -> PacketRun:
     runs = await asyncio.gather(*(_run_file(name, data, deps) for name, data in files))
     unreadable = tuple(name for (name, _), run in zip(files, runs, strict=True) if run.unreadable)
     documents = tuple(d for run in runs for d in run.documents)
     observations = tuple(o for run in runs for o in run.observations)
-    state = project(
-        ProjectionInputs(
-            documents=tuple(d.info for d in documents),
-            observations=observations,
-            commands=tuple(commands),
-            precedence=deps.precedence,
-            tolerances=deps.tolerances,
-            template=deps.template,
-            unreadable_files=unreadable,
-        )
+    inputs = ProjectionInputs(
+        documents=tuple(d.info for d in documents),
+        observations=observations,
+        commands=tuple(commands),
+        precedence=deps.precedence,
+        tolerances=deps.tolerances,
+        template=deps.template,
+        unreadable_files=unreadable,
     )
+    first = project(inputs)  # the codes as printed, then TARIC's answers about them
+    lookups = await code_lookups(deps.taric, first, reference_date or datetime.now(UTC).date())
+    state = project(inputs.model_copy(update={"code_lookups": lookups}))
     return PacketRun(
         documents=documents,
         observations=observations,

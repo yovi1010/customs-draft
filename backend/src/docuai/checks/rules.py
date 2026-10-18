@@ -24,6 +24,7 @@ from docuai.checks.documents import (
     no_transport_document,
     origin_disagrees_with_proof,
 )
+from docuai.checks.tariff import code_incomplete, code_not_valid
 from docuai.draft.document_types import load_document_types
 from docuai.draft.findings import CommandTemplate, Finding, Severity
 from docuai.draft.model import OutcomeStatus
@@ -202,4 +203,6 @@ RULES: tuple[Rule, ...] = (
     Rule("INC-01", Severity.CHECK, ("header.incoterm",), addition_without_amount),
     Rule("LINE-01", Severity.CHECK, (), rows_without_match),
     Rule("BLK-03", Severity.BLOCKER, (), no_readable_files),
+    Rule("HS-01", Severity.DECISION, ("row.commodity_code",), code_not_valid),
+    Rule("HS-02", Severity.DECISION, ("row.commodity_code",), code_incomplete),
 )

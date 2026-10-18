@@ -266,5 +266,9 @@
   "export.dialog.setting.recipient_code": "MISV recipient code",
   "export.dialog.setting.lodging_office": "Lodging office",
   "export.dialog.setting.declarant_eori": "Declarant EORI",
-  "design.section.dialog": "Dialog"
+  "design.section.dialog": "Dialog",
+  "workspace.finding.HS-01.title": "Commodity code not valid in TARIC",
+  "workspace.finding.HS-01.body": "TARIC has no declarable code {code} on {date}. {candidates}",
+  "workspace.finding.HS-02.title": "Commodity code incomplete",
+  "workspace.finding.HS-02.body": "{code} continues to several declarable codes. Choose one: {candidates}"
 }

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.findings import Finding, Severity
 from docuai.draft.model import ActiveDocument, CommandOutcome, ImportDeclarationDraft
+from docuai.draft.taric import CodeLookup
 
 
 class Tolerance(BaseModel):
@@ -54,6 +55,7 @@ class CheckInput(BaseModel):
     commands: tuple[CommandOutcome, ...]
     tolerances: Tolerances
     unreadable_files: tuple[str, ...] = ()
+    code_lookups: tuple[CodeLookup, ...] = ()
 
 
 @dataclass(frozen=True)

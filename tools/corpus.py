@@ -21,6 +21,7 @@ import sys
 import tempfile
 import time
 from dataclasses import replace
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -63,7 +64,8 @@ async def run_one(
     if ocr is not None:  # the OCR comparison: a vision model instead of Mistral OCR
         deps = replace(deps, ocr=VisionOcr(llm_role(settings, ocr, recorder, mode)))
     started = time.perf_counter()
-    run = await run_packet(files, deps)
+    on = date.fromisoformat(expected.declaration_date) if expected.declaration_date else None
+    run = await run_packet(files, deps, reference_date=on)
     seconds = Decimal(str(round(time.perf_counter() - started, 1)))
     usage = {
         "llm_calls": len(run.traces),
@@ -219,6 +221,11 @@ def main(argv: list[str]) -> int:
     print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> {where}")
     print(f"document type accuracy: {summary['document_type_accuracy']}")
     print(f"findings: {summary['findings']}")
+    hs = [r.hs for r in results]
+    total = sum(h.total for h in hs)
+    exact, prefix8, prefix6 = (sum(h.exact10 for h in hs), sum(h.prefix8 for h in hs),
+                               sum(h.prefix6 for h in hs))  # fmt: skip
+    print(f"commodity codes: exact {exact}/{total}, 8 digits {prefix8}, 6 digits {prefix6}")
     print(f"llm: {summary['llm']}")
     if comparing:
         return 0

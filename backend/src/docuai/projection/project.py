@@ -15,6 +15,7 @@ from docuai.draft.apply_commands import apply_commands
 from docuai.draft.commands import AcceptFinding, Command, SetDocumentType
 from docuai.draft.derived import (
     allocate_deductions,
+    complete_codes,
     header_totals_from_lines,
     sum_partial_documents,
 )
@@ -26,6 +27,7 @@ from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.slots import build_slots
 from docuai.draft.supporting import supporting_documents
+from docuai.draft.taric import CodeLookup
 from docuai.draft.template import DeclarationTemplate, apply_template
 from docuai.draft.upstream import mark_upstream
 from docuai.facts.observations import Observation
@@ -41,6 +43,7 @@ class ProjectionInputs(BaseModel):
     tolerances: Tolerances
     template: DeclarationTemplate = DeclarationTemplate()  # none unless the caller passes one
     unreadable_files: tuple[str, ...] = ()  # file names nothing could be read from (BLK-03)
+    code_lookups: tuple[CodeLookup, ...] = ()  # TARIC answers for the lines' codes
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -61,6 +64,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
         inputs.observations,
         inputs.documents,
     )
+    machine = complete_codes(machine, inputs.code_lookups)
     supporting = supporting_documents(inputs.observations, inputs.documents, documents)
     machine = machine.model_copy(update={"supporting_documents": supporting})
     draft, field_outcomes = apply_commands(machine, commands)
@@ -77,6 +81,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
             commands=outcomes,
             tolerances=inputs.tolerances,
             unreadable_files=inputs.unreadable_files,
+            code_lookups=inputs.code_lookups,
         ),
     )
     findings = _mark_accepted(findings, commands)

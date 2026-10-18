@@ -13,7 +13,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.checks.catalogue import Tolerances, load_tolerances
 from docuai.core.ids import new_id
+from docuai.core.settings import get_settings
+from docuai.db.engine import get_sessionmaker
 from docuai.db.events import notify
+from docuai.db.stage_cache import DbRecorder
 from docuai.db.tables import File, Packet
 from docuai.draft.commands import Command
 from docuai.draft.model import DraftState
@@ -23,6 +26,7 @@ from docuai.facts.layout import SourceFile
 from docuai.ingest.pdf import sniff_media_type
 from docuai.ingest.storage import Storage, content_key
 from docuai.jobs.queue import enqueue
+from docuai.jobs.reference import code_lookups
 from docuai.jobs.store import (
     PacketSummary,
     add_file,
@@ -31,6 +35,7 @@ from docuai.jobs.store import (
     load_projection_data,
 )
 from docuai.projection.project import ProjectionInputs, project
+from docuai.reference.taric import TaricClient
 
 COMMANDS: TypeAdapter[Command] = TypeAdapter(Command)
 
@@ -110,17 +115,21 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
         raise PacketNotFoundError(packet_id)
     data = await load_projection_data(db, company_id, packet_id)
     precedence, tolerances, template = _rules()
-    state = project(
-        ProjectionInputs(
-            documents=data.documents,
-            observations=data.observations,
-            commands=data.commands,
-            precedence=precedence,
-            tolerances=tolerances,
-            template=template,
-            unreadable_files=data.unreadable_files,
-        )
+    inputs = ProjectionInputs(
+        documents=data.documents,
+        observations=data.observations,
+        commands=data.commands,
+        precedence=precedence,
+        tolerances=tolerances,
+        template=template,
+        unreadable_files=data.unreadable_files,
     )
+    first = project(inputs)
+    taric = TaricClient(
+        recorder=DbRecorder(get_sessionmaker(), company_id), mode=get_settings().recording_mode
+    )
+    lookups = await code_lookups(taric, first, packet.created_at.date())
+    state = project(inputs.model_copy(update={"code_lookups": lookups}))
     return PacketView(
         packet=PacketSummary(
             packet_id=packet.id,

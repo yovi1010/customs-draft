@@ -25,6 +25,7 @@ from docuai.jobs.pipeline import LlmRole, PipelineDeps
 from docuai.jobs.process import process_packet
 from docuai.llm.client import LlmClient
 from docuai.llm.interface import LlmCompletion, LlmRequest, Usage
+from docuai.reference.taric import TaricClient
 
 PASSWORD = "correct horse battery"
 LINES = ["COMMERCIAL INVOICE No 7", "Valve DN50 240 PCS 18.240,00 EUR", "Total 18.240,00 EUR"]
@@ -116,6 +117,7 @@ async def test_upload_process_view_and_edit(
         segment=LlmRole(client=llm, model="s"),
         extract=LlmRole(client=llm, model="e"),
         precedence=load_precedence(), tolerances=load_tolerances(), template=load_template(),
+        taric=TaricClient(recorder=FileRecorder(tmp_path / "rec"), mode=RecordingMode.REPLAY),
     )  # fmt: skip
     assert (
         await process_packet(db, deps, company_id=admin.company_id, packet_id=packet_id) == "ready"

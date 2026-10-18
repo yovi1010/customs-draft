@@ -29,7 +29,11 @@ async def process_packet(
     rows = list(files)
     contents = [(row.filename, await deps.storage.get(row.storage_key)) for row in rows]
     file_ids = {row.filename: row.id for row in rows}
-    run = await run_packet(contents, deps)
+    packet = await db.scalar(
+        select(Packet).where(Packet.company_id == company_id, Packet.id == packet_id)
+    )
+    on = packet.created_at.date() if packet is not None else None  # the date the view uses
+    run = await run_packet(contents, deps, reference_date=on)
     await save_documents(
         db,
         company_id=company_id,
