@@ -14,7 +14,7 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 
 ## Decided 2026-10-18
 
-- **WCO explanatory notes:** demo and evaluation only. The copy was given to us without a licence, so it is a separate source, off by default. The HS suggester is measured on the corpus with and without it; if it helps clearly, you buy a licence before any customer uses it, otherwise it is deleted.
+- **WCO explanatory notes:** demo and evaluation only. The copy was given to us without a licence, so it is included right away for the demo, with its citations labelled WCO. The HS suggester is measured on the corpus with and without it; if it helps clearly, you buy a licence before any customer uses it, otherwise it is deleted.
 - **Admin account:** none needed for now. The local test account `dev-admin` is the one to use (password in `data/dev-admin-password.txt`).
 - **Broker checks and MISV details wait for the last step**, once the UI flow is good and a declaration is easy to produce (see "Final step" below).
 - **Trying the app costs nothing:** `uv run poe seed-cache` loads the corpus recordings into the app's cache, so dropping corpus files in the app makes no Mistral calls.
