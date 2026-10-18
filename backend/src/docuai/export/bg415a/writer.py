@@ -3,7 +3,8 @@
 Ported from the old ``misv/bg415a/xml_writer.py`` with the fixes in docs/porting.md: the
 declarant is never dropped silently (a missing EORI is an export gap before writing), the
 export country, importer and exporter are written, and texts are cut to the schema's
-lengths. The XML carries no duty values (ARCHITECTURE.md §11).
+lengths. The XML carries no duty values (ARCHITECTURE.md §11). Values per item are the
+statistical value and the customs valuation (method plus additions in the national currency).
 """
 
 from decimal import Decimal
@@ -93,6 +94,7 @@ def _cusdec(root: etree._Element, d: Declaration) -> None:
 def _item(shipment: etree._Element, item: Item) -> None:
     element = etree.SubElement(shipment, "GOODITEM")
     _text(element, "GoodsItemNo", str(item.number))
+    _amount(element, "StatisticalValue", item.statistical_value)
     commodity = etree.SubElement(element, "Commodity")
     _text(commodity, "descriptionOfGoods", item.description, 512)
     code = etree.SubElement(commodity, "CommodityCode")
@@ -102,6 +104,13 @@ def _item(shipment: etree._Element, item: Item) -> None:
     measure = etree.SubElement(commodity, "GOODSMEASURE")
     _number(measure, "GrossMassKg", item.gross_kg)
     _number(measure, "NetMassKg", item.net_kg)
+    if item.valuation_method:
+        valuation = etree.SubElement(element, "CUSTOMSVALUATION")
+        _text(valuation, "ValuationMethod", item.valuation_method)
+        for adjustment in item.additions:
+            entry = etree.SubElement(valuation, "AdditionsAndDeductions")
+            _text(entry, "code", adjustment.code)
+            _amount(entry, "amount", adjustment.amount)
     requested, previous, additional = item.procedure
     procedure = etree.SubElement(element, "Procedure")
     _text(procedure, "requestedProcedure", requested)

@@ -395,10 +395,17 @@ export interface components {
          * @description Goods lines grouped for the declaration (draft/grouping.py, projection step 7).
          */
         DeclarationItem: {
+            /**
+             * Additions
+             * @default []
+             */
+            additions: components["schemas"]["Addition"][];
             /** Amount */
             amount: string | null;
             /** Commodity Code */
             commodity_code: string | null;
+            /** Customs Value */
+            customs_value?: string | null;
             /** Description */
             description: string | null;
             /** Gross Mass Kg */
@@ -413,6 +420,8 @@ export interface components {
             origin: string | null;
             /** Packages Count */
             packages_count: string | null;
+            /** Statistical Value */
+            statistical_value?: string | null;
         };
         /** DocumentTypeMeta */
         DocumentTypeMeta: {

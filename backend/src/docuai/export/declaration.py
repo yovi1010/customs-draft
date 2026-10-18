@@ -52,6 +52,11 @@ class DocumentRef(_Model):
     reference: str
 
 
+class ValueAdjustment(_Model):
+    code: str  # DE 14 11, e.g. AK
+    amount: Decimal  # national currency, 2 decimals
+
+
 class Item(_Model):
     number: int
     description: str
@@ -61,6 +66,9 @@ class Item(_Model):
     gross_kg: Decimal
     net_kg: Decimal | None
     item_price: Decimal | None
+    statistical_value: Decimal | None
+    valuation_method: str | None
+    additions: tuple[ValueAdjustment, ...]
     origin: str | None
     packages: int | None
     package_kind: str
@@ -160,7 +168,9 @@ def build_declaration(
         gaps.need(None, "packet", "GOODITEM")
     for line in state.draft.lines:
         _check_line(line, gaps)
-    items = tuple(_item(item, kind, profile) for item in state.draft.items)
+    _check_value(state, gaps)
+    method = state.draft.valuation.method if state.draft.valuation is not None else None
+    items = tuple(_item(item, kind, profile, method) for item in state.draft.items)
     transport, supporting = _documents(state)
     if gaps.found or gross is None:
         return None, tuple(gaps.found)
@@ -203,7 +213,19 @@ def _check_line(line: GoodsLine, gaps: _Gaps) -> None:
         gaps.need(None, f"{at}.gross_mass_kg", "GrossMassKg")
 
 
-def _item(item: DeclarationItem, kind: str, profile: ExportProfile) -> Item:
+def _check_value(state: DraftState, gaps: _Gaps) -> None:
+    """The statistical value needs the customs value: a rate for every currency, line amounts."""
+    valuation = state.draft.valuation
+    if valuation is None or valuation.lines:
+        return  # no currency (already a gap), or valued
+    if valuation.missing_rates:
+        gaps.need(None, "header.invoice_currency", "StatisticalValue")
+    for line in state.draft.lines:
+        if _decimal(line.fields.get("amount")) is None:
+            gaps.need(None, f"lines[{line.line_key}].amount", "StatisticalValue")
+
+
+def _item(item: DeclarationItem, kind: str, profile: ExportProfile, method: str | None) -> Item:
     """One goods item per declaration item (lines grouped by code and origin, step 7)."""
     code = _digits(item.commodity_code)
     return Item(
@@ -215,6 +237,11 @@ def _item(item: DeclarationItem, kind: str, profile: ExportProfile) -> Item:
         gross_kg=item.gross_mass_kg or Decimal(0),
         net_kg=item.net_mass_kg,
         item_price=item.amount.quantize(CENT) if item.amount is not None else None,
+        statistical_value=(
+            item.statistical_value.quantize(CENT) if item.statistical_value is not None else None
+        ),
+        valuation_method=method if item.customs_value is not None else None,
+        additions=_adjustments(item),
         origin=item.origin,
         packages=int(item.packages_count) if item.packages_count is not None else None,
         package_kind=kind,
@@ -224,6 +251,14 @@ def _item(item: DeclarationItem, kind: str, profile: ExportProfile) -> Item:
             profile.additional_procedures,
         ),
     )
+
+
+def _adjustments(item: DeclarationItem) -> tuple[ValueAdjustment, ...]:
+    """One entry per code: MISV takes a code once per item."""
+    by_code: dict[str, Decimal] = {}
+    for addition in item.additions:
+        by_code[addition.code] = by_code.get(addition.code, Decimal(0)) + addition.amount
+    return tuple(ValueAdjustment(code=c, amount=a.quantize(CENT)) for c, a in by_code.items())
 
 
 def _digits(text: str | None) -> str:

@@ -12,7 +12,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.findings import Finding
-from docuai.draft.valuation import Valuation
+from docuai.draft.valuation import Addition, Valuation
 
 # Numeric kinds hold Decimal (never float); everything else holds a normalised string.
 type FieldValue = Decimal | str
@@ -156,6 +156,9 @@ class DeclarationItem(_Frozen):
     net_mass_kg: Decimal | None
     packages_count: Decimal | None
     amount: Decimal | None
+    customs_value: Decimal | None = None  # national currency (draft/value.py)
+    statistical_value: Decimal | None = None
+    additions: tuple[Addition, ...] = ()  # summed per code and kind
 
 
 class ImportDeclarationDraft(_Frozen):

@@ -1,6 +1,7 @@
-"""What the Excel and PDF exports print (ARCHITECTURE.md §5.3): the draft as four tables.
+"""What the Excel and PDF exports print (ARCHITECTURE.md §5.3): the draft as five tables.
 
-Declaration header (value, status, source), goods lines, documents, and the cover sheet
+Declaration header (value, status, source), goods lines, the value ledger per line (item
+price, rate, additions, customs and statistical value), documents, and the cover sheet
 of findings (every unresolved one, accepted ones marked). Labels come from labels.json,
 generated from the frontend catalogues (tools/export_labels.py), in bg or en.
 """
@@ -35,7 +36,7 @@ class ExportSummary(_Model):
     title: str
     note: str
     no_findings: str
-    tables: tuple[Table, ...]  # header, lines, documents, findings
+    tables: tuple[Table, ...]  # header, lines, value, documents, findings (always last)
 
 
 @lru_cache(maxsize=1)
@@ -102,7 +103,40 @@ def summarize(state: DraftState, locale: Locale) -> ExportSummary:
         title=t("export.pdf.title"),
         note=t("export.pdf.notFiling"),
         no_findings=t("export.pdf.noFindings"),
-        tables=(header, lines, documents, findings),
+        tables=(header, lines, _value_table(state, t), documents, findings),
+    )
+
+
+VALUE_COLUMNS = (
+    "line", "itemPrice", "currency", "rate", "priceNational", "freight", "insurance",
+    "customsValue", "statisticalValue",
+)  # fmt: skip
+
+
+def _value_table(state: DraftState, t: Callable[[str], str]) -> Table:
+    valuation = state.draft.valuation
+    numbers = {line.line_key: n for n, line in enumerate(state.draft.lines, start=1)}
+    rows: list[tuple[Cell, ...]] = []
+    for value in valuation.lines if valuation is not None else ():
+        added = {kind: sum((a.amount for a in value.additions if a.kind == kind), Decimal(0))
+                 for kind in ("freight", "insurance")}  # fmt: skip
+        rows.append(
+            (
+                str(numbers.get(value.line_key, "")),
+                value.item_price,
+                valuation.invoice_currency if valuation is not None else None,
+                valuation.rate.per_eur if valuation is not None and valuation.rate else None,
+                value.item_price_national,
+                added["freight"] or None,
+                added["insurance"] or None,
+                value.customs_value,
+                value.statistical_value,
+            )
+        )
+    return Table(
+        title=t("export.sheet.value"),
+        columns=tuple(t(f"export.column.{c}") for c in VALUE_COLUMNS),
+        rows=tuple(rows),
     )
 
 

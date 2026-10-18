@@ -1,7 +1,8 @@
 """Projection step 7: goods lines grouped into declaration items (ARCHITECTURE.md §6.4, §7).
 
 Lines that share commodity code and origin (and, once known, preference and procedure)
-become one item; masses, packages and item price are summed by code. A line without a
+become one item; masses, packages, item price, customs and statistical value and the
+additions are summed by code. A line without a
 code or an origin can't be grouped safely and stays an item on its own. Edits stay on the
 lines, so regrouping never orphans one. ``SetGrouping(enabled=false)`` turns it off: then
 every line is its own item.
@@ -12,6 +13,7 @@ from decimal import Decimal
 
 from docuai.draft.commands import Command, SetGrouping
 from docuai.draft.model import DeclarationItem, DraftField, GoodsLine
+from docuai.draft.valuation import Addition, LineValue, Valuation
 
 SUMMED = ("gross_mass_kg", "net_mass_kg", "packages_count", "amount")
 
@@ -24,7 +26,10 @@ def grouping_enabled(commands: Sequence[Command]) -> bool:
     return enabled
 
 
-def group_lines(lines: Sequence[GoodsLine], enabled: bool) -> tuple[DeclarationItem, ...]:
+def group_lines(
+    lines: Sequence[GoodsLine], enabled: bool, valuation: Valuation | None = None
+) -> tuple[DeclarationItem, ...]:
+    values = {v.line_key: v for v in valuation.lines} if valuation is not None else {}
     groups: dict[tuple[str, str] | str, list[GoodsLine]] = {}
     for line in lines:
         code, origin = _text(line.fields.get("commodity_code")), _text(line.fields.get("origin"))
@@ -32,10 +37,14 @@ def group_lines(lines: Sequence[GoodsLine], enabled: bool) -> tuple[DeclarationI
             (code, origin) if enabled and code and origin else line.line_key
         )
         groups.setdefault(key, []).append(line)
-    return tuple(_item(number, members) for number, members in enumerate(groups.values(), 1))
+    return tuple(
+        _item(number, members, values) for number, members in enumerate(groups.values(), 1)
+    )
 
 
-def _item(number: int, members: list[GoodsLine]) -> DeclarationItem:
+def _item(number: int, members: list[GoodsLine], values: dict[str, LineValue]) -> DeclarationItem:
+    valued = [values[m.line_key] for m in members if m.line_key in values]
+    complete = len(valued) == len(members)
     first = members[0].fields
     descriptions = list(
         dict.fromkeys(d for m in members if (d := _text(m.fields.get("description"))))
@@ -51,7 +60,22 @@ def _item(number: int, members: list[GoodsLine]) -> DeclarationItem:
         net_mass_kg=sums["net_mass_kg"],
         packages_count=sums["packages_count"],
         amount=sums["amount"],
+        customs_value=sum((v.customs_value for v in valued), Decimal(0)) if complete else None,
+        statistical_value=(
+            sum((v.statistical_value for v in valued), Decimal(0)) if complete else None
+        ),
+        additions=_additions(valued) if complete else (),
     )
+
+
+def _additions(values: list[LineValue]) -> tuple[Addition, ...]:
+    summed: dict[tuple[str, str], Addition] = {}
+    for addition in (a for v in values for a in v.additions):
+        key = (addition.code, addition.kind)
+        before = summed.get(key)
+        amount = addition.amount + (before.amount if before is not None else Decimal(0))
+        summed[key] = addition.model_copy(update={"amount": amount})
+    return tuple(summed.values())
 
 
 def _sum(members: list[GoodsLine], name: str) -> Decimal | None:

@@ -126,3 +126,41 @@ def test_profile_defaults_are_the_template() -> None:
     profile: ExportProfile = default_profile()
     assert (profile.declaration_code, profile.requested_procedure) == ("H1", "40")
     assert profile.additional_procedures == ("000",)
+
+
+def test_customs_value_is_written_per_item_and_validates() -> None:
+    freight = (obs("fr", "document.amount", "357,00"), obs("fr", "document.currency", "EUR"))
+    valued = project(
+        ProjectionInputs(
+            documents=(INV, PL, CMR, COO, doc("fr", "freight_invoice")),
+            observations=(*FACTS, *freight),
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+            template=load_template(),
+        )
+    )
+    declaration, gaps = build_declaration(valued, COMPANY, REQUEST)
+    assert gaps == ()
+    assert declaration is not None
+    xml = write_bg415a(declaration)
+    assert validation_errors(xml) == ()
+    first, second = etree.fromstring(xml).findall("GOODSSHIPMENT/GOODITEM")
+    # FCA: freight 357.00 spread by gross mass 1180 : 2390, added to the price under AK.
+    assert first.findtext("StatisticalValue") == "18358.00"
+    assert first.findtext("CUSTOMSVALUATION/ValuationMethod") == "1"
+    assert first.findtext("CUSTOMSVALUATION/AdditionsAndDeductions/code") == "AK"
+    assert first.findtext("CUSTOMSVALUATION/AdditionsAndDeductions/amount") == "118.00"
+    assert second.findtext("StatisticalValue") == "30319.00"
+
+
+def test_a_currency_without_a_rate_is_a_gap_for_the_statistical_value() -> None:
+    dollars = tuple(
+        obs("inv", "header.invoice_currency", "USD") if o.field_key == "header.invoice_currency"
+        else o
+        for o in FACTS
+    )  # fmt: skip
+    _, gaps = build_declaration(state(dollars), COMPANY, REQUEST)
+    assert [(g.target, g.element) for g in gaps] == [
+        ("header.invoice_currency", "StatisticalValue")
+    ]

@@ -73,7 +73,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
     machine = machine.model_copy(update={"supporting_documents": supporting})
     draft, field_outcomes = apply_commands(machine, commands)
     valuation = value_goods(draft, inputs.exchange_rates, inputs.valuation_rules)
-    items = group_lines(draft.lines, grouping_enabled(commands))
+    items = group_lines(draft.lines, grouping_enabled(commands), valuation)
     draft = draft.model_copy(update={"items": items, "valuation": valuation})
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
     outcomes = tuple(by_id[c.command_id] for c in commands if c.command_id in by_id)

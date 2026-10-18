@@ -272,5 +272,14 @@
   "workspace.finding.HS-02.title": "Commodity code incomplete",
   "workspace.finding.HS-02.body": "{code} continues to several declarable codes. Choose one: {candidates}",
   "workspace.finding.VAL-03.title": "No customs exchange rate",
-  "workspace.finding.VAL-03.body": "No ECB customs rate was found for {currencies}, so the customs value is not computed. Check the currency."
+  "workspace.finding.VAL-03.body": "No ECB customs rate was found for {currencies}, so the customs value is not computed. Check the currency.",
+  "export.sheet.value": "Customs value",
+  "export.column.itemPrice": "Item price",
+  "export.column.currency": "Currency",
+  "export.column.rate": "Rate per EUR",
+  "export.column.priceNational": "Price in EUR",
+  "export.column.freight": "Freight added",
+  "export.column.insurance": "Insurance added",
+  "export.column.customsValue": "Customs value (EUR)",
+  "export.column.statisticalValue": "Statistical value (EUR)"
 }

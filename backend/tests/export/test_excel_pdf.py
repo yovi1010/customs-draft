@@ -1,4 +1,4 @@
-"""Excel and PDF exports: the four tables, in bg or en, numbers kept as numbers."""
+"""Excel and PDF exports: the five tables, in bg or en, numbers kept as numbers."""
 
 import io
 from decimal import Decimal
@@ -23,6 +23,7 @@ def state() -> DraftState:
         ProjectionInputs(
             documents=(INV,),
             observations=(
+                obs("inv", "header.invoice_currency", "EUR"),
                 obs("inv", "header.invoice_total", "2.000,00"),
                 obs("inv", "row.description", "Ball valve", row_number=1),
                 obs("inv", "row.amount", "2.000,00", row_number=1),
@@ -39,12 +40,17 @@ def test_excel_has_one_sheet_per_table_with_numbers_as_numbers() -> None:
     assert workbook.sheetnames == [
         "Декларация",
         "Стокови редове",
+        "Митническа стойност",
         "Документи",
         "Отворени констатации",
     ]
     lines = workbook["Стокови редове"]
     amount_column = [c.value for c in lines[1]].index("Стойност") + 1
     assert Decimal(str(lines.cell(row=2, column=amount_column).value)) == Decimal("2000.00")
+    value = workbook["Митническа стойност"]
+    columns = [c.value for c in value[1]]
+    customs = value.cell(row=2, column=columns.index("Митническа стойност (EUR)") + 1).value
+    assert Decimal(str(customs)) == Decimal("2000.00")
     findings = workbook["Отворени констатации"]
     assert findings.max_row > 1  # e.g. DOC-01: no transport document
 
@@ -55,7 +61,7 @@ def test_pdf_opens_with_the_draft_notice_and_findings() -> None:
     assert "Import declaration draft" in first
     assert "Not a filing" in first
     assert "No transport document" in first
-    assert len(pdf) == 4  # cover with findings, header, lines, documents
+    assert len(pdf) == 5  # cover with findings, header, lines, value, documents
 
 
 def test_bulgarian_pdf_keeps_cyrillic() -> None:

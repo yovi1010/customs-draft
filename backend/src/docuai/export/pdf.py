@@ -42,7 +42,7 @@ def write_pdf(summary: ExportSummary, locale: Locale) -> bytes:
     body = ParagraphStyle("body", fontName=font, fontSize=8, leading=10)
     heading = ParagraphStyle("heading", fontName=font, fontSize=13, leading=17, spaceAfter=4)
     title = ParagraphStyle("title", fontName=font, fontSize=16, leading=20, spaceAfter=6)
-    header, lines, documents, findings = summary.tables
+    *tables, findings = summary.tables
     story = [Paragraph(summary.title, title), Paragraph(summary.note, body), Spacer(1, 6 * mm)]
     story += [Paragraph(findings.title, heading)]
     story += (
@@ -50,7 +50,7 @@ def write_pdf(summary: ExportSummary, locale: Locale) -> bytes:
         if findings.rows
         else [Paragraph(summary.no_findings, body)]
     )
-    for table in (header, lines, documents):
+    for table in tables:
         story += [PageBreak(), Paragraph(table.title, heading), _table(table, body, locale)]
     out = io.BytesIO()
     document = SimpleDocTemplate(
