@@ -1,8 +1,9 @@
 """What the Excel and PDF exports print (ARCHITECTURE.md §5.3): the draft as five tables.
 
 Declaration header (value, status, source), goods lines, the value ledger per line (item
-price, rate, additions, customs and statistical value), documents, and the cover sheet
-of findings (every unresolved one, accepted ones marked). Labels come from labels.json,
+price, rate, additions, customs and statistical value, the indicative duty), documents, and
+the cover sheet of findings (every unresolved one, accepted ones marked). Labels come from
+labels.json,
 generated from the frontend catalogues (tools/export_labels.py), in bg or en.
 """
 
@@ -17,6 +18,7 @@ from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.field_keys import HEADER_FIELDS, LINE_FIELDS
 from docuai.draft.model import DraftField, DraftState
+from docuai.draft.valuation import LineDuty
 
 type Locale = Literal["bg", "en"]
 type Cell = str | Decimal | None
@@ -109,13 +111,14 @@ def summarize(state: DraftState, locale: Locale) -> ExportSummary:
 
 VALUE_COLUMNS = (
     "line", "itemPrice", "currency", "rate", "priceNational", "freight", "insurance",
-    "customsValue", "statisticalValue",
+    "customsValue", "statisticalValue", "duty",
 )  # fmt: skip
 
 
 def _value_table(state: DraftState, t: Callable[[str], str]) -> Table:
     valuation = state.draft.valuation
     numbers = {line.line_key: n for n, line in enumerate(state.draft.lines, start=1)}
+    duties = {d.line_key: d for d in state.draft.duties}
     rows: list[tuple[Cell, ...]] = []
     for value in valuation.lines if valuation is not None else ():
         added = {kind: sum((a.amount for a in value.additions if a.kind == kind), Decimal(0))
@@ -131,6 +134,7 @@ def _value_table(state: DraftState, t: Callable[[str], str]) -> Table:
                 added["insurance"] or None,
                 value.customs_value,
                 value.statistical_value,
+                _duty(duties.get(value.line_key)),
             )
         )
     return Table(
@@ -138,6 +142,13 @@ def _value_table(state: DraftState, t: Callable[[str], str]) -> Table:
         columns=tuple(t(f"export.column.{c}") for c in VALUE_COLUMNS),
         rows=tuple(rows),
     )
+
+
+def _duty(duty: LineDuty | None) -> Cell:
+    """The estimate in euro; the rate as TARIC writes it when there is no amount."""
+    if duty is None:
+        return None
+    return duty.amount if duty.amount is not None else duty.duty_rate
 
 
 def _value(field: DraftField | None) -> Cell:

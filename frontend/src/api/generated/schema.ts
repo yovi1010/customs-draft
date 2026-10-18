@@ -624,6 +624,11 @@ export interface components {
         };
         /** ImportDeclarationDraft */
         ImportDeclarationDraft: {
+            /**
+             * Duties
+             * @default []
+             */
+            duties: components["schemas"]["LineDuty"][];
             /** Header */
             header: {
                 [key: string]: components["schemas"]["DraftField"];
@@ -646,6 +651,26 @@ export interface components {
              */
             unmatched_rows: components["schemas"]["RowRef"][];
             valuation?: components["schemas"]["Valuation"] | null;
+        };
+        /**
+         * LineDuty
+         * @description The indicative duty of one line (draft/duty.py); MISV computes the real one.
+         */
+        LineDuty: {
+            /** Amount */
+            amount: string | null;
+            /** Description */
+            description: string;
+            /** Duty Rate */
+            duty_rate: string | null;
+            /** Line Key */
+            line_key: string;
+            /** Measure Type */
+            measure_type: string;
+            /** Percent */
+            percent: string | null;
+            /** Preference */
+            preference: boolean;
         };
         /**
          * LineValue

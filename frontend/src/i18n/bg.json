@@ -294,5 +294,9 @@
   "workspace.value.statisticalValue": "Статистическа стойност",
   "workspace.value.noRate": "Не е изчислена: няма митнически курс за {currencies}.",
   "workspace.value.notComputed": "Не е изчислена: редът трябва да има стойност, а фактурата – валута.",
-  "design.section.valueLedger": "ValueLedger"
+  "design.section.valueLedger": "ValueLedger",
+  "workspace.value.duty": "Мито (ориентировъчно)",
+  "workspace.value.preference": "преференция",
+  "workspace.value.thirdCountry": "мито за трети страни",
+  "export.column.duty": "Мито, ориентировъчно (EUR)"
 }

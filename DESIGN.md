@@ -189,7 +189,7 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   4. the rule explanation;
   5. for a line's item price, the ValueLedger;
   6. the DocumentViewer.
-- **ValueLedger.** The value detail in the inspector, shown when a line's item price is selected: one row per step from the item price, through the customs rate (with its ECB publication date as a muted note) and each addition (with its code), to the customs value (ruled above, bold) and the statistical value.
+- **ValueLedger.** The value detail in the inspector, shown when a line's item price is selected: one row per step from the item price, through the customs rate (with its ECB publication date as a muted note) and each addition (with its code), to the customs value (ruled above, bold) and the statistical value, then the indicative duty with its rate and basis ("6.5% · third-country duty"). The goods table's Duty (est.) cell shows the same estimate as a ValueChip; selecting it opens this ledger.
   - Amounts are right-aligned with tabular numbers and formatted through `format.ts` (money with the ISO code after it); additions carry a leading "+".
   - Empty state: one muted line saying why nothing was computed (no customs rate for a currency, or no amount or currency).
 - **DocumentViewer.**

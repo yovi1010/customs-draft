@@ -294,5 +294,9 @@
   "workspace.value.statisticalValue": "Statistical value",
   "workspace.value.noRate": "Not computed: no customs rate for {currencies}.",
   "workspace.value.notComputed": "Not computed: the line needs an amount and the invoice a currency.",
-  "design.section.valueLedger": "ValueLedger"
+  "design.section.valueLedger": "ValueLedger",
+  "workspace.value.duty": "Duty (estimate)",
+  "workspace.value.preference": "preference",
+  "workspace.value.thirdCountry": "third-country duty",
+  "export.column.duty": "Duty, estimate (EUR)"
 }

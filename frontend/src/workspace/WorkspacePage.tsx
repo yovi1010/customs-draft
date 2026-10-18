@@ -14,6 +14,7 @@ import { ExportDialog } from "./ExportDialog";
 import { displayStatus, formatField, isMono, openFindings, specIndex, type DraftField } from "./fields";
 import { InspectorPane, type Selection } from "./InspectorPane";
 import { useProvenance } from "./provenance";
+import { dutyAmount, dutyBasis, dutyOf } from "./value";
 import styles from "./WorkspacePage.module.css";
 
 const LINE_COLUMNS = [
@@ -96,6 +97,20 @@ export function WorkspacePage() {
     );
   };
 
+  const dutyChip = (lineKey: string) => {
+    const duty = dutyOf(view, lineKey);
+    if (!duty) return "—";
+    const sel: FieldSelection = { kind: "line", lineKey, field: "amount" };
+    return (
+      <ValueChip
+        value={dutyAmount(duty, locale)}
+        provenance={dutyBasis(duty, t, locale)}
+        status="auto"
+        onSelect={() => setSelection(sel)}
+      />
+    );
+  };
+
   const columns: GoodsColumn[] = [
     { key: "line", label: t("workspace.table.line"), numeric: true },
     ...LINE_COLUMNS.map(([key, label, numeric]) => ({ key, label: t(label), numeric })),
@@ -111,7 +126,7 @@ export function WorkspacePage() {
           chip(line.fields[key], { kind: "line", lineKey: line.line_key, field: key }),
         ]),
       ),
-      duty: "—",
+      duty: dutyChip(line.line_key),
     },
   }));
 

@@ -8,7 +8,7 @@ import { ValueLedger } from "../ui/ValueLedger";
 import { displayStatus, formatField, specIndex, type DraftField } from "./fields";
 import { parseTarget, useDocumentLabel } from "./provenance";
 import { SourcePanel } from "./SourcePanel";
-import { ledgerEmpty, ledgerRows } from "./value";
+import { dutyOf, ledgerEmpty, ledgerRows } from "./value";
 import styles from "./WorkspacePage.module.css";
 
 export type Selection =
@@ -44,7 +44,7 @@ export function InspectorPane({
     target.scope === "line" && target.name === "amount" ? (
       <ValueLedger
         title={t("workspace.value.title")}
-        rows={ledgerRows(valuation, target.lineKey, t, locale)}
+        rows={ledgerRows(valuation, target.lineKey, t, locale, dutyOf(view, target.lineKey))}
         empty={ledgerEmpty(valuation, t)}
       />
     ) : null;

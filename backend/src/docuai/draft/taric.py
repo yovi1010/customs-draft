@@ -2,9 +2,10 @@
 
 The `reference` stage asks TARIC about each printed commodity code and hands the answers
 to the projection as these immutable models; the projection decides what to do with them
-(complete a code, raise HS-01/HS-02).
+(complete a code, raise HS-01/HS-02, estimate the duty).
 """
 
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
@@ -36,3 +37,20 @@ class CodeLookup(_Frozen):
     status: LookupStatus
     code: str | None = None  # the declarable code when valid or completed
     candidates: tuple[GoodsCode, ...] = ()
+
+
+class Measure(_Frozen):
+    measure_type: str  # e.g. 103 third country duty, 106 customs union, 142 tariff preference
+    description: str
+    duty_rate: str | None  # as TARIC writes it, e.g. "2.200 % " or "3.000 EUR"
+    ad_valorem_percent: Decimal | None  # when duty_rate is a plain percentage
+    additional_code: str | None
+
+
+class MeasureSet(_Frozen):
+    """TARIC's import measures for one declarable code from one origin on the declaration date."""
+
+    code: str  # 10 digits
+    origin: str  # ISO 3166 alpha-2
+    reference_date: str  # ISO date
+    measures: tuple[Measure, ...]

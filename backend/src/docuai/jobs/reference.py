@@ -5,7 +5,9 @@ too) is looked up on the declaration date; the answers go into the projection as
 ``code_lookups``. Lookups go through the call cache, so a repeat costs nothing. A lookup
 that can't be made (service down, no recording) is left out: the draft then shows the
 code as printed, without HS findings, rather than failing. Rates are fetched for the invoice
-currency and every supporting document's currency; a missing rate shows as VAL-03.
+currency and every supporting document's currency; a missing rate shows as VAL-03. Measures
+are fetched for each line's declarable code (as TARIC completed it) and origin, for the
+indicative duty.
 """
 
 import asyncio
@@ -17,7 +19,7 @@ from pydantic import BaseModel, ConfigDict
 from docuai.core.recording import RecordingMissingError
 from docuai.core.retry import ProviderError
 from docuai.draft.model import DraftState
-from docuai.draft.taric import CodeLookup
+from docuai.draft.taric import CodeLookup, MeasureSet
 from docuai.draft.valuation import ExchangeRate
 from docuai.reference.completion import lookup_code
 from docuai.reference.rates import RatesClient
@@ -80,6 +82,7 @@ class ReferenceInputs(BaseModel):
 
     code_lookups: tuple[CodeLookup, ...]
     exchange_rates: tuple[ExchangeRate, ...]
+    measures: tuple[MeasureSet, ...]
 
 
 async def reference_inputs(
@@ -88,4 +91,36 @@ async def reference_inputs(
     lookups, found = await asyncio.gather(
         code_lookups(taric, state, on), exchange_rates(rates, state, on)
     )
-    return ReferenceInputs(code_lookups=lookups, exchange_rates=found)
+    sets = await measure_sets(taric, goods_keys(state, lookups), on)
+    return ReferenceInputs(code_lookups=lookups, exchange_rates=found, measures=sets)
+
+
+def goods_keys(state: DraftState, lookups: tuple[CodeLookup, ...]) -> tuple[tuple[str, str], ...]:
+    """(declarable code, origin) per line: the code TARIC completed, else the 10 digits given."""
+    completed = {lookup.printed: lookup.code for lookup in lookups if lookup.code}
+    found: dict[tuple[str, str], None] = {}
+    for line in state.draft.lines:
+        code_field, origin_field = line.fields.get("commodity_code"), line.fields.get("origin")
+        digits = "".join(ch for ch in str(code_field.value if code_field else "") if ch.isdigit())
+        code = completed.get(digits, digits)
+        origin = origin_field.value if origin_field is not None else None
+        if len(code) == 10 and isinstance(origin, str) and len(origin) == 2:
+            found[(code, origin)] = None
+    return tuple(found)
+
+
+async def measure_sets(
+    client: TaricClient, keys: tuple[tuple[str, str], ...], on: date
+) -> tuple[MeasureSet, ...]:
+    async def one(code: str, origin: str) -> MeasureSet | None:
+        try:
+            measures = await client.measures(code, origin, on)
+        except (ProviderError, RecordingMissingError) as exc:
+            logger.warning("TARIC measures for %s from %s on %s failed: %s", code, origin, on, exc)
+            return None
+        return MeasureSet(
+            code=code, origin=origin, reference_date=on.isoformat(), measures=measures
+        )
+
+    answers = await asyncio.gather(*(one(code, origin) for code, origin in keys))
+    return tuple(answer for answer in answers if answer is not None)

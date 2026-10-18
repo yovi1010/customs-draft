@@ -76,3 +76,15 @@ class Valuation(_Frozen):
     freight: Decimal | None = None  # added to the lines, national currency; None when not added
     insurance: Decimal | None = None
     lines: tuple[LineValue, ...] = ()  # empty when a rate or a line amount is missing
+
+
+class LineDuty(_Frozen):
+    """The indicative duty of one line (draft/duty.py); MISV computes the real one."""
+
+    line_key: str
+    measure_type: str
+    description: str
+    duty_rate: str | None  # as TARIC writes it
+    percent: Decimal | None
+    preference: bool
+    amount: Decimal | None  # national currency; None without a customs value or a percent

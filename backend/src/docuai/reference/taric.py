@@ -12,11 +12,11 @@ from decimal import Decimal, InvalidOperation
 
 import httpx
 from lxml import etree
-from pydantic import BaseModel, ConfigDict, JsonValue
+from pydantic import JsonValue
 
 from docuai.core.recording import Recorder, RecordingMode, recorded_call
 from docuai.core.retry import ProviderError, RetryPolicy, with_retries
-from docuai.draft.taric import GoodsCode
+from docuai.draft.taric import GoodsCode, Measure
 
 URL = "https://ec.europa.eu/taxation_customs/dds2/taric/services/goods"
 NAMESPACE = "http://goodsNomenclatureForWS.ws.taric.dds.s/"
@@ -36,16 +36,6 @@ ENVELOPE = (
 
 # Responses come from the network: no entity expansion, no network access while parsing.
 _PARSER = etree.XMLParser(resolve_entities=False, no_network=True)
-
-
-class Measure(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    measure_type: str  # e.g. 103 third country duty, 106 customs union, 109 supplementary unit
-    description: str
-    duty_rate: str | None  # as TARIC writes it, e.g. "2.200 % " or "1000 p/st"
-    ad_valorem_percent: Decimal | None  # when duty_rate is a plain percentage
-    additional_code: str | None
 
 
 class TaricClient:

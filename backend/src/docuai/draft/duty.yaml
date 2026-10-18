@@ -1,0 +1,10 @@
+# The indicative duty estimate (ARCHITECTURE.md §7, step 6): informational only, MISV
+# computes the real duty. Rule data, read by draft/duty.py. Verify with a broker.
+
+# The duty that applies without a preference.
+third_country: ["103"]
+
+# A preferential measure applies only when its proof of origin is in the packet.
+preferences:
+  "106": [atr]                                  # EU–Turkey customs union
+  "142": [eur1, eur_med, origin_declaration]    # tariff preference

@@ -1,7 +1,7 @@
 import { createIntl } from "react-intl";
 import type { components } from "../api/generated/schema";
 import { CATALOGUES, type MessageKey, type MessageValues } from "../i18n/i18n";
-import { ledgerEmpty, ledgerRows } from "./value";
+import { dutyBasis, ledgerEmpty, ledgerRows } from "./value";
 
 type Valuation = components["schemas"]["Valuation"];
 
@@ -52,5 +52,17 @@ describe("value ledger", () => {
     expect(ledgerRows(VALUATION, "other", t, "en")).toEqual([]);
     const missing = { ...VALUATION, missing_rates: ["TRY"], lines: [] };
     expect(ledgerEmpty(missing, t)).toBe("Not computed: no customs rate for TRY.");
+  });
+
+  test("the duty estimate closes the ledger with its rate and basis", () => {
+    const duty = {
+      line_key: "L1", measure_type: "103", description: "Third country duty",
+      duty_rate: "6.500 % ", percent: "6.5", preference: false, amount: "61.75",
+    };  // prettier-ignore
+    const last = ledgerRows(VALUATION, "L1", t, "en", duty).at(-1);
+    expect(last).toMatchObject({ label: "Duty (estimate)", amount: "61.75 EUR" });
+    expect(last?.note).toBe("6.5% · third-country duty");
+    const specific = { ...duty, percent: null, amount: null, duty_rate: "3.000 EUR", preference: true };
+    expect(dutyBasis(specific, t, "en")).toBe("3.000 EUR · preference");
   });
 });

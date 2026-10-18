@@ -20,6 +20,7 @@ from docuai.draft.derived import (
     sum_partial_documents,
 )
 from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
+from docuai.draft.duty import DutyRules, estimate_duty, load_duty_rules
 from docuai.draft.findings import Finding
 from docuai.draft.grouping import group_lines, grouping_enabled
 from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
@@ -27,7 +28,7 @@ from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.slots import build_slots
 from docuai.draft.supporting import supporting_documents
-from docuai.draft.taric import CodeLookup
+from docuai.draft.taric import CodeLookup, MeasureSet
 from docuai.draft.template import DeclarationTemplate, apply_template
 from docuai.draft.upstream import mark_upstream
 from docuai.draft.valuation import ExchangeRate, ValuationRules, load_valuation_rules
@@ -48,6 +49,8 @@ class ProjectionInputs(BaseModel):
     code_lookups: tuple[CodeLookup, ...] = ()  # TARIC answers for the lines' codes
     exchange_rates: tuple[ExchangeRate, ...] = ()  # customs rates on the declaration date
     valuation_rules: ValuationRules = Field(default_factory=load_valuation_rules)
+    measures: tuple[MeasureSet, ...] = ()  # TARIC measures per code and origin
+    duty_rules: DutyRules = Field(default_factory=load_duty_rules)
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -75,6 +78,9 @@ def project(inputs: ProjectionInputs) -> DraftState:
     valuation = value_goods(draft, inputs.exchange_rates, inputs.valuation_rules)
     items = group_lines(draft.lines, grouping_enabled(commands), valuation)
     draft = draft.model_copy(update={"items": items, "valuation": valuation})
+    draft = draft.model_copy(
+        update={"duties": estimate_duty(draft, inputs.measures, inputs.duty_rules)}
+    )
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
     outcomes = tuple(by_id[c.command_id] for c in commands if c.command_id in by_id)
 
