@@ -77,3 +77,7 @@
 .viewer {
   width: var(--size-inspector);
 }
+
+.inspectorWidth {
+  width: 440px; /* the inspector's default width (DESIGN.md §5) */
+}

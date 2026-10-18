@@ -1,12 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type { CommandRequest, Meta, PacketView } from "../api/packets";
 import { useLocale, useT, isMessageKey } from "../i18n/i18n";
 import { Button } from "../ui/Button";
 import { StatusDot } from "../ui/StatusDot";
 import { TextField } from "../ui/TextField";
+import { ValueLedger } from "../ui/ValueLedger";
 import { displayStatus, formatField, specIndex, type DraftField } from "./fields";
 import { parseTarget, useDocumentLabel } from "./provenance";
 import { SourcePanel } from "./SourcePanel";
+import { ledgerEmpty, ledgerRows } from "./value";
 import styles from "./WorkspacePage.module.css";
 
 export type Selection =
@@ -27,6 +29,7 @@ export function InspectorPane({
   onCommand: (request: CommandRequest) => void;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const target = resolve(view, selection);
   if (!target) {
     return (
@@ -36,6 +39,15 @@ export function InspectorPane({
     );
   }
   const specs = specIndex(target.scope === "header" ? meta.header_fields : meta.line_fields);
+  const valuation = view.state.draft.valuation;
+  const ledger =
+    target.scope === "line" && target.name === "amount" ? (
+      <ValueLedger
+        title={t("workspace.value.title")}
+        rows={ledgerRows(valuation, target.lineKey, t, locale)}
+        empty={ledgerEmpty(valuation, t)}
+      />
+    ) : null;
   return (
     <aside className={styles.inspector}>
       <FieldDetail
@@ -49,6 +61,7 @@ export function InspectorPane({
         currency={view.state.draft.header.invoice_currency?.value ?? null}
         packetId={view.packet.packet_id}
         onCommand={onCommand}
+        extra={ledger}
       />
     </aside>
   );
@@ -64,21 +77,23 @@ function resolve(view: PacketView, selection: Selection | null) {
   if (!place) return null;
   if (place.kind === "header") {
     return { scope: "header" as const, name: place.field, path: `header.${place.field}`,
-      field: view.state.draft.header[place.field] };  // prettier-ignore
+      lineKey: "", field: view.state.draft.header[place.field] };  // prettier-ignore
   }
   const lineKey = place.lineKey;
   const line = view.state.draft.lines.find((l) => l.line_key === lineKey);
   return { scope: "line" as const, name: place.field, path: `lines[${lineKey}].${place.field}`,
-    field: line?.fields[place.field] };  // prettier-ignore
+    lineKey, field: line?.fields[place.field] };  // prettier-ignore
 }
 
 function FieldDetail({
-  path, name, scope, field, kind, eucdm, currency, packetId, onCommand,
+  path, name, scope, field, kind, eucdm, currency, packetId, onCommand, extra,
 }: {
   path: string; name: string; scope: "header" | "line"; field: DraftField | undefined;
   kind: Parameters<typeof formatField>[0]; eucdm: string | null; currency: string | null;
   packetId: string;
   onCommand: (request: CommandRequest) => void;
+  /** Shown above the source page, e.g. the value ledger of a line's item price. */
+  extra?: ReactNode;
 }) {  // prettier-ignore
   const t = useT();
   const { locale } = useLocale();
@@ -152,6 +167,7 @@ function FieldDetail({
                   })
                 : t("workspace.inspector.rule.none")}
       </p>
+      {extra}
       <SourcePanel packetId={packetId} candidates={decision?.candidates ?? []} />
     </div>
   );

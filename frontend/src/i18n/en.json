@@ -281,5 +281,18 @@
   "export.column.freight": "Freight added",
   "export.column.insurance": "Insurance added",
   "export.column.customsValue": "Customs value (EUR)",
-  "export.column.statisticalValue": "Statistical value (EUR)"
+  "export.column.statisticalValue": "Statistical value (EUR)",
+  "workspace.value.title": "Customs value",
+  "workspace.value.itemPrice": "Item price",
+  "workspace.value.rate": "Customs rate",
+  "workspace.value.rateSource": "ECB, published {date}",
+  "workspace.value.priceNational": "Price in EUR",
+  "workspace.value.freight": "Freight added",
+  "workspace.value.insurance": "Insurance added",
+  "workspace.value.code": "Code {code}",
+  "workspace.value.customsValue": "Customs value",
+  "workspace.value.statisticalValue": "Statistical value",
+  "workspace.value.noRate": "Not computed: no customs rate for {currencies}.",
+  "workspace.value.notComputed": "Not computed: the line needs an amount and the invoice a currency.",
+  "design.section.valueLedger": "ValueLedger"
 }

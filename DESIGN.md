@@ -187,7 +187,11 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   2. the value editor;
   3. candidates, one row per source (document chip, value, "Use this");
   4. the rule explanation;
-  5. the DocumentViewer.
+  5. for a line's item price, the ValueLedger;
+  6. the DocumentViewer.
+- **ValueLedger.** The value detail in the inspector, shown when a line's item price is selected: one row per step from the item price, through the customs rate (with its ECB publication date as a muted note) and each addition (with its code), to the customs value (ruled above, bold) and the statistical value.
+  - Amounts are right-aligned with tabular numbers and formatted through `format.ts` (money with the ISO code after it); additions carry a leading "+".
+  - Empty state: one muted line saying why nothing was computed (no customs rate for a currency, or no amount or currency).
 - **DocumentViewer.**
   - A PDF.js page, fitted to width, with page navigation and zoom (100%, 150%, 200%; the page scrolls inside its frame).
   - The evidence polygon is drawn with `--color-evidence-*` and auto-scrolled into view. Polygons are stored in the page's unrotated space and rotated with the page.

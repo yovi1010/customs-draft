@@ -1,0 +1,61 @@
+.ledger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font: var(--text-md);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.total {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border-strong);
+  font-weight: 600;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  color: var(--color-ink);
+  font: var(--text-base);
+  font-weight: inherit;
+}
+
+.note,
+.empty {
+  margin: 0;
+  color: var(--color-muted);
+  font: var(--text-sm);
+}
+
+.amount {
+  margin: 0;
+  color: var(--color-ink);
+  font: var(--text-base);
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}

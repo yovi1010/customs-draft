@@ -278,8 +278,21 @@
   "export.column.currency": "Валута",
   "export.column.rate": "Курс за 1 EUR",
   "export.column.priceNational": "Цена в EUR",
-  "export.column.freight": "Добавен навло",
+  "export.column.freight": "Добавено навло",
   "export.column.insurance": "Добавена застраховка",
   "export.column.customsValue": "Митническа стойност (EUR)",
-  "export.column.statisticalValue": "Статистическа стойност (EUR)"
+  "export.column.statisticalValue": "Статистическа стойност (EUR)",
+  "workspace.value.title": "Митническа стойност",
+  "workspace.value.itemPrice": "Цена на стоката",
+  "workspace.value.rate": "Митнически курс",
+  "workspace.value.rateSource": "ЕЦБ, публикуван на {date}",
+  "workspace.value.priceNational": "Цена в EUR",
+  "workspace.value.freight": "Добавено навло",
+  "workspace.value.insurance": "Добавена застраховка",
+  "workspace.value.code": "Код {code}",
+  "workspace.value.customsValue": "Митническа стойност",
+  "workspace.value.statisticalValue": "Статистическа стойност",
+  "workspace.value.noRate": "Не е изчислена: няма митнически курс за {currencies}.",
+  "workspace.value.notComputed": "Не е изчислена: редът трябва да има стойност, а фактурата – валута.",
+  "design.section.valueLedger": "ValueLedger"
 }

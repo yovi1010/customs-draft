@@ -31,6 +31,7 @@ import { SummaryTile } from "../ui/SummaryTile";
 import { TextField } from "../ui/TextField";
 import { TopBar } from "../ui/TopBar";
 import { ValueChip } from "../ui/ValueChip";
+import { ValueLedger } from "../ui/ValueLedger";
 import styles from "./DesignPage.module.css";
 import { SAMPLE_EVIDENCE, SAMPLE_PAGE_URL, SAMPLE_REGIONS } from "./samplePage";
 
@@ -304,6 +305,37 @@ export function DesignPage() {
           <TextField label={t("export.dialog.setting.lrn")} defaultValue="26091700000001H000001" />
           <Button variant="primary">{t("export.dialog.xml")}</Button>
         </Dialog>
+      </Section>
+
+      <Section title={t("design.section.valueLedger")}>
+        <div className={styles.inspectorWidth}>
+          <ValueLedger
+            title={t("workspace.value.title")}
+            rows={[
+              { label: t("workspace.value.itemPrice"), amount: formatMoney("20096", "USD", locale) },
+              {
+                label: t("workspace.value.rate"),
+                amount: `1 EUR = ${formatNumber("1.1411", locale)} USD`,
+                note: t("workspace.value.rateSource", { date: formatDate("2026-09-23", locale) }),
+              },
+              { label: t("workspace.value.priceNational"), amount: formatMoney("17611.07", "EUR", locale) },
+              {
+                label: t("workspace.value.freight"),
+                amount: `+${formatMoney("412.50", "EUR", locale)}`,
+                note: t("workspace.value.code", { code: "AK" }),
+              },
+              { label: t("workspace.value.customsValue"), amount: formatMoney("18023.57", "EUR", locale), total: true },
+              { label: t("workspace.value.statisticalValue"), amount: formatMoney("18023.57", "EUR", locale) },
+            ]}
+          />
+        </div>
+        <div className={styles.inspectorWidth}>
+          <ValueLedger
+            title={t("workspace.value.title")}
+            rows={[]}
+            empty={t("workspace.value.noRate", { currencies: "TRY" })}
+          />
+        </div>
       </Section>
 
       <Section title={t("design.section.format")}>

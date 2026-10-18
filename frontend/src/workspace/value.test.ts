@@ -1,0 +1,56 @@
+import { createIntl } from "react-intl";
+import type { components } from "../api/generated/schema";
+import { CATALOGUES, type MessageKey, type MessageValues } from "../i18n/i18n";
+import { ledgerEmpty, ledgerRows } from "./value";
+
+type Valuation = components["schemas"]["Valuation"];
+
+const intl = createIntl({ locale: "en", messages: CATALOGUES.en });
+const t = (key: MessageKey, values?: MessageValues) => intl.formatMessage({ id: key }, values);
+
+const VALUATION: Valuation = {
+  method: "1",
+  currency: "EUR",
+  invoice_currency: "USD",
+  rate: { currency: "USD", per_eur: "1.25", published_on: "2026-09-23", source: "ECB" },
+  incoterm: "EXW",
+  missing_rates: [],
+  freight: "150.00",
+  insurance: null,
+  lines: [
+    {
+      line_key: "L1",
+      item_price: "1000.00",
+      item_price_national: "800.00",
+      additions: [{ code: "AK", kind: "freight", amount: "150.00" }],
+      customs_value: "950.00",
+      statistical_value: "950.00",
+    },
+  ],
+};
+
+describe("value ledger", () => {
+  test("goes from the item price through the rate and additions to the customs value", () => {
+    const rows = ledgerRows(VALUATION, "L1", t, "en");
+    expect(rows.map((r) => r.label)).toEqual([
+      "Item price",
+      "Customs rate",
+      "Price in EUR",
+      "Freight added",
+      "Customs value",
+      "Statistical value",
+    ]);
+    expect(rows[0]?.amount).toBe("1,000.00 USD");
+    expect(rows[1]?.note).toBe("ECB, published 23 Sept 2026");
+    expect(rows[3]?.amount).toBe("+150.00 EUR");
+    expect(rows[4]).toMatchObject({ amount: "950.00 EUR", total: true });
+  });
+
+  test("a euro invoice has no rate step, and a missing rate says so", () => {
+    const euro = { ...VALUATION, invoice_currency: "EUR", rate: null };
+    expect(ledgerRows(euro, "L1", t, "en").map((r) => r.label)).not.toContain("Customs rate");
+    expect(ledgerRows(VALUATION, "other", t, "en")).toEqual([]);
+    const missing = { ...VALUATION, missing_rates: ["TRY"], lines: [] };
+    expect(ledgerEmpty(missing, t)).toBe("Not computed: no customs rate for TRY.");
+  });
+});
