@@ -1,0 +1,63 @@
+"""Excel and PDF exports: the four tables, in bg or en, numbers kept as numbers."""
+
+import io
+from decimal import Decimal
+
+import pypdfium2 as pdfium
+from builders import doc, obs
+from openpyxl import load_workbook
+
+from docuai.checks.catalogue import load_tolerances
+from docuai.draft.model import DraftState
+from docuai.draft.precedence import load_precedence
+from docuai.export.excel import write_excel
+from docuai.export.pdf import write_pdf
+from docuai.export.summary import summarize
+from docuai.projection.project import ProjectionInputs, project
+
+INV = doc("inv", "commercial_invoice")
+
+
+def state() -> DraftState:
+    return project(
+        ProjectionInputs(
+            documents=(INV,),
+            observations=(
+                obs("inv", "header.invoice_total", "2.000,00"),
+                obs("inv", "row.description", "Ball valve", row_number=1),
+                obs("inv", "row.amount", "2.000,00", row_number=1),
+            ),
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+        )
+    )
+
+
+def test_excel_has_one_sheet_per_table_with_numbers_as_numbers() -> None:
+    workbook = load_workbook(io.BytesIO(write_excel(summarize(state(), "bg"))))
+    assert workbook.sheetnames == [
+        "Декларация",
+        "Стокови редове",
+        "Документи",
+        "Отворени констатации",
+    ]
+    lines = workbook["Стокови редове"]
+    amount_column = [c.value for c in lines[1]].index("Стойност") + 1
+    assert Decimal(str(lines.cell(row=2, column=amount_column).value)) == Decimal("2000.00")
+    findings = workbook["Отворени констатации"]
+    assert findings.max_row > 1  # e.g. DOC-01: no transport document
+
+
+def test_pdf_opens_with_the_draft_notice_and_findings() -> None:
+    pdf = pdfium.PdfDocument(write_pdf(summarize(state(), "en"), "en"))
+    first = pdf[0].get_textpage().get_text_range()
+    assert "Import declaration draft" in first
+    assert "Not a filing" in first
+    assert "No transport document" in first
+    assert len(pdf) == 4  # cover with findings, header, lines, documents
+
+
+def test_bulgarian_pdf_keeps_cyrillic() -> None:
+    pdf = pdfium.PdfDocument(write_pdf(summarize(state(), "bg"), "bg"))
+    assert "Чернова на вносна декларация" in pdf[0].get_textpage().get_text_range()

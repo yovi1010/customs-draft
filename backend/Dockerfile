@@ -8,6 +8,9 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
     PYTHONUNBUFFERED=1
 
+# DejaVu Sans: the PDF export prints Bulgarian (Cyrillic) text.
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \n    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # Dependencies first, so code changes don't reinstall them.
