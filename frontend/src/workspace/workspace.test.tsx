@@ -92,9 +92,9 @@ function stub() {
 }
 
 const READINESS = {
-  xml_available: false, xsd_errors: [], open_findings: 1,
+  xml_available: false, xsd_errors: [], open_findings: 1, lrn: "260917DAI3F2A9C41B7",
   gaps: [{ target: "header.gross_mass_kg", element: "TotalGrossMassKg", reason: "missing" },
-         { target: "export.lrn", element: "Lrn", reason: "missing" }],
+         { target: "export.sender", element: "sender", reason: "missing" }],
 };  // prettier-ignore
 
 function renderWorkspace() {
@@ -198,14 +198,16 @@ test("export dialog lists XML gaps, jumps to a field and saves company settings"
   const dialog = await screen.findByRole("dialog");
   expect(await within(dialog).findByText("2 values are needed for the XML:")).toBeInTheDocument();
   expect(within(dialog).getByText("Gross mass · missing")).toBeInTheDocument();
-  expect(within(dialog).getByText("LRN (local reference number) · missing")).toBeInTheDocument();
+  expect(within(dialog).getByText("MISV sender · missing")).toBeInTheDocument();
+  // No LRN typed: the field shows the one the export proposes for this packet.
+  expect(within(dialog).getByLabelText("LRN (local reference number)")).toHaveValue("260917DAI3F2A9C41B7");
 
   fireEvent.change(within(dialog).getByLabelText("MISV sender"), { target: { value: "Broker" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Save settings" }));
   await waitFor(() => expect(posted).toContainEqual({ lodging_office: "BG005800", sender: "Broker" }));
 
   const fix = within(dialog).getAllByRole("button", { name: "Go to field" });
-  expect(fix).toHaveLength(1); // the LRN is entered here, not in the draft
+  expect(fix).toHaveLength(1); // MISV settings are entered here, not in the draft
   fireEvent.click(fix[0] as HTMLElement);
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });

@@ -47,8 +47,10 @@ export function ExportDialog({
   const t = useT();
   const { locale } = useLocale();
   const me = useMe();
-  const [lrn, setLrn] = useState("");
-  const readiness = useExportReadiness(packetId, lrn, open);
+  // null until the user types one: the export then proposes an LRN for this packet.
+  const [typed, setTyped] = useState<string | null>(null);
+  const readiness = useExportReadiness(packetId, typed ?? "", open);
+  const lrn = typed ?? readiness.data?.lrn ?? "";
   const admin = me.data?.role === "admin";
   const settings = useCompanySettings(open);
   const save = useSaveCompanySettings();
@@ -80,7 +82,7 @@ export function ExportDialog({
         label={t("export.dialog.setting.lrn")}
         value={lrn}
         maxLength={22}
-        onChange={(event) => setLrn(event.target.value.trim())}
+        onChange={(event) => setTyped(event.target.value.trim())}
       />
       {readiness.data?.xml_available ? (
         <Button variant="primary" icon={Download} onClick={() => download("xml")}>

@@ -160,6 +160,11 @@ async def test_upload_process_view_and_edit(
     gap_targets = {gap["target"].rpartition(".")[2] for gap in readiness["gaps"]}
     assert {"commodity_code", "gross_mass_kg", "packages_kind"} <= gap_targets
     assert "lodging_office" not in gap_targets  # the company settings filled it
+    assert readiness["lrn"] == "26091700000001H000001"
+    proposed = (await client.get(f"/api/packets/{packet_id}/export")).json()["lrn"]
+    assert len(proposed) <= 22
+    assert "DAI" in proposed  # no LRN typed: the packet's date, "DAI" and its id
+    assert "lrn" not in {gap["target"].rpartition(".")[2] for gap in readiness["gaps"]}
     pdf = await client.get(f"/api/packets/{packet_id}/export/pdf?locale=en")
     assert (pdf.status_code, pdf.headers["content-type"]) == (200, "application/pdf")
     xlsx = await client.get(f"/api/packets/{packet_id}/export/xlsx?locale=bg")

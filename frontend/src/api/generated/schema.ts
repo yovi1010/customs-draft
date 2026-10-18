@@ -505,6 +505,8 @@ export interface components {
         ExportReadiness: {
             /** Gaps */
             gaps: components["schemas"]["ExportGap"][];
+            /** Lrn */
+            lrn: string;
             /** Open Findings */
             open_findings: number;
             /** Xml Available */

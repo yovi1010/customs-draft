@@ -3,6 +3,8 @@
 PDF and Excel are always available. BG415A XML is available when the declaration has no
 gaps and validates against the XSD; otherwise readiness lists each gap with where to fix
 it, for the export dialog. The company's MISV settings complete the export profile.
+Without an LRN from the user, a proposed one is used: the packet's date and id, so it is
+stable and unique per packet.
 """
 
 from datetime import UTC, datetime
@@ -26,6 +28,7 @@ from docuai.export.pdf import write_pdf
 from docuai.export.summary import Locale, summarize
 from docuai.jobs.company import CompanySettings, company_settings
 from docuai.jobs.packets import view_packet
+from docuai.jobs.store import PacketSummary
 
 type ExportKind = Literal["xml", "xlsx", "pdf"]
 
@@ -40,6 +43,7 @@ class ExportReadiness(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     xml_available: bool
+    lrn: str  # the one used: the user's, or the proposed one
     gaps: tuple[ExportGap, ...]
     xsd_errors: tuple[str, ...]
     open_findings: int
@@ -59,6 +63,12 @@ class ExportNotReadyError(ValueError):
         self.readiness = readiness
 
 
+def proposed_lrn(packet: PacketSummary) -> str:
+    """e.g. 261018DAI3F2A9C41B7: date (yymmdd), "DAI", 10 characters of the packet id."""
+    tail = packet.packet_id.removeprefix("pkt-").upper()[:10]
+    return f"{packet.created_at:%y%m%d}DAI{tail}"
+
+
 def profile_for(settings: CompanySettings) -> ExportProfile:
     return default_profile().model_copy(update=settings.model_dump(exclude_none=True))
 
@@ -68,12 +78,14 @@ async def _declaration(
 ) -> tuple[ExportReadiness, Declaration | None, bytes | None]:
     view = await view_packet(db, company_id=company_id, packet_id=packet_id)
     profile = profile_for(await company_settings(db, company_id))
-    request = ExportRequest(lrn=lrn or None, prepared_at=datetime.now(UTC))
+    used = lrn or proposed_lrn(view.packet)
+    request = ExportRequest(lrn=used, prepared_at=datetime.now(UTC))
     declaration, gaps = build_declaration(view.state, profile, request)
     xml = write_bg415a(declaration) if declaration is not None else None
     errors = validation_errors(xml) if xml is not None else ()
     readiness = ExportReadiness(
         xml_available=xml is not None and not errors,
+        lrn=used,
         gaps=gaps,
         xsd_errors=errors,
         open_findings=sum(1 for f in view.state.findings if not f.accepted),

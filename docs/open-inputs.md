@@ -34,7 +34,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 | What | Where |
 |---|---|
 | **Company export profile:** the identifiers the Bulgarian customs system (MISV) needs on a real submission: sender and recipient codes, the customs office where the declaration is lodged, the declarant's EORI. Until then the XML is a test draft and lists them as missing. | export dialog, company settings |
-| **LRN numbering:** the declarant's own reference for each declaration (up to 22 characters, unique). Until a format is chosen, the export can propose one (date + sequence). | export dialog |
+| **LRN numbering:** the declarant's own reference for each declaration (up to 22 characters, unique). Until a format is chosen, the export proposes one per packet (date, "DAI", packet id, e.g. `261018DAI3F2A9C41B7`), editable in the dialog. | export dialog |
 | **INVOICELINE/InvDest:** what the flag means; until then the optional INVOICELINE element (item price) is not written. | BG415A XSD, `INVOICELINE` |
 | **Document codes** marked "verify": rail consignment note N720, certificate of origin N861 or N864. | `backend/src/docuai/export/codes.yaml` |
 | **Valuation rules:** the addition code AK for freight to the EU border; freight spread by gross mass; the statistical value equal to the customs value; the customs rate from the ECB on the penultimate Wednesday of the month before. | `draft/valuation.yaml`, `reference/rates.py` |
