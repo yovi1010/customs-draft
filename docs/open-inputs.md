@@ -12,47 +12,50 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 - **PDF library:** no AGPL dependencies; PyMuPDF was replaced by PDFium.
 - **Intermittent gate failure:** found and fixed. Storage keys were checked with `Path.resolve()`, which on Windows can fail while a parallel write replaces the same file.
 
-## Waiting for you (M1/M2 close-out, 2026-10-17)
+## Decided 2026-10-18
+
+- **WCO explanatory notes:** not used. The copy was given to us without a licence, so it is neither ported nor indexed; HS suggestions use the legal notes, CN explanatory notes and BTI rulings.
+- **Admin account:** none needed for now. The local test account `dev-admin` is the one to use (password in `data/dev-admin-password.txt`).
+- **Broker checks and MISV details wait for the last step**, once the UI flow is good and a declaration is easy to produce (see "Final step" below).
+- **Trying the app costs nothing:** `uv run poe seed-cache` loads the corpus recordings into the app's cache, so dropping corpus files in the app makes no Mistral calls.
+
+## Waiting for you
 
 | What | Why |
 |---|---|
+| **Try the app** (steps in the conversation of 2026-10-18): sign in, drop the files of one corpus packet, watch it fill, open a line's value, open the export and the debug view (`/debug/packets/<id>`). | Claude can't sign in: reading the local test password is blocked. |
 | **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
-| **Check the debug view and live fill in the app** | Sign in to http://localhost:8080 (the stack is running), drop a packet (e.g. the files of `corpus/synthetic/packets/syn-basic-fca/files/`), watch the workspace fill without reloading, then open `/debug/packets/<id>`. Claude could not sign in: reading the local test password was blocked. |
+| **Supplementary units source.** Some goods are declared in a second unit besides kg (pairs of shoes, number of pieces, litres). The EU TARIC web service doesn't say which unit a code needs. Free options: the UK Trade Tariff's Northern Ireland (XI) API, which copies the EU tariff (UK government data, Open Government Licence, free for commercial use with attribution), or the EU TARIC bulk files (need CIRCABC access, which we don't have). Claude recommends the XI API until EU bulk data is available. | `reference/` |
 
-## Decisions
+## Final step: before release (decided 2026-10-18 to do last)
 
-| # | What | Needed by |
-|---|---|---|
-| 4 | **WCO explanatory notes licence** (ARCHITECTURE.md §17.2) | before any paying customer |
-| 5 | **Your own admin account.** A local test account `dev-admin` exists (password in `data/dev-admin-password.txt`, git-ignored). Create yours with `docker compose exec api python -m docuai.accounts.cli create-company --name "…" --admin <username>`. | when you start using the app |
-
-## For the BG415A export (M3)
+Done once the UI flow is good and a declaration is easy to produce. Most of these need a broker or the company's customs registration.
 
 | What | Where |
 |---|---|
-| **Company export profile:** MISV sender and sender code, recipient and recipient code, lodging office (CL141), declarant EORI. Without them the XML export lists them as gaps. | `export/declaration.py` `ExportProfile` (until a company settings screen exists) |
+| **Company export profile:** the identifiers the Bulgarian customs system (MISV) needs on a real submission: sender and recipient codes, the customs office where the declaration is lodged, the declarant's EORI. Until then the XML is a test draft and lists them as missing. | export dialog, company settings |
+| **LRN numbering:** the declarant's own reference for each declaration (up to 22 characters, unique). Until a format is chosen, the export can propose one (date + sequence). | export dialog |
+| **INVOICELINE/InvDest:** what the flag means; until then the optional INVOICELINE element (item price) is not written. | BG415A XSD, `INVOICELINE` |
 | **Document codes** marked "verify": rail consignment note N720, certificate of origin N861 or N864. | `backend/src/docuai/export/codes.yaml` |
-| **INVOICELINE/InvDest:** what the flag means (the item price is not written until it is known). | BG415A XSD, `INVOICELINE` |
-| **LRN numbering:** how your LRNs are built (the export asks for one; MISV format `an..22`). | export dialog |
-| **TARIC bulk nomenclature (optional):** the CIRCABC download link is gone and its API needs a login. Codes are currently completed by asking the public TARIC web service code by code. Bulk files would allow offline lookups and the full list of codes under a heading. | `reference/completion.py` |
-| **Valuation rules to verify:** the addition code AK for freight to the EU border; freight spread by gross mass; the statistical value equal to the customs value; the customs rate taken from the ECB on the penultimate Wednesday of the month before (and the day before it on a holiday). | `draft/valuation.yaml`, `reference/rates.py` |
-| **Freight inside the EU:** a freight invoice may cover the whole route, but only the part up to the EU border is added. Today the whole amount is added. How do you split it (border-point amount on the invoice, a share by distance, or entered by hand)? | `draft/value.py` |
-| **Supplementary units source:** the EU TARIC web service gives no supplementary units (measure 109). Free options: the UK Trade Tariff's Northern Ireland (XI) API, which mirrors the EU tariff (UK government source, Open Government Licence), or the EU TARIC bulk files (needs CIRCABC access). Which may we use? | `reference/` |
-| **Duty estimate rules:** third-country duty 103, or a preference only with its proof in the packet (106 with an A.TR; 142 with an EUR.1, EUR-MED or origin declaration). An origin statement printed on the invoice is not detected yet. | `draft/duty.yaml` |
-| **Insurance premium:** insurance certificates give the insured value, not the premium, so no insurance is added yet. Where does the premium appear in your packets? | `draft/valuation.yaml` |
-| **Commodity codes for packets without any:** 3 of the 11 corpus lines have no code on their documents. Suggesting one needs the HS suggester (LLM), which is deferred while API credits are saved. | `hs/` (M3) |
+| **Valuation rules:** the addition code AK for freight to the EU border; freight spread by gross mass; the statistical value equal to the customs value; the customs rate from the ECB on the penultimate Wednesday of the month before. | `draft/valuation.yaml`, `reference/rates.py` |
+| **Freight inside the EU:** a freight invoice may cover the whole route, but only the part up to the EU border is added. Today the whole amount is added. | `draft/value.py` |
+| **Insurance premium:** insurance certificates give the insured value, not the premium, so no insurance is added yet. | `draft/valuation.yaml` |
+| **Duty estimate rules:** third-country duty 103, or a preference only with its proof in the packet (106 with an A.TR; 142 with an EUR.1, EUR-MED or origin declaration). | `draft/duty.yaml` |
+| **The 10 corpus `expected.json` files**, verified and set to `"status": "verified"`. Until then the corpus score measures against drafts. Recurring doubts: package kind (filed PC vs documents' JB/PX), origin (filed EU vs BE/DE), the SET_4 second CMR, SET_3 `DOC-01` (are transit declarations transport documents?), SET_7 being an H2 warehousing declaration, and whether a credit note's amount belongs in the invoice total (SET_6). | each packet's `notes.md` |
+| **Bulgarian UI glossary** (DESIGN.md §8) and the bg catalogue wording | `frontend/src/i18n/bg.json` |
+| **EUCDM DE numbers** marked "verify": delivery-terms sub-elements, item price, exporter | `backend/src/docuai/draft/field_keys.py` |
+| **SET_1 `files/11-atr.pdf`** (7 MB) was classified without being read: confirm it is the 10 German A.TRs | `corpus/packets/de-hdpe-granules-road-2024/notes.md` |
 
-## Verification by a broker
+## Known gaps (code, no input needed)
 
-| # | What | Where |
-|---|---|---|
-| 6 | **Verify the 10 corpus `expected.json` files** and set `"status": "verified"`. *Deferred until the application is released for testing (decided 2026-10-17).* Until then the corpus score measures against drafts. Recurring doubts: package kind (filed PC vs documents' JB/PX), origin (filed EU vs BE/DE), the SET_4 second CMR, SET_3 `DOC-01` (are transit declarations transport documents?), SET_7 being an H2 warehousing declaration, and whether a credit note's amount belongs in the invoice total (SET_6). | each packet's `notes.md` lists its doubts |
-| 7 | **Bulgarian UI glossary** (DESIGN.md §8) and the bg catalogue wording | `frontend/src/i18n/bg.json` |
-| 8 | **EUCDM DE numbers** marked "verify" in the field registry: delivery-terms sub-elements, item price, exporter | `backend/src/docuai/draft/field_keys.py` |
-| 9 | **SET_1 `files/11-atr.pdf`** (7 MB) was classified without being read: confirm it is the 10 German A.TRs | `corpus/packets/de-hdpe-granules-road-2024/notes.md` |
+| What | Where |
+|---|---|
+| **Commodity codes for packets without any:** 3 of the 11 corpus lines have no code on their documents. Suggesting one needs the HS suggester (LLM), deferred while API credits are saved. | `hs/` (M3) |
+| **Origin statements printed on invoices** are not detected, so their preference isn't applied. | extraction |
+| **TARIC bulk nomenclature (optional):** would allow offline code completion; the public web service is asked code by code instead. | `reference/completion.py` |
 
 ## Housekeeping
 
 | # | What |
 |---|---|
-| 10 | **Anonymise the packets** before `files/`, `reference/` or `recordings/` leave this machine (they are git-ignored until then). |
+| 1 | **Anonymise the packets** before `files/`, `reference/` or `recordings/` leave this machine (they are git-ignored until then). |

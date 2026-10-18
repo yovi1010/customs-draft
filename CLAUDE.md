@@ -77,6 +77,7 @@ uv run poe corpus        # replay the development packets through the pipeline a
 uv run poe corpus-record # live provider calls, refresh recordings (needs keys in .env)
 uv run poe synth        # render corpus/synthetic/specs/*.yaml into synthetic packets
 uv run poe corpus-synthetic  # score the synthetic packets on their own (add --live to record)
+uv run poe seed-cache    # load the corpus recordings into the app cache (dropping corpus files then costs nothing)
 
 ## Definition of done
 
