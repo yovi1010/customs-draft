@@ -1,0 +1,44 @@
+/* DESIGN.md §6 Dialog: surface card with the overlay shadow; the page dims behind it. */
+.dialog,
+.inline {
+  width: min(560px, calc(100vw - var(--space-8)));
+  max-height: calc(100vh - var(--space-12));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-body);
+}
+
+.dialog::backdrop {
+  background: var(--color-backdrop);
+}
+
+.inline {
+  position: static;
+  margin: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.title {
+  color: var(--color-ink);
+  font: var(--text-md);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: calc(100vh - var(--space-12) * 3);
+  padding: var(--space-4);
+  overflow-y: auto;
+}

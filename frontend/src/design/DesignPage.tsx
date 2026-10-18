@@ -18,6 +18,7 @@ import { useLocale, useT, type MessageKey } from "../i18n/i18n";
 import { Banner } from "../ui/Banner";
 import { Button, type ButtonVariant } from "../ui/Button";
 import { DocumentChip, type DocumentState } from "../ui/DocumentChip";
+import { Dialog } from "../ui/Dialog";
 import { DocumentViewer } from "../ui/DocumentViewer";
 import { DropOverlay } from "../ui/DropOverlay";
 import { EmptyState } from "../ui/EmptyState";
@@ -295,6 +296,14 @@ export function DesignPage() {
             {t("workspace.finding.BLK-01.title")}. {t("workspace.finding.BLK-01.body", { documents: 4 })}
           </Banner>
         </div>
+      </Section>
+
+      <Section title={t("design.section.dialog")}>
+        <Dialog title={t("export.dialog.title")} open inline onClose={() => {}}>
+          <p>{t("export.dialog.xmlGaps", { count: 2 })}</p>
+          <TextField label={t("export.dialog.setting.lrn")} defaultValue="26091700000001H000001" />
+          <Button variant="primary">{t("export.dialog.xml")}</Button>
+        </Dialog>
       </Section>
 
       <Section title={t("design.section.format")}>

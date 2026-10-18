@@ -198,6 +198,9 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
 - **Banner.** Two kinds: info ("Recalculating…") and blocker. At most one on screen.
 - **Skeleton.** Static blocks the same size as the final content. No shimmer and no spinners in tables.
 - **Dialog.** Used only for Export and for destructive confirmations (removing a line, excluding a document).
+  - A native `<dialog>` shown modally: focus stays inside, Escape and the close button (×, top right) close it, and the page dims behind it (`--color-backdrop`).
+  - Surface card, `--radius-card`, `--shadow-overlay`, at most 560px wide; the body scrolls, the title bar stays.
+  - **Export dialog:** PDF and Excel downloads always; the LRN; BG415A XML when it is complete and valid, otherwise each missing value with "Go to field" (it selects the field in the workspace); the company's MISV settings, editable by an admin.
 - **Toast.** Only for events that happen in the background, such as "Export ready". "Saved" lives in the footer.
 - **EmptyState.** Inbox: "Drop a packet to start". One line of explanation, no illustrations. It may carry one action ("Choose files").
 - **DropOverlay.** While files are dragged over the window: a full-window `--color-action-subtle` wash with a dashed `--color-action` panel saying "Drop to create a packet". It never intercepts clicks (`pointer-events: none`).

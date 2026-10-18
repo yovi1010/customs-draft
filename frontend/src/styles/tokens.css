@@ -33,6 +33,7 @@
   --yellow-600: #ca8a04;
   --ink-shadow-5: rgb(15 23 42 / 5%);
   --ink-shadow-10: rgb(15 23 42 / 10%);
+  --ink-shadow-40: rgb(15 23 42 / 40%);
 
   /* ---- colour: neutrals and action (§3.1) ----------------------------- */
   --color-chrome: var(--slate-800);
@@ -71,6 +72,7 @@
   --color-region-medium: var(--amber-600);
   --color-region-low: var(--red-600);
   --color-region-selected: var(--blue-600);
+  --color-backdrop: var(--ink-shadow-40); /* behind the export dialog */
 
   /* ---- typography (§3.3) --------------------------------------------- */
   --font-sans: "Inter Variable", "Segoe UI", roboto, sans-serif;

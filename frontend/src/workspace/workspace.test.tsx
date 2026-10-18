@@ -81,10 +81,21 @@ function stub() {
       return json(VIEW);
     }
     if (path === "/api/packets/pkt-1") return json(VIEW);
+    if (path === "/api/packets/pkt-1/export") return json(READINESS);
+    if (path === "/api/company/settings") {
+      if (request.method === "PUT") posted.push(await request.json());
+      return json({ lodging_office: "BG005800" });
+    }
     return new Response(null, { status: 404 });
   });  // prettier-ignore
   return posted;
 }
+
+const READINESS = {
+  xml_available: false, xsd_errors: [], open_findings: 1,
+  gaps: [{ target: "header.gross_mass_kg", element: "TotalGrossMassKg", reason: "missing" },
+         { target: "export.lrn", element: "Lrn", reason: "missing" }],
+};  // prettier-ignore
 
 function renderWorkspace() {
   render(
@@ -177,4 +188,24 @@ test("a blocker shows as a banner, not as a card in the queue", async () => {
   expect(banner).toHaveTextContent("No invoice found");
   expect(banner).toHaveTextContent("None of the 3 documents was read as an invoice");
   expect(screen.getByText("Nothing needs your attention")).toBeInTheDocument();
+});
+
+
+test("export dialog lists XML gaps, jumps to a field and saves company settings", async () => {
+  const posted = stub();
+  renderWorkspace();
+  fireEvent.click(await screen.findByRole("button", { name: "Export" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(await within(dialog).findByText("2 values are needed for the XML:")).toBeInTheDocument();
+  expect(within(dialog).getByText("Gross mass · missing")).toBeInTheDocument();
+  expect(within(dialog).getByText("LRN (local reference number) · missing")).toBeInTheDocument();
+
+  fireEvent.change(within(dialog).getByLabelText("MISV sender"), { target: { value: "Broker" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save settings" }));
+  await waitFor(() => expect(posted).toContainEqual({ lodging_office: "BG005800", sender: "Broker" }));
+
+  const fix = within(dialog).getAllByRole("button", { name: "Go to field" });
+  expect(fix).toHaveLength(1); // the LRN is entered here, not in the draft
+  fireEvent.click(fix[0] as HTMLElement);
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 });

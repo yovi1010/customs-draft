@@ -3,12 +3,14 @@ import { Link, useParams } from "react-router";
 import { useCommand, useMeta, usePacket, usePacketEvents, type PacketView } from "../api/packets";
 import { isMessageKey, useLocale, useT } from "../i18n/i18n";
 import { Banner } from "../ui/Banner";
+import { Button } from "../ui/Button";
 import { DocumentChip } from "../ui/DocumentChip";
 import { GoodsTable, type GoodsColumn } from "../ui/GoodsTable";
 import { needsInput } from "../ui/status";
 import { SummaryTile } from "../ui/SummaryTile";
 import { ValueChip } from "../ui/ValueChip";
 import { AttentionPane } from "./AttentionPane";
+import { ExportDialog } from "./ExportDialog";
 import { displayStatus, formatField, isMono, openFindings, specIndex, type DraftField } from "./fields";
 import { InspectorPane, type Selection } from "./InspectorPane";
 import { useProvenance } from "./provenance";
@@ -62,6 +64,7 @@ export function WorkspacePage() {
   const command = useCommand(packetId);
   const provenance = useProvenance();
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   if (!packet.data || !meta.data) return <main className={styles.loading} aria-busy="true" />;
   const view: PacketView = packet.data;
@@ -148,7 +151,21 @@ export function WorkspacePage() {
             checks: open.filter((f) => f.severity === "check").length,
           })}
         </span>
+        <Button variant="primary" onClick={() => setExporting(true)}>
+          {t("workspace.export")}
+        </Button>
       </header>
+      <ExportDialog
+        packetId={packetId}
+        lineKeys={draft.lines.map((line) => line.line_key)}
+        open={exporting}
+        onClose={() => setExporting(false)}
+        onFix={(target) => {
+          const found = selectionOf(target);
+          if (found) setSelection(found);
+          setExporting(false);
+        }}
+      />
 
       <AttentionPane
         findings={queue}
@@ -194,4 +211,12 @@ export function WorkspacePage() {
       <footer className={styles.footer}>{t("app.footer.notAFiling")}</footer>
     </div>
   );
+}
+
+/** An export gap's target ("header.x", "lines[key].x") as a workspace selection. */
+export function selectionOf(target: string): Selection | null {
+  if (target.startsWith("header.")) return { kind: "header", field: target.slice(7) };
+  if (!target.startsWith("lines[")) return null;
+  const [lineKey = "", field = ""] = target.slice(6).split("].");
+  return { kind: "line", lineKey, field };
 }
