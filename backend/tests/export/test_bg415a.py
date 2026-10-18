@@ -8,6 +8,7 @@ from lxml import etree
 from docuai.checks.catalogue import load_tolerances
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import load_precedence
+from docuai.draft.taric import SupplementaryUnit
 from docuai.draft.template import load_template
 from docuai.export.bg415a.validator import validation_errors
 from docuai.export.bg415a.writer import write_bg415a
@@ -163,4 +164,40 @@ def test_a_currency_without_a_rate_is_a_gap_for_the_statistical_value() -> None:
     _, gaps = build_declaration(state(dollars), COMPANY, REQUEST)
     assert [(g.target, g.element) for g in gaps] == [
         ("header.invoice_currency", "StatisticalValue")
+    ]
+
+
+def test_supplementary_units_are_written_and_a_missing_one_is_a_gap() -> None:
+    needs_items = (
+        SupplementaryUnit(code="8481808190", reference_date="2026-10-15", unit="NAR", source="t"),
+    )
+    quantity = (
+        obs("inv", "row.quantity", "40", row_number=1),
+        obs("inv", "row.unit", "pcs", row_number=1),
+    )
+
+    def with_units(facts: tuple[Observation, ...]) -> DraftState:
+        return project(
+            ProjectionInputs(
+                documents=(INV, PL, CMR, COO),
+                observations=facts,
+                commands=(),
+                precedence=load_precedence(),
+                tolerances=load_tolerances(),
+                template=load_template(),
+                supplementary_units=needs_items,
+            )
+        )
+
+    declaration, gaps = build_declaration(with_units((*FACTS, *quantity)), COMPANY, REQUEST)
+    assert gaps == ()
+    assert declaration is not None
+    xml = write_bg415a(declaration)
+    assert validation_errors(xml) == ()
+    first = etree.fromstring(xml).find("GOODSSHIPMENT/GOODITEM")
+    assert first is not None
+    assert first.findtext("Commodity/GOODSMEASURE/SupplementaryUnits") == "40"
+    _, gaps = build_declaration(with_units(FACTS), COMPANY, REQUEST)
+    assert [(g.target, g.element) for g in gaps] == [
+        (f"lines[{row('inv', 1)}].supplementary_units", "SupplementaryUnits")
     ]

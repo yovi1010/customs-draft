@@ -104,6 +104,7 @@ def _item(shipment: etree._Element, item: Item) -> None:
     measure = etree.SubElement(commodity, "GOODSMEASURE")
     _number(measure, "GrossMassKg", item.gross_kg)
     _number(measure, "NetMassKg", item.net_kg)
+    _number(measure, "SupplementaryUnits", item.supplementary_units)
     if item.valuation_method:
         valuation = etree.SubElement(element, "CUSTOMSVALUATION")
         _text(valuation, "ValuationMethod", item.valuation_method)

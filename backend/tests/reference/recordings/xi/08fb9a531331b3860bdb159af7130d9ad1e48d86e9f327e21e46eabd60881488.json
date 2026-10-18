@@ -1,0 +1,16 @@
+{
+ "kind": "xi",
+ "key": "08fb9a531331b3860bdb159af7130d9ad1e48d86e9f327e21e46eabd60881488",
+ "request": {
+  "op": "supplementary_unit",
+  "code": "6403999310",
+  "date": "2026-10-15"
+ },
+ "response": {
+  "found": true,
+  "units": [
+   "NPR"
+  ]
+ },
+ "recorded_at": "2026-10-18T14:51:22.721497Z"
+}

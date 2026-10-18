@@ -298,5 +298,7 @@
   "workspace.value.duty": "Мито (ориентировъчно)",
   "workspace.value.preference": "преференция",
   "workspace.value.thirdCountry": "мито за трети страни",
-  "export.column.duty": "Мито, ориентировъчно (EUR)"
+  "export.column.duty": "Мито, ориентировъчно (EUR)",
+  "workspace.finding.SUP-01.title": "Нужни са допълнителни единици",
+  "workspace.finding.SUP-01.body": "ТАРИК изисква допълнителни единици ({unit}) за този код, а те не могат да се вземат от количеството на реда. Въведете ги."
 }

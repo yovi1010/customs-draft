@@ -12,6 +12,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.findings import Finding
+from docuai.draft.taric import SupplementaryNeed
 from docuai.draft.valuation import Addition, LineDuty, Valuation
 
 # Numeric kinds hold Decimal (never float); everything else holds a normalised string.
@@ -156,6 +157,7 @@ class DeclarationItem(_Frozen):
     net_mass_kg: Decimal | None
     packages_count: Decimal | None
     amount: Decimal | None
+    supplementary_units: Decimal | None = None
     customs_value: Decimal | None = None  # national currency (draft/value.py)
     statistical_value: Decimal | None = None
     additions: tuple[Addition, ...] = ()  # summed per code and kind
@@ -169,6 +171,7 @@ class ImportDeclarationDraft(_Frozen):
     items: tuple[DeclarationItem, ...] = ()  # step 7
     valuation: Valuation | None = None  # step 6, after commands (draft/value.py)
     duties: tuple[LineDuty, ...] = ()  # step 6, indicative (draft/duty.py)
+    supplementary_needs: tuple[SupplementaryNeed, ...] = ()  # step 6 (draft/supplementary.py)
 
     def line(self, line_key: str) -> GoodsLine | None:
         return next((line for line in self.lines if line.line_key == line_key), None)

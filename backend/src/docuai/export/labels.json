@@ -136,6 +136,7 @@
   "workspace.finding.PKG-01.title": "Броят пакети се различава между документите",
   "workspace.finding.PKG-02.title": "Липсва вид на опаковката",
   "workspace.finding.PTY-01.title": "Липсва или е невалиден EORI номер",
+  "workspace.finding.SUP-01.title": "Нужни са допълнителни единици",
   "workspace.finding.VAL-01.title": "Сборът на редовете не съвпада с фактурата",
   "workspace.finding.VAL-02.title": "Различни валути във фактурите",
   "workspace.finding.VAL-03.title": "Няма митнически валутен курс"
@@ -277,6 +278,7 @@
   "workspace.finding.PKG-01.title": "Package count differs between documents",
   "workspace.finding.PKG-02.title": "Package kind missing",
   "workspace.finding.PTY-01.title": "EORI number missing or not valid",
+  "workspace.finding.SUP-01.title": "Supplementary units needed",
   "workspace.finding.VAL-01.title": "Line total differs from invoice total",
   "workspace.finding.VAL-02.title": "Different currencies on the invoices",
   "workspace.finding.VAL-03.title": "No customs exchange rate"

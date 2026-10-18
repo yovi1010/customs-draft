@@ -65,6 +65,7 @@ class Item(_Model):
     taric2: str
     gross_kg: Decimal
     net_kg: Decimal | None
+    supplementary_units: Decimal | None
     item_price: Decimal | None
     statistical_value: Decimal | None
     valuation_method: str | None
@@ -166,8 +167,9 @@ def build_declaration(
     kind = gaps.need(_text(header.get("packages_kind")), "header.packages_kind", "TypeOfPackages")
     if not state.draft.lines:
         gaps.need(None, "packet", "GOODITEM")
+    needs = {n.line_key for n in state.draft.supplementary_needs}
     for line in state.draft.lines:
-        _check_line(line, gaps)
+        _check_line(line, gaps, line.line_key in needs)
     _check_value(state, gaps)
     method = state.draft.valuation.method if state.draft.valuation is not None else None
     items = tuple(_item(item, kind, profile, method) for item in state.draft.items)
@@ -200,7 +202,7 @@ def build_declaration(
     return declaration, ()
 
 
-def _check_line(line: GoodsLine, gaps: _Gaps) -> None:
+def _check_line(line: GoodsLine, gaps: _Gaps, need: bool) -> None:
     """Gaps are found per line, so "go to field" opens the line that needs the value."""
     at = f"lines[{line.line_key}]"
     gaps.need(_text(line.fields.get("description")), f"{at}.description", "descriptionOfGoods")
@@ -211,6 +213,8 @@ def _check_line(line: GoodsLine, gaps: _Gaps) -> None:
         gaps.format(f"{at}.commodity_code", "CommodityCode")
     if _decimal(line.fields.get("gross_mass_kg")) is None:
         gaps.need(None, f"{at}.gross_mass_kg", "GrossMassKg")
+    if need and _decimal(line.fields.get("supplementary_units")) is None:
+        gaps.need(None, f"{at}.supplementary_units", "SupplementaryUnits")
 
 
 def _check_value(state: DraftState, gaps: _Gaps) -> None:
@@ -236,6 +240,7 @@ def _item(item: DeclarationItem, kind: str, profile: ExportProfile, method: str 
         taric2=code[8:10],
         gross_kg=item.gross_mass_kg or Decimal(0),
         net_kg=item.net_mass_kg,
+        supplementary_units=item.supplementary_units,
         item_price=item.amount.quantize(CENT) if item.amount is not None else None,
         statistical_value=(
             item.statistical_value.quantize(CENT) if item.statistical_value is not None else None

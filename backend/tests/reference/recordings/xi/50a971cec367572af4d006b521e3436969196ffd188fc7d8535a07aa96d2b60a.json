@@ -1,0 +1,14 @@
+{
+ "kind": "xi",
+ "key": "50a971cec367572af4d006b521e3436969196ffd188fc7d8535a07aa96d2b60a",
+ "request": {
+  "op": "supplementary_unit",
+  "code": "3904100080",
+  "date": "2026-10-15"
+ },
+ "response": {
+  "found": true,
+  "units": []
+ },
+ "recorded_at": "2026-10-18T14:51:29.322689Z"
+}

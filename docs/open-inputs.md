@@ -17,6 +17,7 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 - **WCO explanatory notes:** demo and evaluation only. The copy was given to us without a licence, so it is included right away for the demo, with its citations labelled WCO. The HS suggester is measured on the corpus with and without it; if it helps clearly, you buy a licence before any customer uses it, otherwise it is deleted.
 - **Admin account:** none needed for now. The local test account `dev-admin` is the one to use (password in `data/dev-admin-password.txt`).
 - **Broker checks and MISV details wait for the last step**, once the UI flow is good and a declaration is easy to produce (see "Final step" below).
+- **Supplementary units** come from the UK Trade Tariff's Northern Ireland (XI) service, which applies the EU tariff (free, Open Government Licence, attribution in ARCHITECTURE.md §17.2), until EU bulk data is available. Which line quantity they're read from is rule data (`draft/supplementary.yaml`), to verify in the final step.
 - **Trying the app costs nothing:** `uv run poe seed-cache` loads the corpus recordings into the app's cache, so dropping corpus files in the app makes no Mistral calls.
 
 ## Waiting for you
@@ -25,7 +26,6 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 |---|---|
 | **Try the app** (steps in the conversation of 2026-10-18): sign in, drop the files of one corpus packet, watch it fill, open a line's value, open the export and the debug view (`/debug/packets/<id>`). | Claude can't sign in: reading the local test password is blocked. |
 | **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
-| **Supplementary units source.** Some goods are declared in a second unit besides kg (pairs of shoes, number of pieces, litres). The EU TARIC web service doesn't say which unit a code needs. Free options: the UK Trade Tariff's Northern Ireland (XI) API, which copies the EU tariff (UK government data, Open Government Licence, free for commercial use with attribution), or the EU TARIC bulk files (need CIRCABC access, which we don't have). Claude recommends the XI API until EU bulk data is available. | `reference/` |
 
 ## Final step: before release (decided 2026-10-18 to do last)
 

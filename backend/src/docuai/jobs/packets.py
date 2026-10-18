@@ -36,6 +36,7 @@ from docuai.jobs.store import (
 )
 from docuai.projection.project import ProjectionInputs, project
 from docuai.reference.rates import RatesClient
+from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
 
 COMMANDS: TypeAdapter[Command] = TypeAdapter(Command)
@@ -131,6 +132,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
     added = await reference_inputs(
         TaricClient(recorder=recorder, mode=mode),
         RatesClient(recorder=recorder, mode=mode),
+        SupplementaryClient(recorder=recorder, mode=mode),
         first,
         packet.created_at.date(),
     )

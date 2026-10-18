@@ -15,7 +15,7 @@ from docuai.draft.commands import Command, SetGrouping
 from docuai.draft.model import DeclarationItem, DraftField, GoodsLine
 from docuai.draft.valuation import Addition, LineValue, Valuation
 
-SUMMED = ("gross_mass_kg", "net_mass_kg", "packages_count", "amount")
+SUMMED = ("gross_mass_kg", "net_mass_kg", "packages_count", "amount", "supplementary_units")
 
 
 def grouping_enabled(commands: Sequence[Command]) -> bool:
@@ -60,6 +60,7 @@ def _item(number: int, members: list[GoodsLine], values: dict[str, LineValue]) -
         net_mass_kg=sums["net_mass_kg"],
         packages_count=sums["packages_count"],
         amount=sums["amount"],
+        supplementary_units=sums["supplementary_units"],
         customs_value=sum((v.customs_value for v in valued), Decimal(0)) if complete else None,
         statistical_value=(
             sum((v.statistical_value for v in valued), Decimal(0)) if complete else None

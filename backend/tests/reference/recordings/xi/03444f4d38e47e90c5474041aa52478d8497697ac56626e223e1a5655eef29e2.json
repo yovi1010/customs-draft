@@ -1,0 +1,16 @@
+{
+ "kind": "xi",
+ "key": "03444f4d38e47e90c5474041aa52478d8497697ac56626e223e1a5655eef29e2",
+ "request": {
+  "op": "supplementary_unit",
+  "code": "8471300000",
+  "date": "2026-10-15"
+ },
+ "response": {
+  "found": true,
+  "units": [
+   "NAR"
+  ]
+ },
+ "recorded_at": "2026-10-18T14:51:26.310431Z"
+}

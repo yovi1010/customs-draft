@@ -54,3 +54,19 @@ class MeasureSet(_Frozen):
     origin: str  # ISO 3166 alpha-2
     reference_date: str  # ISO date
     measures: tuple[Measure, ...]
+
+
+class SupplementaryUnit(_Frozen):
+    """The supplementary unit TARIC requires for a declarable code (measure 109), if any."""
+
+    code: str  # 10 digits
+    reference_date: str  # ISO date
+    unit: str | None  # TARIC measurement unit, e.g. NAR, NPR, LTR; None: none required
+    source: str  # where it was read, e.g. "UK Trade Tariff (XI)"
+
+
+class SupplementaryNeed(_Frozen):
+    """A line whose code requires supplementary units (SUP-01 when the line has none)."""
+
+    line_key: str
+    unit: str  # TARIC measurement unit

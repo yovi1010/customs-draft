@@ -1,0 +1,10 @@
+# Supplementary units (DE 18 02): which line quantity a TARIC unit is read from. Rule data,
+# read by draft/supplementary.py. A unit not listed here, or a line whose quantity is in
+# another unit, can't be derived: SUP-01 asks for it. Verify with a broker.
+units:
+  NAR: {quantity: {PCE: "1"}}                  # number of items
+  NPR: {quantity: {NPR: "1"}}                  # number of pairs
+  LTR: {quantity: {LTR: "1", MLT: "0.001"}}    # litres
+  MTQ: {quantity: {MTQ: "1", LTR: "0.001"}}    # cubic metres
+  KGM: {net_mass: "1"}                         # kilograms net
+  TNE: {net_mass: "0.001"}                     # tonnes net

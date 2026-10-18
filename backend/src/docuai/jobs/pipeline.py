@@ -40,6 +40,7 @@ from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import StructuredOutputError
 from docuai.projection.project import ProjectionInputs, project
 from docuai.reference.rates import RatesClient
+from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
 
 type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionResult]]
@@ -74,6 +75,7 @@ class PipelineDeps:
     template: DeclarationTemplate
     taric: TaricClient
     rates: RatesClient
+    supplementary: SupplementaryClient
 
 
 class DocumentRun(BaseModel):
@@ -143,7 +145,7 @@ async def run_packet(
     )
     first = project(inputs)  # the codes as printed, then TARIC's answers about them
     on = reference_date or datetime.now(UTC).date()
-    added = await reference_inputs(deps.taric, deps.rates, first, on)
+    added = await reference_inputs(deps.taric, deps.rates, deps.supplementary, first, on)
     state = project(inputs.model_copy(update=dict(added)))
     return PacketRun(
         documents=documents,

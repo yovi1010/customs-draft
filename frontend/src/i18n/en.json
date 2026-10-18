@@ -298,5 +298,7 @@
   "workspace.value.duty": "Duty (estimate)",
   "workspace.value.preference": "preference",
   "workspace.value.thirdCountry": "third-country duty",
-  "export.column.duty": "Duty, estimate (EUR)"
+  "export.column.duty": "Duty, estimate (EUR)",
+  "workspace.finding.SUP-01.title": "Supplementary units needed",
+  "workspace.finding.SUP-01.body": "TARIC requires supplementary units ({unit}) for this code, and they can't be read from the line's quantity. Enter them."
 }

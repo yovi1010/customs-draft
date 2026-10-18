@@ -27,8 +27,13 @@ from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
 from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.slots import build_slots
+from docuai.draft.supplementary import (
+    SupplementaryRules,
+    derive_supplementary,
+    load_supplementary_rules,
+)
 from docuai.draft.supporting import supporting_documents
-from docuai.draft.taric import CodeLookup, MeasureSet
+from docuai.draft.taric import CodeLookup, MeasureSet, SupplementaryUnit
 from docuai.draft.template import DeclarationTemplate, apply_template
 from docuai.draft.upstream import mark_upstream
 from docuai.draft.valuation import ExchangeRate, ValuationRules, load_valuation_rules
@@ -51,6 +56,8 @@ class ProjectionInputs(BaseModel):
     valuation_rules: ValuationRules = Field(default_factory=load_valuation_rules)
     measures: tuple[MeasureSet, ...] = ()  # TARIC measures per code and origin
     duty_rules: DutyRules = Field(default_factory=load_duty_rules)
+    supplementary_units: tuple[SupplementaryUnit, ...] = ()  # required unit per code
+    supplementary_rules: SupplementaryRules = Field(default_factory=load_supplementary_rules)
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -72,6 +79,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
         inputs.documents,
     )
     machine = complete_codes(machine, inputs.code_lookups)
+    machine = derive_supplementary(machine, inputs.supplementary_units, inputs.supplementary_rules)
     supporting = supporting_documents(inputs.observations, inputs.documents, documents)
     machine = machine.model_copy(update={"supporting_documents": supporting})
     draft, field_outcomes = apply_commands(machine, commands)

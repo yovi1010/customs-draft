@@ -7,7 +7,7 @@ that can't be made (service down, no recording) is left out: the draft then show
 code as printed, without HS findings, rather than failing. Rates are fetched for the invoice
 currency and every supporting document's currency; a missing rate shows as VAL-03. Measures
 are fetched for each line's declarable code (as TARIC completed it) and origin, for the
-indicative duty.
+indicative duty, and the required supplementary unit for each declarable code.
 """
 
 import asyncio
@@ -19,10 +19,11 @@ from pydantic import BaseModel, ConfigDict
 from docuai.core.recording import RecordingMissingError
 from docuai.core.retry import ProviderError
 from docuai.draft.model import DraftState
-from docuai.draft.taric import CodeLookup, MeasureSet
+from docuai.draft.taric import CodeLookup, MeasureSet, SupplementaryUnit
 from docuai.draft.valuation import ExchangeRate
 from docuai.reference.completion import lookup_code
 from docuai.reference.rates import RatesClient
+from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
 
 logger = logging.getLogger(__name__)
@@ -83,16 +84,41 @@ class ReferenceInputs(BaseModel):
     code_lookups: tuple[CodeLookup, ...]
     exchange_rates: tuple[ExchangeRate, ...]
     measures: tuple[MeasureSet, ...]
+    supplementary_units: tuple[SupplementaryUnit, ...]
 
 
 async def reference_inputs(
-    taric: TaricClient, rates: RatesClient, state: DraftState, on: date
+    taric: TaricClient,
+    rates: RatesClient,
+    supplementary: SupplementaryClient,
+    state: DraftState,
+    on: date,
 ) -> ReferenceInputs:
     lookups, found = await asyncio.gather(
         code_lookups(taric, state, on), exchange_rates(rates, state, on)
     )
-    sets = await measure_sets(taric, goods_keys(state, lookups), on)
-    return ReferenceInputs(code_lookups=lookups, exchange_rates=found, measures=sets)
+    keys = goods_keys(state, lookups)
+    sets, units = await asyncio.gather(
+        measure_sets(taric, keys, on),
+        supplementary_units(supplementary, tuple(dict.fromkeys(code for code, _ in keys)), on),
+    )
+    return ReferenceInputs(
+        code_lookups=lookups, exchange_rates=found, measures=sets, supplementary_units=units
+    )
+
+
+async def supplementary_units(
+    client: SupplementaryClient, codes: tuple[str, ...], on: date
+) -> tuple[SupplementaryUnit, ...]:
+    async def one(code: str) -> SupplementaryUnit | None:
+        try:
+            return await client.unit(code, on)
+        except (ProviderError, RecordingMissingError) as exc:
+            logger.warning("Supplementary unit for %s on %s failed: %s", code, on, exc)
+            return None
+
+    answers = await asyncio.gather(*(one(code) for code in codes))
+    return tuple(answer for answer in answers if answer is not None)
 
 
 def goods_keys(state: DraftState, lookups: tuple[CodeLookup, ...]) -> tuple[tuple[str, str], ...]:

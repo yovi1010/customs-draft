@@ -422,6 +422,8 @@ export interface components {
             packages_count: string | null;
             /** Statistical Value */
             statistical_value?: string | null;
+            /** Supplementary Units */
+            supplementary_units?: string | null;
         };
         /** DocumentTypeMeta */
         DocumentTypeMeta: {
@@ -643,6 +645,11 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["GoodsLine"][];
             /**
+             * Supplementary Needs
+             * @default []
+             */
+            supplementary_needs: components["schemas"]["SupplementaryNeed"][];
+            /**
              * Supporting Documents
              * @default []
              */
@@ -786,6 +793,16 @@ export interface components {
          * @enum {string}
          */
         Severity: "blocker" | "decision" | "check" | "info";
+        /**
+         * SupplementaryNeed
+         * @description A line whose code requires supplementary units (SUP-01 when the line has none).
+         */
+        SupplementaryNeed: {
+            /** Line Key */
+            line_key: string;
+            /** Unit */
+            unit: string;
+        };
         /**
          * SupportingDocument
          * @description Key fields of a tier-2 document: the declaration's document list (M3) and checks.

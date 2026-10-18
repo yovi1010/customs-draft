@@ -76,3 +76,22 @@ def rate_missing(rule: Rule, data: CheckInput) -> Iterator[Finding]:
         params={"currencies": ", ".join(valuation.missing_rates)},
         actions=actions("header.invoice_currency"),
     )
+
+
+def supplementary_missing(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """SUP-01: TARIC requires supplementary units for the code and the line has none."""
+    for need in data.draft.supplementary_needs:
+        line = data.draft.line(need.line_key)
+        field = line.fields.get("supplementary_units") if line is not None else None
+        if line is None or (field is not None and field.value is not None):
+            continue
+        target = f"lines[{need.line_key}].supplementary_units"
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=(target,),
+            observation_ids=(),
+            message_key=rule.message_key,
+            params={"unit": need.unit},
+            actions=actions(target),
+        )

@@ -24,7 +24,12 @@ from docuai.checks.documents import (
     no_transport_document,
     origin_disagrees_with_proof,
 )
-from docuai.checks.tariff import code_incomplete, code_not_valid, rate_missing
+from docuai.checks.tariff import (
+    code_incomplete,
+    code_not_valid,
+    rate_missing,
+    supplementary_missing,
+)
 from docuai.draft.document_types import load_document_types
 from docuai.draft.findings import CommandTemplate, Finding, Severity
 from docuai.draft.model import OutcomeStatus
@@ -206,4 +211,5 @@ RULES: tuple[Rule, ...] = (
     Rule("HS-01", Severity.DECISION, ("row.commodity_code",), code_not_valid),
     Rule("HS-02", Severity.DECISION, ("row.commodity_code",), code_incomplete),
     Rule("VAL-03", Severity.CHECK, ("header.invoice_currency",), rate_missing),
+    Rule("SUP-01", Severity.DECISION, ("row.supplementary_units",), supplementary_missing),
 )
