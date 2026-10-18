@@ -102,7 +102,7 @@ This is the most important table in the document. Every screen uses the same map
 | Field status | Dot | Left bar | Provenance line (examples) |
 |---|---|---|---|
 | auto | none | none | `from invoice p1` · `from packing list` · `Σ of lines` |
-| check | amber ring | none | `suggestion · 82%` · `low confidence` |
+| check | amber ring | none | `suggested code · check it` · `low confidence` |
 | decision | amber filled | amber 3px, on `--status-attention-bg` | `2 sources disagree` |
 | missing | amber filled | amber 3px, on `--status-attention-bg` | `Missing · required for XML` |
 | edited | blue filled | none | `edited by you` |
@@ -187,11 +187,14 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   2. the value editor;
   3. candidates, one row per source (document chip, value, "Use this");
   4. the rule explanation;
-  5. for a line's item price, the ValueLedger;
+  5. for a line's item price, the ValueLedger; for a line's commodity code with HS suggestions, the SuggestionList;
   6. the DocumentViewer.
 - **ValueLedger.** The value detail in the inspector, shown when a line's item price is selected: one row per step from the item price, through the customs rate (with its ECB publication date as a muted note) and each addition (with its code), to the customs value (ruled above, bold) and the statistical value, then the indicative duty with its rate and basis ("6.5% · third-country duty"). The goods table's Duty (est.) cell shows the same estimate as a ValueChip; selecting it opens this ledger.
   - Amounts are right-aligned with tabular numbers and formatted through `format.ts` (money with the ISO code after it); additions carry a leading "+".
   - Empty state: one muted line saying why nothing was computed (no customs rate for a currency, or no amount or currency).
+- **SuggestionList.** Alternatives for a field in the inspector, best first: today the HS suggestions for a line's commodity code.
+  - Each item: the value (mono; codes grouped 4-2-2-2 through `format.ts`), the official description, one or two sentences of reasoning, then muted lines for the cited sources and the number of matching rulings.
+  - The one the draft uses is marked "In the draft" on `--color-action-subtle`; every other item has a ghost "Use this" button, which sends an ordinary `SetValue` command.
 - **DocumentViewer.**
   - A PDF.js page, fitted to width, with page navigation and zoom (100%, 150%, 200%; the page scrolls inside its frame).
   - The evidence polygon is drawn with `--color-evidence-*` and auto-scrolled into view. Polygons are stored in the page's unrotated space and rotated with the page.

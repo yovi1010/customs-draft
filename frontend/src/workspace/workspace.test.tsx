@@ -56,6 +56,13 @@ const VIEW = {
           commodity_code: field("8481808190", "auto", [candidate("8481808190", "commercial_invoice", "o7")]),
         },
       }],
+      hs_suggestions: [{
+        line_key: "row-1", suggester_version: "hs_suggest.v1:test",
+        codes: [
+          { code: "8481808190", description: "Other", reasoning: "A ball valve.", sources: ["WCO EN 84.81"], support: 3 },
+          { code: "8481808199", description: "Other valves", reasoning: "If not a ball valve.", sources: [], support: 0 },
+        ],
+      }],
     },
   },
 } as unknown as PacketView;  // prettier-ignore
@@ -210,4 +217,20 @@ test("export dialog lists XML gaps, jumps to a field and saves company settings"
   expect(fix).toHaveLength(1); // MISV settings are entered here, not in the draft
   fireEvent.click(fix[0] as HTMLElement);
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+});
+
+test("HS suggestions for a line's code can be taken with one click", async () => {
+  const posted = stub();
+  renderWorkspace();
+  await screen.findByText("TR-0412");
+  fireEvent.click(within(screen.getByRole("table")).getByText("8481 80 81 90"));
+  const list = await screen.findByRole("region", { name: "Suggested codes" });
+  expect(within(list).getByText("In the draft")).toBeInTheDocument();
+  expect(within(list).getByText("3 matching rulings")).toBeInTheDocument();
+  expect(within(list).getByText("Sources: WCO EN 84.81")).toBeInTheDocument();
+  fireEvent.click(within(list).getByRole("button", { name: "Use this" }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toEqual({
+    kind: "SetValue", target: "lines[row-1].commodity_code", value: "8481808199", before: "8481808190",
+  });  // prettier-ignore
 });

@@ -301,5 +301,11 @@
   "export.column.duty": "Duty, estimate (EUR)",
   "workspace.finding.SUP-01.title": "Supplementary units needed",
   "workspace.finding.SUP-01.body": "TARIC requires supplementary units ({unit}) for this code, and they can't be read from the line's quantity. Enter them.",
-  "provenance.hsSuggested": "suggested code · check it"
+  "provenance.hsSuggested": "suggested code · check it",
+  "workspace.hs.title": "Suggested codes",
+  "workspace.hs.current": "In the draft",
+  "workspace.hs.sources": "Sources: {sources}",
+  "workspace.hs.support": "{count, plural, =0 {No matching rulings found} one {# matching ruling} other {# matching rulings}}",
+  "workspace.inspector.rule.suggestion": "Suggested from customs rulings and notes, because no document gives a valid code. Check it before you export.",
+  "design.section.suggestionList": "SuggestionList"
 }

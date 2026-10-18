@@ -27,6 +27,7 @@ import { GoodsTable } from "../ui/GoodsTable";
 import { ListRow } from "../ui/ListRow";
 import { FIELD_DISPLAY_STATUSES } from "../ui/status";
 import { StatusDot } from "../ui/StatusDot";
+import { SuggestionList } from "../ui/SuggestionList";
 import { SummaryTile } from "../ui/SummaryTile";
 import { TextField } from "../ui/TextField";
 import { TopBar } from "../ui/TopBar";
@@ -305,6 +306,37 @@ export function DesignPage() {
           <TextField label={t("export.dialog.setting.lrn")} defaultValue="26091700000001H000001" />
           <Button variant="primary">{t("export.dialog.xml")}</Button>
         </Dialog>
+      </Section>
+
+      <Section title={t("design.section.suggestionList")}>
+        <div className={styles.inspectorWidth}>
+          <SuggestionList
+            title={t("workspace.hs.title")}
+            useLabel={t("workspace.inspector.useThis")}
+            currentLabel={t("workspace.hs.current")}
+            onUse={() => {}}
+            items={[
+              {
+                key: "6806209000",
+                value: formatCommodityCode("6806209000"),
+                description: "Exfoliated vermiculite, expanded clays, foamed slag and similar expanded mineral materials: other",
+                reasoning: "Expanded perlite is an expanded mineral material of heading 68.06.",
+                details: [
+                  t("workspace.hs.sources", { sources: "WCO EN 68.06, CN EN 68062090" }),
+                  t("workspace.hs.support", { count: 4 }),
+                ],
+                current: true,
+              },
+              {
+                key: "2530100000",
+                value: formatCommodityCode("2530100000"),
+                description: "Vermiculite, perlite and chlorites, unexpanded",
+                reasoning: "Only if the perlite is not expanded.",
+                details: [t("workspace.hs.support", { count: 0 })],
+              },
+            ]}
+          />
+        </div>
       </Section>
 
       <Section title={t("design.section.valueLedger")}>

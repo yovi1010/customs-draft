@@ -3,11 +3,13 @@ import type { CommandRequest, Meta, PacketView } from "../api/packets";
 import { useLocale, useT, isMessageKey } from "../i18n/i18n";
 import { Button } from "../ui/Button";
 import { StatusDot } from "../ui/StatusDot";
+import { SuggestionList } from "../ui/SuggestionList";
 import { TextField } from "../ui/TextField";
 import { ValueLedger } from "../ui/ValueLedger";
 import { displayStatus, formatField, specIndex, type DraftField } from "./fields";
 import { parseTarget, useDocumentLabel } from "./provenance";
 import { SourcePanel } from "./SourcePanel";
+import { suggestionItems } from "./suggestions";
 import { dutyOf, ledgerEmpty, ledgerRows } from "./value";
 import styles from "./WorkspacePage.module.css";
 
@@ -40,6 +42,22 @@ export function InspectorPane({
   }
   const specs = specIndex(target.scope === "header" ? meta.header_fields : meta.line_fields);
   const valuation = view.state.draft.valuation;
+  const current = target.field?.value ?? null;
+  const alternatives =
+    target.scope === "line" && target.name === "commodity_code"
+      ? suggestionItems(view, target.lineKey, current, t)
+      : [];
+  const suggestions = alternatives.length ? (
+    <SuggestionList
+      title={t("workspace.hs.title")}
+      items={alternatives}
+      useLabel={t("workspace.inspector.useThis")}
+      currentLabel={t("workspace.hs.current")}
+      onUse={(item) =>
+        onCommand({ kind: "SetValue", target: target.path, value: item.key, before: current })
+      }
+    />
+  ) : null;
   const ledger =
     target.scope === "line" && target.name === "amount" ? (
       <ValueLedger
@@ -61,7 +79,7 @@ export function InspectorPane({
         currency={view.state.draft.header.invoice_currency?.value ?? null}
         packetId={view.packet.packet_id}
         onCommand={onCommand}
-        extra={ledger}
+        extra={ledger ?? suggestions}
       />
     </aside>
   );
@@ -161,6 +179,8 @@ function FieldDetail({
             ? t("workspace.inspector.rule.default")
             : decision?.chosen_by === "derived"
               ? t("workspace.inspector.rule.derived")
+              : decision?.chosen_by === "suggestion"
+                ? t("workspace.inspector.rule.suggestion")
               : chosenDocument
                 ? t("workspace.inspector.rule.precedence", {
                     document: documentLabel(chosenDocument),
