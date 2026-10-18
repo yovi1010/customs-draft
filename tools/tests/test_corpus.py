@@ -12,6 +12,7 @@ from docuai.draft.precedence import load_precedence
 from docuai.projection.project import ProjectionInputs, project
 from tools.corpus import regressions, run_corpus
 from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
+from tools.corpus_xml import xml_problems
 
 EXPECTED = {
     "packet": "tr-valves-road-2024",
@@ -111,3 +112,18 @@ def test_document_types_are_scored_per_expected_document() -> None:
     result = score(ExpectedPacket.model_validate(EXPECTED), state(), run)
     assert (result.document_correct, result.document_total) == (2, 3)
     assert "document invoice.pdf p3: expected packing_list, got other" in result.misses
+
+
+def test_xml_problems_name_the_packet_gaps_but_not_the_company_details() -> None:
+    empty = project(
+        ProjectionInputs(
+            documents=(doc("inv", "commercial_invoice"),),
+            observations=(obs("inv", "header.invoice_currency", "EUR"),),
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+        )
+    )
+    problems = xml_problems(empty)
+    assert "GOODITEM missing: packet" in problems
+    assert not any("export." in p for p in problems)  # the test company fills MISV details

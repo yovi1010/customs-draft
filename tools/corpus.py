@@ -30,6 +30,7 @@ from docuai.core.settings import Settings, get_settings
 from docuai.jobs.pipeline import run_packet
 from docuai.jobs.providers import build_deps, llm_role
 from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
+from tools.corpus_xml import xml_problems
 from tools.vision_ocr import VisionOcr
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +84,7 @@ async def run_one(
     ]
     result = score(expected, run.state, documents)
     result.problems = list(run.problems)
+    result.xml_problems = xml_problems(run.state)
     return result.model_copy(update=usage)
 
 
@@ -129,6 +131,10 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
         ),
         "documents": {"correct": doc_correct, "total": doc_total},
         "findings": _findings(scored),
+        "xml_ready": {
+            "ready": sum(1 for r in scored if r.xml_problems == []),
+            "scored": len(scored),
+        },
         "llm": {
             "calls": sum(r.llm_calls for r in results),
             "input_tokens": sum(r.input_tokens for r in results),
@@ -216,7 +222,12 @@ def main(argv: list[str]) -> int:
         docs = f"{r.document_correct}/{r.document_total}"
         timing = f"  {r.seconds}s" if r.seconds is not None else ""
         status = f"({r.expected_status}){timing}"
-        print(f"{r.packet:40} {r.status:13} fields {accuracy}  docs {docs:6} {status}")
+        xml = (
+            "-" if r.xml_problems is None else ("ok" if not r.xml_problems else len(r.xml_problems))
+        )
+        print(
+            f"{r.packet:40} {r.status:13} fields {accuracy}  docs {docs:6} xml {xml!s:3} {status}"
+        )
     where = f"{root.relative_to(ROOT)}/{name}"
     print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> {where}")
     print(f"document type accuracy: {summary['document_type_accuracy']}")
@@ -227,6 +238,12 @@ def main(argv: list[str]) -> int:
                                sum(h.prefix6 for h in hs))  # fmt: skip
     print(f"commodity codes: exact {exact}/{total}, 8 digits {prefix8}, 6 digits {prefix6}")
     print(f"llm: {summary['llm']}")
+    ready = summary["xml_ready"]
+    assert isinstance(ready, dict)
+    print(f"BG415A complete and valid: {ready['ready']}/{ready['scored']} packets")
+    for r in results:
+        for problem in r.xml_problems or []:
+            print(f"  {r.packet}: {problem}")
     if comparing:
         return 0
 

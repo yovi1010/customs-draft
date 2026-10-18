@@ -101,6 +101,7 @@ class PacketScore(BaseModel):
     # Wall time of the live calls (0 when replayed); calls within a packet overlap.
     llm_latency_ms: int = 0
     seconds: Decimal | None = None  # wall-clock drop-to-draft time, with --fresh
+    xml_problems: list[str] | None = None  # None: not tried; []: complete and valid BG415A
 
     @property
     def field_accuracy(self) -> Decimal | None:
