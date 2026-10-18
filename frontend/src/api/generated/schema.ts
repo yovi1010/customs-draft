@@ -55,6 +55,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/company/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_company_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_company_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/debug/packets/{packet_id}": {
         parameters: {
             query?: never;
@@ -170,6 +188,40 @@ export interface paths {
          * @description Server-sent events: `draft.updated` whenever the packet's draft changes.
          */
         get: operations["packet_events_api_packets__packet_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packets/{packet_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Readiness */
+        get: operations["get_readiness_api_packets__packet_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/packets/{packet_id}/export/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export */
+        get: operations["get_export_api_packets__packet_id__export__kind__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -311,6 +363,21 @@ export interface components {
             /** Target */
             target: string;
         };
+        /** CompanySettings */
+        CompanySettings: {
+            /** Declarant Eori */
+            declarant_eori?: string | null;
+            /** Lodging Office */
+            lodging_office?: string | null;
+            /** Recipient */
+            recipient?: string | null;
+            /** Recipient Code */
+            recipient_code?: string | null;
+            /** Sender */
+            sender?: string | null;
+            /** Sender Code */
+            sender_code?: string | null;
+        };
         /** DocumentTypeMeta */
         DocumentTypeMeta: {
             /** Doc Type */
@@ -368,6 +435,26 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /** ExportGap */
+        ExportGap: {
+            /** Element */
+            element: string;
+            /** Reason */
+            reason: string;
+            /** Target */
+            target: string;
+        };
+        /** ExportReadiness */
+        ExportReadiness: {
+            /** Gaps */
+            gaps: components["schemas"]["ExportGap"][];
+            /** Open Findings */
+            open_findings: number;
+            /** Xml Available */
+            xml_available: boolean;
+            /** Xsd Errors */
+            xsd_errors: string[];
         };
         /** FieldDecision */
         FieldDecision: {
@@ -821,6 +908,72 @@ export interface operations {
             };
         };
     };
+    get_settings_api_company_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_company_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanySettings"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanySettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_trace_api_debug_packets__packet_id__get: {
         parameters: {
             query?: never;
@@ -1049,6 +1202,88 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_readiness_api_packets__packet_id__export_get: {
+        parameters: {
+            query?: {
+                lrn?: string | null;
+            };
+            header?: never;
+            path: {
+                packet_id: string;
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportReadiness"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_export_api_packets__packet_id__export__kind__get: {
+        parameters: {
+            query?: {
+                locale?: "bg" | "en";
+                lrn?: string | null;
+            };
+            header?: never;
+            path: {
+                packet_id: string;
+                kind: "xml" | "xlsx" | "pdf";
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "application/xml": unknown;
+                };
+            };
+            /** @description XML not available: gaps or XSD errors */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportReadiness"];
+                };
             };
             /** @description Validation Error */
             422: {

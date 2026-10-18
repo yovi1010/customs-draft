@@ -143,6 +143,28 @@ async def test_upload_process_view_and_edit(
     assert any(o["field_key"] == "header.invoice_total" for o in trace["observations"])
     assert (await client.get("/api/debug/packets/pkt-missing")).status_code == 404
 
+    settings = {"sender": "Broker", "sender_code": "BG999999999", "recipient": "BG Customs",
+                "recipient_code": "BGCUST", "lodging_office": "BG005800",
+                "declarant_eori": "BG999999999"}  # fmt: skip
+    saved = await client.put("/api/company/settings", json=settings)
+    assert saved.status_code == 200
+    assert (await client.get("/api/company/settings")).json() == settings
+    readiness = (
+        await client.get(f"/api/packets/{packet_id}/export?lrn=26091700000001H000001")
+    ).json()
+    assert readiness["xml_available"] is False  # no commodity code, mass or package kind yet
+    gap_targets = {gap["target"].rpartition(".")[2] for gap in readiness["gaps"]}
+    assert {"commodity_code", "gross_mass_kg", "packages_kind"} <= gap_targets
+    assert "lodging_office" not in gap_targets  # the company settings filled it
+    pdf = await client.get(f"/api/packets/{packet_id}/export/pdf?locale=en")
+    assert (pdf.status_code, pdf.headers["content-type"]) == (200, "application/pdf")
+    xlsx = await client.get(f"/api/packets/{packet_id}/export/xlsx?locale=bg")
+    assert xlsx.status_code == 200
+    assert xlsx.content[:2] == b"PK"
+    xml = await client.get(f"/api/packets/{packet_id}/export/xml")
+    assert xml.status_code == 409
+    assert xml.json()["gaps"]
+
     edited = await client.post(
         f"/api/packets/{packet_id}/commands",
         json={"kind": "SetValue", "target": "header.incoterm", "value": "FCA", "before": None},

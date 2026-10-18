@@ -61,6 +61,7 @@ class Company(Base):
     # The company's own row: company_id equals id, so the rule "company_id on every row" holds.
     company_id: Mapped[str] = mapped_column(String(40))
     name: Mapped[str] = mapped_column(Text)
+    export_settings: Mapped[dict[str, object]] = mapped_column(JSONB, server_default="{}")
     created_at: Mapped[datetime] = _now()
     __table_args__ = (CheckConstraint("company_id = id", name="self"),)
 
