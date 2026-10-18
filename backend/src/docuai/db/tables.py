@@ -1,4 +1,5 @@
-"""Database schema v1 (ARCHITECTURE.md §8, §17). Every row carries ``company_id``.
+"""Database schema v1 (ARCHITECTURE.md §8, §17). Every row carries ``company_id``, except
+hs_passages: public customs knowledge shared by every company (no tenant data in it).
 
 Tables mirror the domain: companies and users (accounts), packets and their files,
 pages and documents (ingest), observations (immutable facts), commands (append-only
@@ -9,12 +10,14 @@ Observations and commands are immutable at the database level too: a trigger in
 the migration rejects UPDATE on them.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Computed,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
@@ -27,7 +30,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 NAMING = {
@@ -241,3 +244,27 @@ class LlmCall(Base):
         ),
         Index("ix_llm_calls_packet", "company_id", "packet_id"),
     )  # fmt: skip
+
+
+class HsPassage(Base):
+    """Customs knowledge for HS suggestions (hs/knowledge.py); public, so not per company."""
+
+    __tablename__ = "hs_passages"
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    source: Mapped[str] = mapped_column(String(16))
+    reference: Mapped[str] = mapped_column(Text)
+    codes: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    language: Mapped[str] = mapped_column(String(8))
+    title: Mapped[str] = mapped_column(Text)
+    text: Mapped[str] = mapped_column(Text)
+    licence: Mapped[str] = mapped_column(String(16))
+    valid_from: Mapped[date | None] = mapped_column(Date, nullable=True)
+    valid_to: Mapped[date | None] = mapped_column(Date, nullable=True)
+    search: Mapped[str] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('simple', title || ' ' || text)", persisted=True)
+    )
+    __table_args__ = (
+        UniqueConstraint("source", "reference"),
+        Index("ix_hs_passages_search", "search", postgresql_using="gin"),
+        Index("ix_hs_passages_codes", "codes", postgresql_using="gin"),
+    )

@@ -17,6 +17,8 @@ from docuai.accounts.service import (
 from docuai.db.tables import Base, Session, User
 
 PASSWORD = "correct horse battery"
+# Public customs knowledge, the same for every company (db/tables.py): no tenant data.
+SHARED_TABLES = {"hs_passages"}
 
 
 async def test_every_table_has_company_id(db: AsyncSession) -> None:
@@ -27,7 +29,9 @@ async def test_every_table_has_company_id(db: AsyncSession) -> None:
         )
     )
     with_company = {row[0] for row in rows}
-    assert {t.name for t in Base.metadata.sorted_tables} <= with_company
+    tenant_tables = {t.name for t in Base.metadata.sorted_tables} - SHARED_TABLES
+    assert tenant_tables <= with_company
+    assert not SHARED_TABLES & with_company
 
 
 async def test_admin_can_log_in_and_sessions_resolve(db: AsyncSession) -> None:

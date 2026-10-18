@@ -8,6 +8,7 @@ dependencies = ["docuai"]
 
 [dependency-groups]
 dev = [
+    "duckdb>=1.5.6",
     "httpx>=0.28",
     "import-linter>=2.1",
     "jsonschema>=4.23",
@@ -48,6 +49,7 @@ corpus-record = "python -m tools.corpus --live"
 synth = "python -m tools.synth"
 corpus-synthetic = "python -m tools.corpus --synthetic"
 seed-cache = "python -m tools.seed_cache"
+hs-import = "python -m tools.hs_import"
 api-types = "python tools/api_types.py"
 api-types-check = "python tools/api_types.py --check"
 export-labels = "python tools/export_labels.py"

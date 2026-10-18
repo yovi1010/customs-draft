@@ -78,6 +78,7 @@ uv run poe corpus-record # live provider calls, refresh recordings (needs keys i
 uv run poe synth        # render corpus/synthetic/specs/*.yaml into synthetic packets
 uv run poe corpus-synthetic  # score the synthetic packets on their own (add --live to record)
 uv run poe seed-cache    # load the corpus recordings into the app cache (dropping corpus files then costs nothing)
+uv run poe hs-import     # import HS knowledge (notes, CN notes, BTI) from ../customs_automation into hs_passages
 
 ## Definition of done
 
