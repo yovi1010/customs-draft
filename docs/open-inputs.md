@@ -35,7 +35,9 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | **INVOICELINE/InvDest:** what the flag means (the item price is not written until it is known). | BG415A XSD, `INVOICELINE` |
 | **LRN numbering:** how your LRNs are built (the export asks for one; MISV format `an..22`). | export dialog |
 | **TARIC bulk nomenclature (optional):** the CIRCABC download link is gone and its API needs a login. Codes are currently completed by asking the public TARIC web service code by code. Bulk files would allow offline lookups and the full list of codes under a heading. | `reference/completion.py` |
-| **Valuation codes:** the addition and deduction codes (e.g. BC) for customs value, before valuation is built. | `export/codes.yaml` |
+| **Valuation rules to verify:** the addition code AK for freight to the EU border; freight spread by gross mass; the statistical value equal to the customs value; the customs rate taken from the ECB on the penultimate Wednesday of the month before (and the day before it on a holiday). | `draft/valuation.yaml`, `reference/rates.py` |
+| **Freight inside the EU:** a freight invoice may cover the whole route, but only the part up to the EU border is added. Today the whole amount is added. How do you split it (border-point amount on the invoice, a share by distance, or entered by hand)? | `draft/value.py` |
+| **Insurance premium:** insurance certificates give the insured value, not the premium, so no insurance is added yet. Where does the premium appear in your packets? | `draft/valuation.yaml` |
 | **Commodity codes for packets without any:** 3 of the 11 corpus lines have no code on their documents. Suggesting one needs the HS suggester (LLM), which is deferred while API credits are saved. | `hs/` (M3) |
 
 ## Verification by a broker

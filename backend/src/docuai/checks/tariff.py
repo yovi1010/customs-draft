@@ -1,4 +1,5 @@
-"""TARIC rules (ARCHITECTURE.md §9.1): a line's code checked on the declaration date."""
+"""Reference-data rules (ARCHITECTURE.md §9.1): TARIC codes and exchange rates on the declaration
+date."""
 
 from collections.abc import Iterator
 
@@ -58,3 +59,20 @@ def code_incomplete(rule: Rule, data: CheckInput) -> Iterator[Finding]:
             },
             actions=actions(target),
         )
+
+
+def rate_missing(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """VAL-03: a currency the customs value needs has no customs exchange rate."""
+    valuation = data.draft.valuation
+    if valuation is None or not valuation.missing_rates:
+        return
+    currency = data.draft.header.get("invoice_currency")
+    yield Finding(
+        rule_id=rule.rule_id,
+        severity=rule.severity,
+        targets=("header.invoice_currency",),
+        observation_ids=ids(currency),
+        message_key=rule.message_key,
+        params={"currencies": ", ".join(valuation.missing_rates)},
+        actions=actions("header.invoice_currency"),
+    )

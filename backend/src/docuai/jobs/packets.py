@@ -26,7 +26,7 @@ from docuai.facts.layout import SourceFile
 from docuai.ingest.pdf import sniff_media_type
 from docuai.ingest.storage import Storage, content_key
 from docuai.jobs.queue import enqueue
-from docuai.jobs.reference import code_lookups
+from docuai.jobs.reference import reference_inputs
 from docuai.jobs.store import (
     PacketSummary,
     add_file,
@@ -35,6 +35,7 @@ from docuai.jobs.store import (
     load_projection_data,
 )
 from docuai.projection.project import ProjectionInputs, project
+from docuai.reference.rates import RatesClient
 from docuai.reference.taric import TaricClient
 
 COMMANDS: TypeAdapter[Command] = TypeAdapter(Command)
@@ -125,11 +126,15 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
         unreadable_files=data.unreadable_files,
     )
     first = project(inputs)
-    taric = TaricClient(
-        recorder=DbRecorder(get_sessionmaker(), company_id), mode=get_settings().recording_mode
+    recorder = DbRecorder(get_sessionmaker(), company_id)
+    mode = get_settings().recording_mode
+    added = await reference_inputs(
+        TaricClient(recorder=recorder, mode=mode),
+        RatesClient(recorder=recorder, mode=mode),
+        first,
+        packet.created_at.date(),
     )
-    lookups = await code_lookups(taric, first, packet.created_at.date())
-    state = project(inputs.model_copy(update={"code_lookups": lookups}))
+    state = project(inputs.model_copy(update=dict(added)))
     return PacketView(
         packet=PacketSummary(
             packet_id=packet.id,

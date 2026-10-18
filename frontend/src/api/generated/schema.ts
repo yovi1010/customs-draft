@@ -270,6 +270,18 @@ export interface components {
             /** Upstream Of */
             upstream_of?: string | null;
         };
+        /** Addition */
+        Addition: {
+            /** Amount */
+            amount: string;
+            /** Code */
+            code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "freight" | "insurance";
+        };
         /** Body_post_packet_api_packets_post */
         Body_post_packet_api_packets_post: {
             /** Files */
@@ -460,6 +472,17 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** ExchangeRate */
+        ExchangeRate: {
+            /** Currency */
+            currency: string;
+            /** Per Eur */
+            per_eur: string;
+            /** Published On */
+            published_on: string | null;
+            /** Source */
+            source: string;
+        };
         /** ExportGap */
         ExportGap: {
             /** Element */
@@ -613,6 +636,28 @@ export interface components {
              * @default []
              */
             unmatched_rows: components["schemas"]["RowRef"][];
+            valuation?: components["schemas"]["Valuation"] | null;
+        };
+        /**
+         * LineValue
+         * @description The value ledger of one line: item price, additions, customs and statistical value.
+         */
+        LineValue: {
+            /**
+             * Additions
+             * @default []
+             */
+            additions: components["schemas"]["Addition"][];
+            /** Customs Value */
+            customs_value: string;
+            /** Item Price */
+            item_price: string;
+            /** Item Price National */
+            item_price_national: string;
+            /** Line Key */
+            line_key: string;
+            /** Statistical Value */
+            statistical_value: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -829,6 +874,32 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** Valuation */
+        Valuation: {
+            /** Currency */
+            currency: string;
+            /** Freight */
+            freight?: string | null;
+            /** Incoterm */
+            incoterm: string | null;
+            /** Insurance */
+            insurance?: string | null;
+            /** Invoice Currency */
+            invoice_currency: string;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["LineValue"][];
+            /** Method */
+            method: string;
+            /**
+             * Missing Rates
+             * @default []
+             */
+            missing_rates: string[];
+            rate: components["schemas"]["ExchangeRate"] | null;
         };
         /**
          * ValueKind

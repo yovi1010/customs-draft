@@ -35,10 +35,11 @@ from docuai.ingest.ocr import OcrProvider, apply_ocr
 from docuai.ingest.pdf import UnreadableFileError
 from docuai.ingest.service import ingest_file
 from docuai.ingest.storage import Storage
-from docuai.jobs.reference import code_lookups
+from docuai.jobs.reference import reference_inputs
 from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import StructuredOutputError
 from docuai.projection.project import ProjectionInputs, project
+from docuai.reference.rates import RatesClient
 from docuai.reference.taric import TaricClient
 
 type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionResult]]
@@ -72,6 +73,7 @@ class PipelineDeps:
     tolerances: Tolerances
     template: DeclarationTemplate
     taric: TaricClient
+    rates: RatesClient
 
 
 class DocumentRun(BaseModel):
@@ -140,8 +142,9 @@ async def run_packet(
         unreadable_files=unreadable,
     )
     first = project(inputs)  # the codes as printed, then TARIC's answers about them
-    lookups = await code_lookups(deps.taric, first, reference_date or datetime.now(UTC).date())
-    state = project(inputs.model_copy(update={"code_lookups": lookups}))
+    on = reference_date or datetime.now(UTC).date()
+    added = await reference_inputs(deps.taric, deps.rates, first, on)
+    state = project(inputs.model_copy(update=dict(added)))
     return PacketRun(
         documents=documents,
         observations=observations,

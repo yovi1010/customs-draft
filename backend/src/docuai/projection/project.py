@@ -1,13 +1,13 @@
 """project(): facts + commands -> draft. Pure and deterministic, no I/O (ARCHITECTURE.md §7).
 
 Steps: 1 documents · 2 slots · 3 lines · 4 precedence and template defaults · 6 derived
-(deductions, before commands so a user edit wins) · 5 commands · 7 grouping into items ·
-8 checks.
+(deductions, before commands so a user edit wins) · 5 commands · 6 customs value · 7 grouping
+into items · 8 checks.
 """
 
 from collections.abc import Mapping, Sequence
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from docuai.checks.catalogue import CheckInput, Tolerances, run_checks
 from docuai.checks.rules import RULES
@@ -30,6 +30,8 @@ from docuai.draft.supporting import supporting_documents
 from docuai.draft.taric import CodeLookup
 from docuai.draft.template import DeclarationTemplate, apply_template
 from docuai.draft.upstream import mark_upstream
+from docuai.draft.valuation import ExchangeRate, ValuationRules, load_valuation_rules
+from docuai.draft.value import value_goods
 from docuai.facts.observations import Observation
 
 
@@ -44,6 +46,8 @@ class ProjectionInputs(BaseModel):
     template: DeclarationTemplate = DeclarationTemplate()  # none unless the caller passes one
     unreadable_files: tuple[str, ...] = ()  # file names nothing could be read from (BLK-03)
     code_lookups: tuple[CodeLookup, ...] = ()  # TARIC answers for the lines' codes
+    exchange_rates: tuple[ExchangeRate, ...] = ()  # customs rates on the declaration date
+    valuation_rules: ValuationRules = Field(default_factory=load_valuation_rules)
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -68,8 +72,9 @@ def project(inputs: ProjectionInputs) -> DraftState:
     supporting = supporting_documents(inputs.observations, inputs.documents, documents)
     machine = machine.model_copy(update={"supporting_documents": supporting})
     draft, field_outcomes = apply_commands(machine, commands)
+    valuation = value_goods(draft, inputs.exchange_rates, inputs.valuation_rules)
     items = group_lines(draft.lines, grouping_enabled(commands))
-    draft = draft.model_copy(update={"items": items})
+    draft = draft.model_copy(update={"items": items, "valuation": valuation})
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
     outcomes = tuple(by_id[c.command_id] for c in commands if c.command_id in by_id)
 

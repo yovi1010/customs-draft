@@ -12,6 +12,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.findings import Finding
+from docuai.draft.valuation import Valuation
 
 # Numeric kinds hold Decimal (never float); everything else holds a normalised string.
 type FieldValue = Decimal | str
@@ -163,6 +164,7 @@ class ImportDeclarationDraft(_Frozen):
     unmatched_rows: tuple[RowRef, ...] = ()  # rows of other documents no line took
     supporting_documents: tuple[SupportingDocument, ...] = ()
     items: tuple[DeclarationItem, ...] = ()  # step 7
+    valuation: Valuation | None = None  # step 6, after commands (draft/value.py)
 
     def line(self, line_key: str) -> GoodsLine | None:
         return next((line for line in self.lines if line.line_key == line_key), None)

@@ -127,7 +127,8 @@
   "workspace.finding.PKG-02.title": "Липсва вид на опаковката",
   "workspace.finding.PTY-01.title": "Липсва или е невалиден EORI номер",
   "workspace.finding.VAL-01.title": "Сборът на редовете не съвпада с фактурата",
-  "workspace.finding.VAL-02.title": "Различни валути във фактурите"
+  "workspace.finding.VAL-02.title": "Различни валути във фактурите",
+  "workspace.finding.VAL-03.title": "Няма митнически валутен курс"
  },
  "en": {
   "document.type.air_waybill": "Air waybill",
@@ -257,6 +258,7 @@
   "workspace.finding.PKG-02.title": "Package kind missing",
   "workspace.finding.PTY-01.title": "EORI number missing or not valid",
   "workspace.finding.VAL-01.title": "Line total differs from invoice total",
-  "workspace.finding.VAL-02.title": "Different currencies on the invoices"
+  "workspace.finding.VAL-02.title": "Different currencies on the invoices",
+  "workspace.finding.VAL-03.title": "No customs exchange rate"
  }
 }

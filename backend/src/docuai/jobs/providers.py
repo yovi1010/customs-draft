@@ -14,6 +14,7 @@ from docuai.llm.client import LlmClient
 from docuai.llm.interface import LlmProvider
 from docuai.llm.mistral import MistralChat
 from docuai.llm.openai import OpenAiResponses
+from docuai.reference.rates import RatesClient
 from docuai.reference.taric import TaricClient
 
 
@@ -36,6 +37,7 @@ def build_deps(
         tolerances=load_tolerances(),
         template=load_template(),
         taric=TaricClient(recorder=recorder, mode=mode),
+        rates=RatesClient(recorder=recorder, mode=mode),
     )
 
 

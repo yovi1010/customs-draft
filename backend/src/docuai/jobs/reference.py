@@ -1,21 +1,26 @@
-"""The reference stage (ARCHITECTURE.md §8): TARIC answers for the lines' commodity codes.
+"""The reference stage (ARCHITECTURE.md §8): TARIC answers and customs exchange rates.
 
 Every code on the lines (chosen values and candidates, so a code the user typed is checked
 too) is looked up on the declaration date; the answers go into the projection as
 ``code_lookups``. Lookups go through the call cache, so a repeat costs nothing. A lookup
 that can't be made (service down, no recording) is left out: the draft then shows the
-code as printed, without HS findings, rather than failing.
+code as printed, without HS findings, rather than failing. Rates are fetched for the invoice
+currency and every supporting document's currency; a missing rate shows as VAL-03.
 """
 
 import asyncio
 import logging
 from datetime import date
 
+from pydantic import BaseModel, ConfigDict
+
 from docuai.core.recording import RecordingMissingError
 from docuai.core.retry import ProviderError
 from docuai.draft.model import DraftState
 from docuai.draft.taric import CodeLookup
+from docuai.draft.valuation import ExchangeRate
 from docuai.reference.completion import lookup_code
+from docuai.reference.rates import RatesClient
 from docuai.reference.taric import TaricClient
 
 logger = logging.getLogger(__name__)
@@ -45,3 +50,42 @@ async def code_lookups(client: TaricClient, state: DraftState, on: date) -> tupl
 
     answers = await asyncio.gather(*(one(code) for code in codes_on_lines(state)))
     return tuple(answer for answer in answers if answer is not None)
+
+
+def currencies(state: DraftState) -> tuple[str, ...]:
+    invoice = state.draft.header.get("invoice_currency")
+    found = [invoice.value if invoice is not None else None]
+    found += [d.currency for d in state.draft.supporting_documents]
+    return tuple(sorted({c for c in found if isinstance(c, str) and c}))
+
+
+async def exchange_rates(
+    client: RatesClient, state: DraftState, on: date
+) -> tuple[ExchangeRate, ...]:
+    async def one(currency: str) -> ExchangeRate | None:
+        try:
+            return await client.customs_rate(currency, on)
+        except (ProviderError, RecordingMissingError) as exc:
+            logger.warning("ECB rate for %s on %s failed: %s", currency, on, exc)
+            return None
+
+    answers = await asyncio.gather(*(one(c) for c in currencies(state)))
+    return tuple(answer for answer in answers if answer is not None)
+
+
+class ReferenceInputs(BaseModel):
+    """What the reference stage adds to the projection inputs (same field names)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    code_lookups: tuple[CodeLookup, ...]
+    exchange_rates: tuple[ExchangeRate, ...]
+
+
+async def reference_inputs(
+    taric: TaricClient, rates: RatesClient, state: DraftState, on: date
+) -> ReferenceInputs:
+    lookups, found = await asyncio.gather(
+        code_lookups(taric, state, on), exchange_rates(rates, state, on)
+    )
+    return ReferenceInputs(code_lookups=lookups, exchange_rates=found)

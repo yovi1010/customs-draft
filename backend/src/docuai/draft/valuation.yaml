@@ -1,0 +1,30 @@
+# Customs value (UCC Art. 70 and 71): the transaction value, plus the costs of transport
+# and insurance up to the place of entry into the Union when the invoice price doesn't
+# include them. Rule data, read by draft/value.py. Codes and allocation: verify with a broker.
+
+national_currency: EUR            # Bulgaria from 2026-01-01
+valuation_method: "1"             # DE 14 15 (n1): transaction value
+addition_code: AK                 # DE 14 11: transport, loading, handling and insurance to the entry place (verify)
+
+# Which documents give the amounts, and how a shipment amount is spread over the lines.
+freight_documents: [freight_invoice]
+# None yet: an insurance certificate's amount is the insured value, not the premium. A
+# premium field has to be extracted before insurance can be added.
+insurance_documents: []
+freight_basis: gross_mass_kg      # falls back to the line amount when a line has no mass
+insurance_basis: amount
+
+# What the price already includes, per Incoterms 2020 rule (and 2010's DAT).
+incoterms:
+  EXW: {freight: false, insurance: false}
+  FCA: {freight: false, insurance: false}
+  FAS: {freight: false, insurance: false}
+  FOB: {freight: false, insurance: false}
+  CFR: {freight: true, insurance: false}
+  CPT: {freight: true, insurance: false}
+  CIF: {freight: true, insurance: true}
+  CIP: {freight: true, insurance: true}
+  DAP: {freight: true, insurance: true}
+  DPU: {freight: true, insurance: true}
+  DDP: {freight: true, insurance: true}
+  DAT: {freight: true, insurance: true}

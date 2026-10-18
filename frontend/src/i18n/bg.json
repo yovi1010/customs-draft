@@ -270,5 +270,7 @@
   "workspace.finding.HS-01.title": "Кодът на стоката не е валиден в ТАРИК",
   "workspace.finding.HS-01.body": "В ТАРИК няма код за деклариране {code} към {date}. {candidates}",
   "workspace.finding.HS-02.title": "Непълен код на стоката",
-  "workspace.finding.HS-02.body": "{code} продължава в няколко кода за деклариране. Изберете един: {candidates}"
+  "workspace.finding.HS-02.body": "{code} продължава в няколко кода за деклариране. Изберете един: {candidates}",
+  "workspace.finding.VAL-03.title": "Няма митнически валутен курс",
+  "workspace.finding.VAL-03.body": "Не е намерен митнически курс на ЕЦБ за {currencies}, затова митническата стойност не е изчислена. Проверете валутата."
 }
