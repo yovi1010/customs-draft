@@ -702,7 +702,7 @@ Each lesson maps to a rule above.
 | Auth | Username and password: passwords hashed with argon2id, server-side sessions, users created by an admin, no self sign-up |
 | Hosting | One VPS for the pilot, running everything in `docker compose` (postgres, api, worker, web). Kept portable for a later move: stateless containers, Postgres, and a storage interface that can switch to S3-compatible storage. |
 | Code lists | Built from public sources, with no MISV specification package available (§17.1) |
-| HS knowledge | BTI, legal notes and CN explanatory notes are indexed. WCO explanatory notes are not used: there is no licence (§17.2). |
+| HS knowledge | BTI, legal notes and CN explanatory notes are indexed. WCO explanatory notes are indexed for the demo only, switched off by default (§17.2). |
 | Providers (2026-10-16) | Documents may go to Mistral and OpenAI; no EU-only requirement for the prototype. Azure Document Intelligence and Google Document AI are out of scope; LlamaParse may be tried later. |
 | PDF library (2026-10-16) | No AGPL dependencies: PDFium (pypdfium2) instead of PyMuPDF. |
 
@@ -730,8 +730,8 @@ The plan is to build them under `reference/codelists/`. Each list is a versioned
 | EU BTI rulings (EBTI) | `data/bti.duckdb`: 1,018,354 rulings, of which 121,863 are valid; 52% German, 15% French, 12% English | public | Index the valid rulings, plus invalid ones from the last 5 years as weaker evidence. This needs a multilingual embedding model. About 0.5 GB of vectors, which fits the VPS. |
 | HS section and chapter legal notes | inside `customs_hierarchy.json` | part of the nomenclature (published in the CN regulation) | index |
 | CN explanatory notes | loaded by `classification/context.py` | free (EU Official Journal) | index |
-| WCO HS explanatory notes | `customs_hierarchy.json` (9.8 MB, parsed from a PDF by `data/hs_notes/parsers.py`; the text has encoding damage) | **WCO copyright; commercial use generally needs a licence** | **Not used** (decided 2026-10-18: the copy was given to us without a licence). Not ported, not indexed. |
+| WCO HS explanatory notes | `customs_hierarchy.json` (9.8 MB, parsed from a PDF by `data/hs_notes/parsers.py`; the text has encoding damage) | **WCO copyright; commercial use generally needs a licence** | **Demo and evaluation only** (decided 2026-10-18: the copy was given to us without a licence). Indexed, re-parsed with the encoding fixed, tagged `licence: wco` and **off by default**. It is switched on only to measure on the corpus whether it improves HS suggestions. If it does, a licence is bought before any customer uses it; if not, it is deleted. |
 
 Each knowledge source is registered with its licence, and can be turned off in config without code changes. Citations always name their source. The HS agent still works with the WCO notes switched off, using legal notes, CN notes and BTI, though with somewhat weaker reasoning.
 
-**Open:** none blocking. (Decided 2026-10-16: no AGPL dependencies; PyMuPDF was replaced by PDFium.) The remaining work is collecting the Bulgarian NL lists (§17.1). (Decided 2026-10-18: no WCO explanatory notes, for lack of a licence.)
+**Open:** none blocking. (Decided 2026-10-16: no AGPL dependencies; PyMuPDF was replaced by PDFium.) The remaining work is collecting the Bulgarian NL lists (§17.1). (Decided 2026-10-18: WCO explanatory notes only for the demo and an A/B test on the corpus; a licence is bought before customer use if they help.)
