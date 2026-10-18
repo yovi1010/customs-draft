@@ -25,7 +25,7 @@ export function useProvenance(): (field: DraftField) => string {
       case "decision":
         return t("provenance.sourcesDisagree", { count: candidates.length });
       case "check":
-        return t("provenance.lowConfidence");
+        return t(field.decision.chosen_by === "suggestion" ? "provenance.hsSuggested" : "provenance.lowConfidence");
       default:
         return candidates[0]
           ? t("provenance.fromDocumentType", { document: documentLabel(candidates[0].doc_type) })

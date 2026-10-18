@@ -4,6 +4,7 @@ from builders import doc, obs, set_value
 
 from docuai.checks.catalogue import load_tolerances
 from docuai.draft.commands import Command
+from docuai.draft.hs import HsSuggestion, SuggestedCode
 from docuai.draft.model import ChosenBy, DraftState, FieldStatus
 from docuai.draft.precedence import load_precedence
 from docuai.draft.taric import CodeLookup, GoodsCode
@@ -87,3 +88,42 @@ def test_a_code_the_user_typed_is_checked_too() -> None:
     target = f"lines[{state.draft.lines[0].line_key}].commodity_code"
     command = set_value("c1", target, "1234567890", "8481808190")
     assert rules(run("8481808190", (printed, typed), (command,))) == {"HS-01"}
+
+
+def test_a_line_without_a_code_takes_the_first_suggestion_and_an_entry_wins() -> None:
+    no_code = (obs("inv", "row.description", "Expanded perlite", row_number=1),)
+    first = project(
+        ProjectionInputs(
+            documents=(INV,), observations=no_code, commands=(),
+            precedence=load_precedence(), tolerances=load_tolerances(),
+        )
+    )  # fmt: skip
+    key = first.draft.lines[0].line_key
+    suggestion = HsSuggestion(
+        line_key=key,
+        suggester_version="v",
+        codes=(
+            SuggestedCode(
+                code="6806209000", description="Other", reasoning="r", sources=(), support=2
+            ),
+        ),
+    )
+
+    def with_suggestion(commands: tuple[Command, ...] = ()) -> DraftState:
+        return project(
+            ProjectionInputs(
+                documents=(INV,), observations=no_code, commands=commands,
+                precedence=load_precedence(), tolerances=load_tolerances(),
+                hs_suggestions=(suggestion,),
+            )
+        )  # fmt: skip
+
+    field = with_suggestion().draft.lines[0].fields["commodity_code"]
+    assert (field.value, field.status, field.decision.chosen_by) == (
+        "6806209000", FieldStatus.CHECK, ChosenBy.SUGGESTION,
+    )  # fmt: skip
+    entered = with_suggestion(
+        (set_value("c1", f"lines[{key}].commodity_code", "6806100000", None),)
+    )
+    assert entered.draft.lines[0].fields["commodity_code"].value == "6806100000"
+    assert entered.draft.hs_suggestions == (suggestion,)  # still offered as alternatives

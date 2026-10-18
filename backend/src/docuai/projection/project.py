@@ -16,6 +16,7 @@ from docuai.draft.commands import AcceptFinding, Command, SetDocumentType
 from docuai.draft.derived import (
     allocate_deductions,
     complete_codes,
+    fill_suggested_codes,
     header_totals_from_lines,
     sum_partial_documents,
 )
@@ -23,6 +24,7 @@ from docuai.draft.documents import DocumentInfo, effective_commands, resolve_doc
 from docuai.draft.duty import DutyRules, estimate_duty, load_duty_rules
 from docuai.draft.findings import Finding
 from docuai.draft.grouping import group_lines, grouping_enabled
+from docuai.draft.hs import HsSuggestion
 from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
 from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
@@ -58,6 +60,7 @@ class ProjectionInputs(BaseModel):
     duty_rules: DutyRules = Field(default_factory=load_duty_rules)
     supplementary_units: tuple[SupplementaryUnit, ...] = ()  # required unit per code
     supplementary_rules: SupplementaryRules = Field(default_factory=load_supplementary_rules)
+    hs_suggestions: tuple[HsSuggestion, ...] = ()  # codes for lines without one
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -79,6 +82,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
         inputs.documents,
     )
     machine = complete_codes(machine, inputs.code_lookups)
+    machine = fill_suggested_codes(machine, inputs.hs_suggestions)
     machine = derive_supplementary(machine, inputs.supplementary_units, inputs.supplementary_rules)
     supporting = supporting_documents(inputs.observations, inputs.documents, documents)
     machine = machine.model_copy(update={"supporting_documents": supporting})

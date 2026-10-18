@@ -12,6 +12,7 @@ from enum import StrEnum
 from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.findings import Finding
+from docuai.draft.hs import HsSuggestion
 from docuai.draft.taric import SupplementaryNeed
 from docuai.draft.valuation import Addition, LineDuty, Valuation
 
@@ -31,6 +32,7 @@ class ChosenBy(StrEnum):
     RULE = "rule"  # precedence or another catalogue rule picked a candidate
     USER_COMMAND = "user_command"
     DERIVED = "derived"  # computed from other fields (totals, conversions)
+    SUGGESTION = "suggestion"  # an HS suggestion for an empty commodity code (draft/hs.py)
     DEFAULT = "default"  # declaration template default
     NO_SOURCE = "no_source"
 
@@ -172,6 +174,7 @@ class ImportDeclarationDraft(_Frozen):
     valuation: Valuation | None = None  # step 6, after commands (draft/value.py)
     duties: tuple[LineDuty, ...] = ()  # step 6, indicative (draft/duty.py)
     supplementary_needs: tuple[SupplementaryNeed, ...] = ()  # step 6 (draft/supplementary.py)
+    hs_suggestions: tuple[HsSuggestion, ...] = ()  # alternatives for the inspector
 
     def line(self, line_key: str) -> GoodsLine | None:
         return next((line for line in self.lines if line.line_key == line_key), None)

@@ -17,6 +17,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import ValueKind
+from docuai.draft.hs import HsSuggestion
 from docuai.draft.model import (
     Candidate,
     ChosenBy,
@@ -154,6 +155,7 @@ def header_totals_from_lines(draft: ImportDeclarationDraft) -> ImportDeclaration
 
 
 TARIC_RULE = "derived:taric_completion"
+SUGGESTION_RULE = "suggestion:hs"
 
 
 def complete_codes(
@@ -188,3 +190,29 @@ def complete_codes(
 
 def _digits(value: str | Decimal | None) -> str:
     return "".join(ch for ch in str(value or "") if ch.isdigit())
+
+
+def fill_suggested_codes(
+    draft: ImportDeclarationDraft, suggestions: Sequence[HsSuggestion]
+) -> ImportDeclarationDraft:
+    """A line without a commodity code takes the first HS suggestion, for checking.
+
+    The suggestions stay on the draft, so the inspector can offer the alternatives.
+    """
+    first = {s.line_key: s.codes[0] for s in suggestions if s.codes}
+    lines = []
+    for line in draft.lines:
+        field = line.fields.get("commodity_code")
+        best = first.get(line.line_key)
+        if best is None or (field is not None and field.value is not None):
+            lines.append(line)
+            continue
+        suggested = DraftField(
+            value=best.code,
+            status=FieldStatus.CHECK,
+            decision=FieldDecision(chosen_by=ChosenBy.SUGGESTION, rule=SUGGESTION_RULE),
+        )
+        lines.append(
+            line.model_copy(update={"fields": {**line.fields, "commodity_code": suggested}})
+        )
+    return draft.model_copy(update={"lines": tuple(lines), "hs_suggestions": tuple(suggestions)})

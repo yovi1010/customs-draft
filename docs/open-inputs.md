@@ -50,7 +50,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 
 | What | Where |
 |---|---|
-| **Commodity codes for packets without any:** 3 of the 11 corpus lines have no code on their documents. Suggesting one needs the HS suggester (LLM), deferred while API credits are saved. | `hs/` (M3) |
+| **Commodity codes for packets without any:** 3 of the 11 corpus lines have no code on their documents. The HS suggester is built and tested with scripted answers (`hs/suggest.py`, `jobs/hs_stage.py`), but not yet called by the pipeline: plugging it in and the first live corpus run (with and without the WCO notes) wait until model credits are spent again. | `jobs/pipeline.py` |
 | **Package kind as a supplier's own code** (the Mexico packet prints "SS6" for a super sack): no global mapping, by design; the user picks it in the app, and company memory (M4) will remember it. | `core/units.py`, company memory |
 | **Origin statements printed on invoices** are not detected, so their preference isn't applied. | extraction |
 | **TARIC bulk nomenclature (optional):** would allow offline code completion; the public web service is asked code by code instead. | `reference/completion.py` |

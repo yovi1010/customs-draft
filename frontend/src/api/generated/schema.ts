@@ -307,7 +307,7 @@ export interface components {
          * ChosenBy
          * @enum {string}
          */
-        ChosenBy: "rule" | "user_command" | "derived" | "default" | "no_source";
+        ChosenBy: "rule" | "user_command" | "derived" | "suggestion" | "default" | "no_source";
         /**
          * CommandOutcome
          * @description What projecting one command did. Checks turn these into CMD-01 / CMD-02 findings.
@@ -626,6 +626,15 @@ export interface components {
              */
             status: "ok";
         };
+        /** HsSuggestion */
+        HsSuggestion: {
+            /** Codes */
+            codes: components["schemas"]["SuggestedCode"][];
+            /** Line Key */
+            line_key: string;
+            /** Suggester Version */
+            suggester_version: string;
+        };
         /** ImportDeclarationDraft */
         ImportDeclarationDraft: {
             /**
@@ -637,6 +646,11 @@ export interface components {
             header: {
                 [key: string]: components["schemas"]["DraftField"];
             };
+            /**
+             * Hs Suggestions
+             * @default []
+             */
+            hs_suggestions: components["schemas"]["HsSuggestion"][];
             /**
              * Items
              * @default []
@@ -793,6 +807,19 @@ export interface components {
          * @enum {string}
          */
         Severity: "blocker" | "decision" | "check" | "info";
+        /** SuggestedCode */
+        SuggestedCode: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** Reasoning */
+            reasoning: string;
+            /** Sources */
+            sources: string[];
+            /** Support */
+            support: number;
+        };
         /**
          * SupplementaryNeed
          * @description A line whose code requires supplementary units (SUP-01 when the line has none).

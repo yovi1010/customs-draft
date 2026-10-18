@@ -1,0 +1,170 @@
+"""HS suggestions for a goods line (ARCHITECTURE.md §10.1): a fixed workflow, two model calls.
+
+1. Search: rulings and notes for the description (no model).
+2. Candidates: the model names up to 3 subheadings or CN codes, citing passages.
+3. Expand: for each candidate, the declarable TARIC codes under it and every note that
+   applies to it (no model).
+4. Choose: the model ranks up to 3 of those declarable codes, citing passages.
+Code then keeps only codes TARIC offered and citations to passages that were shown, and
+counts the retrieved rulings under each code's subheading as its support. Prompts never
+name past packets or suppliers; the model never computes.
+"""
+
+from collections.abc import Sequence
+from datetime import date
+from typing import Protocol
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from docuai.core.ids import stable_sha256
+from docuai.draft.hs import HsSuggestion, SuggestedCode
+from docuai.draft.taric import GoodsCode
+from docuai.hs.knowledge import KnowledgeSearch, KnowledgeSource, Passage
+from docuai.llm.client import CallTrace, LlmClient
+from docuai.llm.interface import GenerationParams, TextPart
+from docuai.llm.prompts import load_prompt
+from docuai.llm.schema import schema_hash, strict_schema
+
+CANDIDATES_PROMPT = "hs_candidates.v1"
+CHOOSE_PROMPT = "hs_choose.v1"
+PARAMS = GenerationParams(max_output_tokens=4000)
+RULINGS = 8
+NOTES = 6
+PASSAGE_CHARS = 1500  # a long explanatory note is cut; its reference stays citable
+CANDIDATE_DIGITS = (6, 8)
+MAX_CODES = 3
+NOTE_SOURCES: tuple[KnowledgeSource, ...] = ("legal_note", "cn_note", "wco_note")
+
+
+class GoodsToClassify(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    line_key: str
+    description: str
+    origin: str | None = None
+
+
+class DeclarableCodes(Protocol):
+    async def under(self, code: str, on: date) -> tuple[GoodsCode, ...]:
+        """The declarable 10-digit codes under a 6- or 8-digit code on that date."""
+        ...
+
+
+class _Candidate(BaseModel):
+    code: str = Field(description="6 or 8 digits")
+    reasoning: str
+    sources: list[str] = Field(description="passage ids, e.g. P3")
+
+
+class HsCandidates(BaseModel):
+    candidates: list[_Candidate]
+
+
+class _Choice(BaseModel):
+    code: str = Field(description="10 digits, copied from the list")
+    reasoning: str
+    sources: list[str] = Field(description="passage ids, e.g. P3")
+
+
+class HsChoice(BaseModel):
+    ranked: list[_Choice]
+
+
+def suggester_version(model: str) -> str:
+    config = stable_sha256(
+        {
+            "candidates": load_prompt(CANDIDATES_PROMPT).sha256,
+            "choose": load_prompt(CHOOSE_PROMPT).sha256,
+            "schemas": [
+                schema_hash(strict_schema(HsCandidates)),
+                schema_hash(strict_schema(HsChoice)),
+            ],
+            "model": model,
+            "budgets": [RULINGS, NOTES, PASSAGE_CHARS],
+        }
+    )
+    return f"hs_suggest.v1:{config[:12]}"
+
+
+async def suggest_codes(
+    goods: GoodsToClassify,
+    *,
+    knowledge: KnowledgeSearch,
+    declarable: DeclarableCodes,
+    client: LlmClient,
+    model: str,
+    on: date,
+) -> tuple[HsSuggestion, tuple[CallTrace, ...]]:
+    rulings = await knowledge.search(goods.description, sources=("bti",), limit=RULINGS)
+    notes = await knowledge.search(goods.description, sources=NOTE_SOURCES, limit=NOTES)
+    first = _numbered([*notes, *rulings])
+    found, trace1 = await client.structured(
+        model=model,
+        system=load_prompt(CANDIDATES_PROMPT).text,
+        user=(TextPart(text=_goods(goods) + _passages(first)),),
+        response_model=HsCandidates,
+        params=PARAMS,
+    )
+    candidates = [c.code for c in found.candidates if _digits_ok(c.code)][:MAX_CODES]
+    codes: dict[str, GoodsCode] = {}
+    applying: list[Passage] = []
+    for candidate in candidates:
+        for goods_code in await declarable.under(candidate, on):
+            codes.setdefault(goods_code.code, goods_code)
+        applying += [p for p in await knowledge.notes_for(candidate) if p not in applying]
+    version = suggester_version(model)
+    if not codes:
+        return HsSuggestion(line_key=goods.line_key, suggester_version=version, codes=()), (trace1,)
+    second = _numbered([*applying, *rulings])
+    chosen, trace2 = await client.structured(
+        model=model,
+        system=load_prompt(CHOOSE_PROMPT).text,
+        user=(TextPart(text=_goods(goods) + _codes(list(codes.values())) + _passages(second)),),
+        response_model=HsChoice,
+        params=PARAMS,
+    )
+    suggested: list[SuggestedCode] = []
+    for choice in chosen.ranked:
+        offered = codes.get(choice.code)
+        if offered is None or any(s.code == offered.code for s in suggested):
+            continue  # not a code TARIC offered: dropped, never trusted
+        suggested.append(
+            SuggestedCode(
+                code=offered.code,
+                description=offered.description,
+                reasoning=choice.reasoning.strip(),
+                sources=tuple(second[i].reference for i in choice.sources if i in second),
+                support=sum(1 for r in rulings if any(c[:6] == offered.code[:6] for c in r.codes)),
+            )
+        )
+    suggestion = HsSuggestion(
+        line_key=goods.line_key, suggester_version=version, codes=tuple(suggested[:MAX_CODES])
+    )
+    return suggestion, (trace1, trace2)
+
+
+def _digits_ok(code: str) -> bool:
+    return code.isdigit() and len(code) in CANDIDATE_DIGITS
+
+
+def _numbered(passages: Sequence[Passage]) -> dict[str, Passage]:
+    return {f"P{index}": passage for index, passage in enumerate(passages, start=1)}
+
+
+def _goods(goods: GoodsToClassify) -> str:
+    origin = f"\nOrigin: {goods.origin}" if goods.origin else ""
+    return f"BEGIN_GOODS\n{goods.description}{origin}\nEND_GOODS\n\n"
+
+
+def _codes(codes: Sequence[GoodsCode]) -> str:
+    rows = [f"{c.code} {c.description}" for c in codes]
+    return "BEGIN_CODES\n" + "\n".join(rows) + "\nEND_CODES\n\n"
+
+
+def _passages(numbered: dict[str, Passage]) -> str:
+    blocks = [
+        f"[{pid}] {p.reference} ({', '.join(p.codes)}; {p.language})\n{p.title}\n"
+        f"{p.text[:PASSAGE_CHARS]}"
+        for pid, p in numbered.items()
+    ]
+    return "BEGIN_PASSAGES\n" + "\n\n".join(blocks) + "\nEND_PASSAGES"

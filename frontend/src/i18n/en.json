@@ -300,5 +300,6 @@
   "workspace.value.thirdCountry": "third-country duty",
   "export.column.duty": "Duty, estimate (EUR)",
   "workspace.finding.SUP-01.title": "Supplementary units needed",
-  "workspace.finding.SUP-01.body": "TARIC requires supplementary units ({unit}) for this code, and they can't be read from the line's quantity. Enter them."
+  "workspace.finding.SUP-01.body": "TARIC requires supplementary units ({unit}) for this code, and they can't be read from the line's quantity. Enter them.",
+  "provenance.hsSuggested": "suggested code · check it"
 }
