@@ -230,3 +230,44 @@ claude-haiku-5-5, 174 samples per row (58 cases × 3):
 
 **Decision:** keep words + meaning and the WCO notes. Next: the empty-answer fix,
 measured on this set (the "no answer" column should fall, exact 10 must not).
+
+## HS suggester: no answer when a candidate code is out of date (2026-10-19)
+
+The HS evaluation set (`uv run poe hs-eval`, 58 cases × 3 samples, cases version 2) had
+15 (words + meaning) and 20 (words only) samples with no answer. Replaying them showed
+three causes. (1) A candidate with no declarable TARIC code on the date: an older CN
+code (`15091020`, `340220`, `940130`), an invented one (`84145130`), or a subheading
+written as 8 digits (`31021000`, `39011000`). That was 5 / 15 samples. (2) A 10-digit
+candidate dropped by the 6-or-8-digit check: 5 / 0. (3) The model ranked none of the
+offered codes, or named no candidate: 5 / 5. Stale passages (a CN note still printing
+`15091020`, 2018–2020 rulings for `85414090`) were cited in 3 samples of cause 1.
+
+Fix (code decides): a candidate with no declarable code is widened 8 → 6 → 4 digits to
+the first level that has some, and the code list tells the model so. A heading's
+subheadings are probed like a subheading's CN codes (`reference/completion.py`). A
+10-digit candidate is read as its CN code. A line offers at most 30 codes.
+
+claude-haiku-5-5, live, 174 samples per row, before → after:
+
+| Knowledge search | Exact 10 | 6 digits | Top 3 | No answer | Tokens in |
+|---|---|---|---|---|---|
+| words + meaning | 141 → **156** | 146 → 161 | 143 → 158 | 15 → **2** | 2.72M → 2.81M |
+| words only | 139 → **150** | 144 → 156 | 141 → 152 | 20 → **5** | 2.96M → 3.09M |
+
+No case lost an exact sample. The corpus field scores are unchanged.
+
+- Tried and dropped: marking codes that a passage cites but TARIC doesn't know on the
+  date, in the passage header. After the fix it changed nothing beyond sampling noise
+  (exact 156 → 152 and 150 → 151; no answer 2 → 4 and 5 → 5). The widening already covers
+  every stale-passage case.
+- Not done: dropping BTI rulings past their `valid_to`. That is 220,440 of the 313,967
+  stored rulings on 2026-10-01, and no remaining failure comes from a stale passage. An
+  expired ruling for a code that still exists is still good evidence.
+- What is left. The probes only see suffixes "00".."90", so they miss CN codes
+  like `2203 00 01/09` and `1512 11 91` and two-dash subheadings like `9401 31/39`. Beer
+  in cans gets one wrong code and no answer; the office chair is widened to 9401 and still
+  misses `9401 39`. The other empty samples are the model naming no candidate (EPS
+  `BF 395M`) or ranking none of the offered codes.
+
+**Decision:** keep the widening. Next is wider probing, measured on this set: all
+suffixes "01".."99", tried only when the "00".."90" probes find nothing.

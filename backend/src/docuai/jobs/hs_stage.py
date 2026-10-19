@@ -19,7 +19,7 @@ from docuai.hs.knowledge import KnowledgeSearch
 from docuai.hs.suggest import GoodsToClassify, suggest_codes
 from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import StructuredOutputError
-from docuai.reference.completion import lookup_code
+from docuai.reference.completion import heading_codes, lookup_code
 from docuai.reference.taric import TaricClient
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,8 @@ class TaricDeclarable:
         self._client = client
 
     async def under(self, code: str, on: date) -> tuple[GoodsCode, ...]:
+        if len(code) == 4:
+            return await heading_codes(self._client, code, on)
         lookup = await lookup_code(self._client, code, on)
         if lookup.candidates:
             return tuple(c for c in lookup.candidates if c.declarable)
