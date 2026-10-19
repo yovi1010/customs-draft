@@ -116,6 +116,6 @@ async def export_file(
             raise ExportNotReadyError(readiness)
         return ExportFile(filename=name, media_type=MEDIA_TYPES[kind], content=xml)
     view = await view_packet(db, company_id=company_id, packet_id=packet_id)
-    summary = summarize(view.state, locale)
+    summary = summarize(view.state, locale, view.preparation)
     content = write_excel(summary) if kind == "xlsx" else write_pdf(summary, locale)
     return ExportFile(filename=name, media_type=MEDIA_TYPES[kind], content=content)

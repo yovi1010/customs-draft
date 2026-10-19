@@ -114,6 +114,8 @@
   --size-attention: 300px;
   --size-inspector: 440px;
   --size-footer: 40px;
+  --size-kbd: 20px; /* one key in a ShortcutList */
+  --size-shortcut-keys: 80px; /* the keys column of a ShortcutList */
 }
 
 @media (prefers-reduced-motion: reduce) {

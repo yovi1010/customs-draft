@@ -1,8 +1,8 @@
 """PDF export (ARCHITECTURE.md §5.3): the draft on paper, with the findings cover sheet.
 
-Page 1 says what it is (a draft, not a filing) and lists every open finding; the header,
-goods lines and documents follow. Cyrillic needs a TrueType font: DejaVu Sans or Arial
-when installed, else Helvetica (Latin only).
+Page 1 says what it is (a draft, not a filing), how it was prepared (ARCHITECTURE.md §5.6)
+and lists every open finding; the header, goods lines and documents follow. Cyrillic needs a
+TrueType font: DejaVu Sans or Arial when installed, else Helvetica (Latin only).
 """
 
 import io
@@ -44,6 +44,10 @@ def write_pdf(summary: ExportSummary, locale: Locale) -> bytes:
     title = ParagraphStyle("title", fontName=font, fontSize=16, leading=20, spaceAfter=6)
     *tables, findings = summary.tables
     story = [Paragraph(summary.title, title), Paragraph(summary.note, body), Spacer(1, 6 * mm)]
+    if summary.preparation is not None:
+        prepared = summary.preparation
+        story += [Paragraph(prepared.title, heading), _table(prepared, body, locale)]
+        story += [Spacer(1, 6 * mm)]
     story += [Paragraph(findings.title, heading)]
     story += (
         [_table(findings, body, locale)]

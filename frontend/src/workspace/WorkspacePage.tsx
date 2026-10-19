@@ -15,6 +15,8 @@ import { ExportDialog } from "./ExportDialog";
 import { displayStatus, formatField, isMono, openFindings, specIndex, type DraftField } from "./fields";
 import { InspectorPane, type Selection } from "./InspectorPane";
 import { useProvenance } from "./provenance";
+import { queueActions } from "./queueActions";
+import { useQueueShortcuts } from "./queueShortcuts";
 import { dutyAmount, dutyBasis, dutyOf } from "./value";
 import styles from "./WorkspacePage.module.css";
 
@@ -67,18 +69,35 @@ export function WorkspacePage() {
   const provenance = useProvenance();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [exporting, setExporting] = useState(false);
-
-  if (!packet.data || !meta.data) return <main className={styles.loading} aria-busy="true" />;
-  const view: PacketView = packet.data;
-  const { draft, documents, findings } = view.state;
-  const headerSpecs = specIndex(meta.data.header_fields);
-  const lineSpecs = specIndex(meta.data.line_fields);
-  const currency = draft.header.invoice_currency?.value ?? null;
-  const open = openFindings(findings);
-  const processing = view.packet.status === "processing";
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [focusRequest, setFocusRequest] = useState(0);
+  const [editRequest, setEditRequest] = useState(0);
+  const open = openFindings(packet.data?.state.findings ?? []);
   // Blockers are packet-level and rare: a banner, not a card in the queue (DESIGN.md §4).
   const blocker = open.find((finding) => finding.severity === "blocker");
   const queue = open.filter((finding) => finding.severity !== "blocker");
+  useQueueShortcuts(
+    Boolean(packet.data) && !exporting,
+    queueActions({
+      view: packet.data,
+      queue,
+      selection,
+      helpOpen,
+      select: setSelection,
+      focusFinding: () => setFocusRequest((n) => n + 1),
+      focusEditor: () => setEditRequest((n) => n + 1),
+      setHelpOpen,
+      onCommand: (request) => command.mutate(request),
+    }),
+  );
+
+  if (!packet.data || !meta.data) return <main className={styles.loading} aria-busy="true" />;
+  const view: PacketView = packet.data;
+  const { draft, documents } = view.state;
+  const headerSpecs = specIndex(meta.data.header_fields);
+  const lineSpecs = specIndex(meta.data.line_fields);
+  const currency = draft.header.invoice_currency?.value ?? null;
+  const processing = view.packet.status === "processing";
   const text = (key: string, params?: Record<string, string>) =>
     isMessageKey(key) ? t(key, params) : key;
 
@@ -185,7 +204,11 @@ export function WorkspacePage() {
 
       <AttentionPane
         findings={queue}
+        preparation={view.preparation}
         selectedId={selection?.kind === "finding" ? selection.findingId : null}
+        focusRequest={focusRequest}
+        helpOpen={helpOpen}
+        onToggleHelp={() => setHelpOpen((shown) => !shown)}
         onSelect={(findingId) => setSelection({ kind: "finding", findingId, field: "" })}
         onCommand={(request) => command.mutate(request)}
       />
@@ -227,6 +250,7 @@ export function WorkspacePage() {
         view={view}
         meta={meta.data}
         selection={selection}
+        editRequest={editRequest}
         onCommand={(request) => command.mutate(request)}
       />
 

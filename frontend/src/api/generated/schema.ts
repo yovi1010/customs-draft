@@ -689,6 +689,19 @@ export interface components {
             /** Xsd Errors */
             xsd_errors: string[];
         };
+        /** FieldCounts */
+        FieldCounts: {
+            /** Derived */
+            derived: number;
+            /** Edited */
+            edited: number;
+            /** From Documents */
+            from_documents: number;
+            /** Missing */
+            missing: number;
+            /** Suggested */
+            suggested: number;
+        };
         /** FieldDecision */
         FieldDecision: {
             /**
@@ -946,6 +959,15 @@ export interface components {
             /** Line Fields */
             line_fields: components["schemas"]["FieldSpec"][];
         };
+        /** ModelUse */
+        ModelUse: {
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+            /** Stage */
+            stage: string;
+        };
         /**
          * OutcomeStatus
          * @enum {string}
@@ -995,8 +1017,54 @@ export interface components {
         /** PacketView */
         PacketView: {
             packet: components["schemas"]["PacketSummary"];
+            preparation: components["schemas"]["Preparation"];
             state: components["schemas"]["DraftState"];
         };
+        /** Preparation */
+        Preparation: {
+            /** Documents */
+            documents: components["schemas"]["PreparedDocument"][];
+            /** Extractor Versions */
+            extractor_versions: string[];
+            fields: components["schemas"]["FieldCounts"];
+            /** Models */
+            models: components["schemas"]["ModelUse"][];
+            /** Open Checks */
+            open_checks: number;
+            /** Open Decisions */
+            open_decisions: number;
+            rate: components["schemas"]["RateUsed"] | null;
+            /**
+             * Taric Date
+             * Format: date
+             */
+            taric_date: string;
+        };
+        /** PreparedDocument */
+        PreparedDocument: {
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /** Excluded */
+            excluded: boolean;
+            /** First Page */
+            first_page: number;
+            /** Last Page */
+            last_page: number;
+            read_by: components["schemas"]["ReadBy"] | null;
+        };
+        /** RateUsed */
+        RateUsed: {
+            /** Currency */
+            currency: string;
+            /** Published On */
+            published_on: string | null;
+            /** Source */
+            source: string;
+        };
+        /** @enum {string} */
+        ReadBy: "text_layer" | "ocr" | "mixed";
         /** @enum {string} */
         Reason: "before_entry" | "across_entry" | "place_unknown" | "in_price" | "no_incoterm" | "after_entry" | "vat_charged" | "kind_vat_base" | "kind_neither";
         /**

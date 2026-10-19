@@ -1,7 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
 import type { CommandRequest, Meta, PacketView } from "../api/packets";
 import { useLocale, useT, isMessageKey } from "../i18n/i18n";
 import { Button } from "../ui/Button";
+import { Kbd } from "../ui/ShortcutList";
 import { StatusDot } from "../ui/StatusDot";
 import { SuggestionList } from "../ui/SuggestionList";
 import { TextField } from "../ui/TextField";
@@ -26,15 +27,24 @@ export function InspectorPane({
   view,
   meta,
   selection,
+  editRequest,
   onCommand,
 }: {
   view: PacketView;
   meta: Meta;
   selection: Selection | null;
+  /** Bumped by the E shortcut: focus the value editor. */
+  editRequest: number;
   onCommand: (request: CommandRequest) => void;
 }) {
   const t = useT();
   const { locale } = useLocale();
+  const editor = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!editRequest) return;
+    editor.current?.focus();
+    editor.current?.select();
+  }, [editRequest]);
   const target = resolve(view, selection);
   if (!target) {
     return (
@@ -92,13 +102,15 @@ export function InspectorPane({
         currency={view.state.draft.header.invoice_currency?.value ?? null}
         packetId={view.packet.packet_id}
         onCommand={onCommand}
+        editorRef={editor}
         extra={ledger ?? suggestions}
       />
     </aside>
   );
 }
 
-function resolve(view: PacketView, selection: Selection | null) {
+/** The field a selection points at (a finding points at its first target). */
+export function resolve(view: PacketView, selection: Selection | null) {
   if (!selection) return null;
   let place = selection.kind === "finding" ? null : selection;
   if (selection.kind === "finding") {
@@ -117,12 +129,13 @@ function resolve(view: PacketView, selection: Selection | null) {
 }
 
 function FieldDetail({
-  path, name, scope, field, kind, eucdm, currency, packetId, onCommand, extra,
+  path, name, scope, field, kind, eucdm, currency, packetId, onCommand, editorRef, extra,
 }: {
   path: string; name: string; scope: "header" | "line"; field: DraftField | undefined;
   kind: Parameters<typeof formatField>[0]; eucdm: string | null; currency: string | null;
   packetId: string;
   onCommand: (request: CommandRequest) => void;
+  editorRef: Ref<HTMLInputElement>;
   /** Shown above the source page, e.g. the value ledger of a line's item price. */
   extra?: ReactNode;
 }) {  // prettier-ignore
@@ -153,6 +166,8 @@ function FieldDetail({
       </header>
       <form className={styles.editor} onSubmit={save}>
         <TextField
+          ref={editorRef}
+          aria-keyshortcuts="E"
           label={t("workspace.inspector.edit")}
           value={draftValue}
           onChange={(event) => setDraftValue(event.target.value)}
@@ -163,10 +178,13 @@ function FieldDetail({
       </form>
       <h3 className={styles.paneTitle}>{t("workspace.inspector.candidates")}</h3>
       <ul className={styles.candidates}>
-        {(decision?.candidates ?? []).map((candidate) => (
+        {(decision?.candidates ?? []).map((candidate, index) => (
           <li key={candidate.observation_ids[0]} className={styles.candidate}>
             <span className={styles.muted}>{documentLabel(candidate.doc_type)}</span>
             <span>{formatField(kind, candidate.value, locale, currency)}</span>
+            <span title={index < 3 ? t("workspace.inspector.candidateKey", { key: index + 1 }) : undefined}>
+              {index < 3 && <Kbd>{String(index + 1)}</Kbd>}
+            </span>
             <Button
               size="sm"
               variant="ghost"

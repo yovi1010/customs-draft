@@ -81,3 +81,7 @@
 .inspectorWidth {
   width: 440px; /* the inspector's default width (DESIGN.md §5) */
 }
+
+.attentionWidth {
+  width: var(--size-attention);
+}

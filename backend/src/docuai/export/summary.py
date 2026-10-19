@@ -1,5 +1,7 @@
 """What the Excel and PDF exports print (ARCHITECTURE.md §5.3): the draft as five tables.
 
+The PDF also opens with the Preparation summary (§5.6), the same one the workspace shows.
+
 Declaration header (value, status, source), goods lines, the value ledger per line (item
 price, rate, additions, customs and statistical value, the indicative duty), documents, and
 the cover sheet of findings (every unresolved one, accepted ones marked). Labels come from
@@ -18,6 +20,7 @@ from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.field_keys import HEADER_FIELDS, LINE_FIELDS
 from docuai.draft.model import DraftField, DraftState
+from docuai.draft.preparation import Preparation
 from docuai.draft.valuation import LineDuty
 
 type Locale = Literal["bg", "en"]
@@ -39,6 +42,7 @@ class ExportSummary(_Model):
     note: str
     no_findings: str
     tables: tuple[Table, ...]  # header, lines, value, documents, findings (always last)
+    preparation: Table | None = None  # PDF page 1 (ARCHITECTURE.md §5.6)
 
 
 @lru_cache(maxsize=1)
@@ -52,7 +56,9 @@ def label(key: str, locale: Locale) -> str:
     return _labels()[locale].get(key, key)
 
 
-def summarize(state: DraftState, locale: Locale) -> ExportSummary:
+def summarize(
+    state: DraftState, locale: Locale, prepared: Preparation | None = None
+) -> ExportSummary:
     def t(key: str) -> str:
         return label(key, locale)
 
@@ -106,6 +112,53 @@ def summarize(state: DraftState, locale: Locale) -> ExportSummary:
         note=t("export.pdf.notFiling"),
         no_findings=t("export.pdf.noFindings"),
         tables=(header, lines, _value_table(state, t), documents, findings),
+        preparation=None if prepared is None else _preparation_table(prepared, t),
+    )
+
+
+STAGES = ("segment", "ocr", "extract", "hs_suggest")
+
+
+def _preparation_table(prepared: Preparation, t: Callable[[str], str]) -> Table:
+    """Label and value rows: documents, field counts, open items, reference data, versions."""
+    rows: list[tuple[Cell, ...]] = []
+    for d in prepared.documents:
+        read = t(f"preparation.readBy.{d.read_by or 'pending'}")
+        excluded = f" · {t('preparation.excluded')}" if d.excluded else ""
+        pages = (
+            t("document.pageRange").format(first=d.first_page, last=d.last_page)
+            if d.last_page > d.first_page
+            else t("document.page").format(first=d.first_page)
+        )
+        rows.append((t(f"document.type.{d.doc_type}"), f"{pages} · {read}{excluded}"))
+    counts = prepared.fields
+    rows += [
+        (t("preparation.field.from_documents"), str(counts.from_documents)),
+        (t("preparation.field.derived"), str(counts.derived)),
+        (t("preparation.field.suggested"), str(counts.suggested)),
+        (t("preparation.field.edited"), str(counts.edited)),
+        (t("preparation.field.missing"), str(counts.missing)),
+        (t("preparation.openDecisions"), str(prepared.open_decisions)),
+        (t("preparation.openChecks"), str(prepared.open_checks)),
+        (t("preparation.taricDate"), prepared.taric_date.isoformat()),
+    ]
+    rate = prepared.rate
+    rows.append(
+        (
+            t("preparation.rate"),
+            t("preparation.rateNone")
+            if rate is None
+            else " · ".join(p for p in (rate.currency, rate.source, rate.published_on) if p),
+        )
+    )
+    rows.append((t("preparation.extractors"), ", ".join(prepared.extractor_versions) or None))
+    for m in prepared.models:
+        stage = m.stage if m.stage in STAGES else "other"
+        rows.append((t(f"preparation.stage.{stage}"), f"{m.provider} · {m.model}"))
+    return Table(
+        title=t("preparation.title"),
+        columns=(t("preparation.item"), t("preparation.detail")),
+        rows=tuple(rows),
     )
 
 

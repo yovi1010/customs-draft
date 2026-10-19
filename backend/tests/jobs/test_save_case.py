@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator
 from docuai.checks.catalogue import load_tolerances
 from docuai.draft.attribution import Attribution, ErrorCategory, FoundIn
 from docuai.draft.precedence import load_precedence
+from docuai.draft.preparation import preparation
 from docuai.draft.template import load_template
 from docuai.jobs.packets import PacketView
 from docuai.jobs.save_case import expected_json, notes_md
@@ -38,7 +39,8 @@ def view() -> PacketView:
         )
     )  # fmt: skip
     summary = PacketSummary(packet_id="pkt-1", name="SET_1", status="ready", created_at=T0)
-    return PacketView(packet=summary, state=state)
+    prepared = preparation(state, (), taric_date=T0.date(), extractor_versions=(), models=())
+    return PacketView(packet=summary, state=state, preparation=prepared)
 
 
 def test_expected_json_is_schema_valid_and_holds_the_corrected_draft() -> None:

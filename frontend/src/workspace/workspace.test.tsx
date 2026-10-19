@@ -65,6 +65,15 @@ const VIEW = {
       }],
     },
   },
+  preparation: {
+    documents: [{ document_id: "sha:1-2", doc_type: "commercial_invoice", first_page: 1, last_page: 2,
+      read_by: "text_layer", excluded: false }],
+    fields: { from_documents: 6, derived: 0, suggested: 0, edited: 0, missing: 1 },
+    open_decisions: 1, open_checks: 0, taric_date: "2026-10-01",
+    rate: { currency: "USD", published_on: "2026-09-24", source: "ECB" },
+    extractor_versions: ["invoice.v3:abc123"],
+    models: [{ stage: "extract", provider: "anthropic", model: "claude-test" }],
+  },
 } as unknown as PacketView;  // prettier-ignore
 
 const spec = (name: string, scope: string, kind: string) => ({ name, scope, kind, eucdm: null, required_for_xml: false });
@@ -233,4 +242,61 @@ test("HS suggestions for a line's code can be taken with one click", async () =>
   expect(posted[0]).toEqual({
     kind: "SetValue", target: "lines[row-1].commodity_code", value: "8481808199", before: "8481808190",
   });  // prettier-ignore
+});
+
+test("the attention pane says how the draft was prepared", async () => {
+  stub();
+  renderWorkspace();
+  const summary = await screen.findByText("How this draft was prepared");
+  expect(screen.getByText("1 document · 1 field missing")).toBeInTheDocument();
+  fireEvent.click(summary);
+  const documents = screen.getByRole("region", { name: "Documents" });
+  expect(within(documents).getByText("Invoice")).toBeInTheDocument();
+  expect(within(documents).getByText("text layer")).toBeInTheDocument();
+  expect(within(documents).getByText("p1–2")).toBeInTheDocument();
+  const reference = screen.getByRole("region", { name: "Reference data" });
+  expect(within(reference).getByText("1 Oct 2026")).toBeInTheDocument();
+  expect(within(reference).getByText("USD · ECB · 24 Sept 2026")).toBeInTheDocument();
+  expect(screen.getByText("invoice.v3:abc123")).toBeInTheDocument();
+  expect(screen.getByText("claude-test")).toBeInTheDocument();
+});
+
+test("J selects and focuses the next finding, Enter keeps its value", async () => {
+  const posted = stub();
+  renderWorkspace();
+  const header = await screen.findByRole("button", { name: /Line total differs/ });
+  fireEvent.keyDown(window, { key: "j" });
+  await waitFor(() => expect(header).toHaveFocus());
+  expect(header).toHaveAttribute("aria-pressed", "true");
+  fireEvent.keyDown(header, { key: "Enter" });
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toEqual({ kind: "AcceptFinding", target: "header.invoice_total", finding_id: "VAL-01:header.invoice_total" });
+});
+
+test("2 uses the second candidate; E edits; keys typed into a field are not shortcuts", async () => {
+  const posted = stub();
+  renderWorkspace();
+  fireEvent.click(await screen.findByRole("button", { name: /Packages and mass/ }));
+  fireEvent.keyDown(window, { key: "2" });
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toEqual({ kind: "ChooseCandidate", target: "header.gross_mass_kg", observation_id: "o4", before: "1226.00" });
+
+  fireEvent.keyDown(window, { key: "e" });
+  const input = screen.getByLabelText("Value");
+  await waitFor(() => expect(input).toHaveFocus());
+  fireEvent.keyDown(input, { key: "j" });
+  fireEvent.keyDown(input, { key: "1" });
+  expect(screen.getByRole("button", { name: /Line total differs/ })).toHaveAttribute("aria-pressed", "false");
+  expect(posted).toHaveLength(1);
+});
+
+test("? shows the shortcut list and Escape hides it", async () => {
+  stub();
+  renderWorkspace();
+  await screen.findByText("TR-0412");
+  fireEvent.keyDown(window, { key: "?" });
+  const list = screen.getByRole("region", { name: "Keyboard shortcuts" });
+  expect(within(list).getByText("Next / previous finding")).toBeInTheDocument();
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("region", { name: "Keyboard shortcuts" })).not.toBeInTheDocument();
 });

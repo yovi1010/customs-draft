@@ -22,11 +22,13 @@ from docuai.db.tables import File, Packet
 from docuai.draft.commands import Command
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import PrecedenceTable, load_precedence
+from docuai.draft.preparation import Preparation
 from docuai.draft.template import DeclarationTemplate, load_template
 from docuai.facts.layout import SourceFile
 from docuai.ingest.pdf import sniff_media_type
 from docuai.ingest.storage import Storage, content_key
 from docuai.jobs.enrich import HsServices, ReferenceServices, enriched_state
+from docuai.jobs.preparation import load_preparation
 from docuai.jobs.providers import knowledge, llm_role
 from docuai.jobs.queue import enqueue
 from docuai.jobs.store import (
@@ -54,6 +56,7 @@ class PacketView(BaseModel):
 
     packet: PacketSummary
     state: DraftState
+    preparation: Preparation
 
 
 class CommandRequest(BaseModel):
@@ -134,6 +137,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
     mode = settings.recording_mode
     # HS suggestions only replay here: the worker makes the calls, a view never waits on them.
     hs = llm_role(settings, settings.hs_model, recorder, RecordingMode.REPLAY)
+    on = packet.created_at.date()
     state, _ = await enriched_state(
         inputs,
         ReferenceServices(
@@ -147,7 +151,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
             model=hs.model,
             knowledge=knowledge(settings, recorder, RecordingMode.REPLAY),
         ),
-        packet.created_at.date(),
+        on,
     )
     return PacketView(
         packet=PacketSummary(
@@ -157,6 +161,9 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
             created_at=packet.created_at,
         ),
         state=state,
+        preparation=await load_preparation(
+            db, company_id=company_id, packet_id=packet_id, state=state, taric_date=on
+        ),
     )
 
 

@@ -25,6 +25,8 @@ import { EmptyState } from "../ui/EmptyState";
 import { FindingCard, type Severity } from "../ui/FindingCard";
 import { GoodsTable } from "../ui/GoodsTable";
 import { ListRow } from "../ui/ListRow";
+import { PreparationSummary, type PreparationSection } from "../ui/PreparationSummary";
+import { ShortcutList } from "../ui/ShortcutList";
 import { FIELD_DISPLAY_STATUSES } from "../ui/status";
 import { StatusDot } from "../ui/StatusDot";
 import { SuggestionList } from "../ui/SuggestionList";
@@ -77,6 +79,33 @@ export function DesignPage() {
   });
   const keep = { label: t("workspace.action.keep_as_is"), onClick: () => {} };
   const enter = { label: t("workspace.action.enter_value"), onClick: () => {} };
+  const count = (n: number) => formatNumber(n, locale);
+  const preparationLine = t("workspace.preparation.summary", { documents: 3, missing: 2 });
+  const preparation: PreparationSection[] = [
+    {
+      title: t("preparation.documents"),
+      rows: [
+        { label: t("document.type.commercial_invoice"), note: t("preparation.readBy.text_layer"), value: t("document.pageRange", { first: 1, last: 2 }) },
+        { label: t("document.type.packing_list"), note: t("preparation.readBy.ocr"), value: t("document.page", { first: 3 }) },
+        { label: t("document.type.cmr"), note: t("preparation.readBy.mixed"), value: t("document.page", { first: 4 }) },
+      ],
+    },
+    {
+      title: t("preparation.fields"),
+      rows: [
+        { label: t("preparation.field.from_documents"), value: count(41) },
+        { label: t("preparation.field.derived"), value: count(6) },
+        { label: t("preparation.field.missing"), value: count(2) },
+      ],
+    },
+    {
+      title: t("preparation.reference"),
+      rows: [
+        { label: t("preparation.taricDate"), value: formatDate("2026-10-01", locale) },
+        { label: t("preparation.rate"), value: `USD · ECB · ${formatDate("2026-09-23", locale)}` },
+      ],
+    },
+  ];
 
   return (
     <main className={styles.page}>
@@ -366,6 +395,36 @@ export function DesignPage() {
             title={t("workspace.value.title")}
             rows={[]}
             empty={t("workspace.value.noRate", { currencies: "TRY" })}
+          />
+        </div>
+      </Section>
+
+      <Section title={t("design.section.preparation")}>
+        <Example caption={t("design.state.collapsed")}>
+          <div className={styles.attentionWidth}>
+            <PreparationSummary title={t("preparation.title")} summary={preparationLine} sections={preparation} />
+          </div>
+        </Example>
+        <Example caption={t("design.state.expanded")}>
+          <div className={styles.attentionWidth}>
+            <PreparationSummary title={t("preparation.title")} summary={preparationLine} sections={preparation} defaultOpen />
+          </div>
+        </Example>
+      </Section>
+
+      <Section title={t("design.section.shortcuts")}>
+        <div className={styles.attentionWidth}>
+          <ShortcutList
+            title={t("workspace.shortcuts.show")}
+            closeLabel={t("workspace.shortcuts.close")}
+            onClose={() => {}}
+            shortcuts={[
+              { keys: ["J", "K"], label: t("workspace.shortcuts.next") },
+              { keys: ["1", "2", "3"], label: t("workspace.shortcuts.choose") },
+              { keys: ["Enter"], label: t("workspace.shortcuts.accept") },
+              { keys: ["E"], label: t("workspace.shortcuts.edit") },
+              { keys: ["?"], label: t("workspace.shortcuts.toggle") },
+            ]}
           />
         </div>
       </Section>

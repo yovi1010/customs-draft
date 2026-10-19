@@ -13,7 +13,8 @@ describe("/design", () => {
         </MemoryRouter>
       </I18nProvider>,
     );
-    for (const name of ["Button", "StatusDot", "ValueChip", "SummaryTile", "DocumentChip", "FindingCard"]) {
+    for (const name of ["Button", "StatusDot", "ValueChip", "SummaryTile", "DocumentChip", "FindingCard",
+      "PreparationSummary", "ShortcutList"]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("heading", { level: 1, name: "Дизайн система" })).toBeInTheDocument();
@@ -29,6 +30,6 @@ describe("/design", () => {
         </MemoryRouter>
       </I18nProvider>,
     );
-    expect(container.textContent).not.toMatch(/\b(workspace|design|status|provenance|document)\.[a-zA-Z]/);
+    expect(container.textContent).not.toMatch(/\b(workspace|design|status|provenance|document|preparation)\.[a-zA-Z]/);
   });
 });

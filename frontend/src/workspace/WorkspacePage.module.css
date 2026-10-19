@@ -101,6 +101,13 @@
   font: var(--text-sm);
 }
 
+.attentionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .paneTitle {
   margin: 0;
   color: var(--color-ink);
@@ -144,7 +151,7 @@
 
 .candidate {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);

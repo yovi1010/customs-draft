@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type Ref } from "react";
 import styles from "./TextField.module.css";
 import { cx } from "./cx";
 
@@ -9,6 +9,7 @@ export type TextFieldProps = Omit<
   label: string;
   /** Already translated; shown under the field and announced to screen readers. */
   error?: string | undefined;
+  ref?: Ref<HTMLInputElement>;
 };
 
 /** A labelled form input (login, settings). In-place editing uses the ghost input instead. */
