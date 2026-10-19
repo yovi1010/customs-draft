@@ -16,7 +16,8 @@ from docuai.api import packets as packet_routes
 from docuai.api.app import create_app
 from docuai.checks.catalogue import load_tolerances
 from docuai.core.recording import FileRecorder, RecordingMode
-from docuai.db.engine import db_session
+from docuai.core.settings import get_settings
+from docuai.db.engine import db_session, get_engine, get_sessionmaker
 from docuai.draft.precedence import load_precedence
 from docuai.draft.template import load_template
 from docuai.hs.recorded import RecordedKnowledge
@@ -221,3 +222,65 @@ async def test_packets_are_invisible_to_other_companies(
 
 async def test_packet_routes_need_a_session(client: AsyncClient) -> None:
     assert (await client.get("/api/packets")).status_code == 401
+
+
+def deps(tmp_path: Path) -> PipelineDeps:
+    recorder = FileRecorder(tmp_path / "rec")
+    llm = LlmClient(Scripted(), recorder, RecordingMode.LIVE)
+    replay = RecordingMode.REPLAY
+    return PipelineDeps(
+        storage=LocalDiskStorage(tmp_path / "files"), ocr=NoOcr(),
+        segment=LlmRole(client=llm, model="s"), extract=LlmRole(client=llm, model="e"),
+        hs=LlmRole(client=llm, model="h"), knowledge=RecordedKnowledge(None, recorder, replay),
+        precedence=load_precedence(), tolerances=load_tolerances(), template=load_template(),
+        taric=TaricClient(recorder=recorder, mode=replay),
+        rates=RatesClient(recorder=recorder, mode=replay),
+        supplementary=SupplementaryClient(recorder=recorder, mode=replay),
+    )  # fmt: skip
+
+
+async def test_a_correction_is_attributed_and_saved_as_a_test_case(
+    client: AsyncClient, db: AsyncSession, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    corpus = tmp_path / "corpus"
+    monkeypatch.setenv("DOCUAI_CORPUS_ROOT", str(corpus))
+    for cached in (get_settings, get_engine, get_sessionmaker):  # bound to an earlier test's loop
+        cached.cache_clear()
+    admin = await create_company_with_admin(
+        db, company_name="A", username="admin", password=PASSWORD
+    )
+    await client.post("/api/auth/login", json={"username": "admin", "password": PASSWORD})
+    created = await client.post(
+        "/api/packets", files=[("files", ("invoice.pdf", INVOICE_PDF, "application/pdf"))]
+    )
+    packet_id = created.json()["packet_id"]
+    await process_packet(db, deps(tmp_path), company_id=admin.company_id, packet_id=packet_id)
+    await client.post(
+        f"/api/packets/{packet_id}/commands",
+        json={"kind": "SetValue", "target": "header.invoice_total", "value": "18340",
+              "before": "18240.00"},
+    )  # fmt: skip
+
+    report = (await client.get(f"/api/debug/packets/{packet_id}/attribution")).json()
+    (found,) = report["attributions"]
+    assert (found["target"], found["category"]) == ("header.invoice_total", "missing_data")
+    assert found["extractor_version"]  # the counts are per extractor version
+    company = (await client.get("/api/debug/attribution")).json()
+    assert (company["packets"], company["corrections"]) == (1, 1)
+    assert [c["packet"]["packet_id"] for c in company["corrected"]] == [packet_id]
+    assert company["counts"] == report["counts"]
+
+    url = f"/api/debug/packets/{packet_id}/test-case"
+    saved = await client.post(url, json={"name": "invoice-total-typed"})
+    assert saved.status_code == 201
+    folder = corpus / "invoice-total-typed"
+    assert (folder / "files" / "01.pdf").read_bytes() == INVOICE_PDF
+    expected = json.loads((folder / "expected.json").read_text(encoding="utf-8"))
+    assert expected["header"]["invoice_total"] == "18340"  # the user's value
+    assert expected["documents"] == [{"file": "01.pdf", "pages": "1", "type": "commercial_invoice"}]
+    assert "Anonymised: no" in (folder / "notes.md").read_text(encoding="utf-8")
+    assert (await client.post(url, json={"name": "invoice-total-typed"})).status_code == 409
+    assert (await client.post(url, json={"name": "Not A Slug"})).status_code == 422
+    await get_engine().dispose()
+    for cached in (get_settings, get_engine, get_sessionmaker):
+        cached.cache_clear()
