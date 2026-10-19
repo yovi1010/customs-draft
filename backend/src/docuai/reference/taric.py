@@ -7,6 +7,7 @@ and a repeated lookup is a cache hit. The service rejects requests without SOAP 
 so they are always sent.
 """
 
+import asyncio
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -34,6 +35,8 @@ ENVELOPE = (
 )
 
 
+LIVE_CALLS = 8  # at most this many requests to the service at once (probes come in batches)
+
 # Responses come from the network: no entity expansion, no network access while parsing.
 _PARSER = etree.XMLParser(resolve_entities=False, no_network=True)
 
@@ -53,6 +56,7 @@ class TaricClient:
         self._url = url
         self._retry = retry or RetryPolicy(call_timeout_s=30)
         self._transport = transport
+        self._gate = asyncio.Semaphore(LIVE_CALLS)
 
     async def describe(self, code: str, on: date) -> GoodsCode | None:
         """The code's description and declarability; None when TARIC doesn't know it."""
@@ -84,7 +88,7 @@ class TaricClient:
 
     async def _call(self, request: JsonValue, body: str) -> etree._Element:
         async def live() -> JsonValue:
-            async with httpx.AsyncClient(transport=self._transport) as client:
+            async with self._gate, httpx.AsyncClient(transport=self._transport) as client:
                 response = await with_retries(
                     self._retry,
                     lambda: client.post(
