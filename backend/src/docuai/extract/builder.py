@@ -76,8 +76,15 @@ class ObservationBuilder:
         self.problems: list[str] = []
 
     def add(
-        self, key: str, cited: Value, row_id: str | None = None, emit: bool = True
+        self,
+        key: str,
+        cited: Value,
+        row_id: str | None = None,
+        emit: bool = True,
+        reading: str | None = None,
     ) -> Observation | None:
+        """``reading``: the model's reading of the printed value (a service kind, a country),
+        kept as the normalised value next to the printed one."""
         if cited is None or not is_registered(key):
             return None
         citation = cite(self.evidence, cited.line, cited.value)
@@ -85,6 +92,7 @@ class ObservationBuilder:
             self.problems.append(f"{key}: cited line {cited.line} does not exist")
             return None
         normalized, confidence = self._normalize(key, cited, citation)
+        normalized = reading if reading is not None else normalized
         observation = self._observation(key, cited.value, normalized, confidence, citation, row_id)
         if emit:
             self.observations.append(observation)

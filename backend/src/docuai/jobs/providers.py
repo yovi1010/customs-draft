@@ -39,6 +39,7 @@ def build_deps(
         ),
         segment=llm_role(settings, settings.segment_model, recorder, mode),
         extract=llm_role(settings, settings.extract_model, recorder, mode),
+        services=llm_role(settings, settings.services_model, recorder, mode),
         hs=llm_role(settings, settings.hs_model, recorder, mode),
         knowledge=knowledge(settings, recorder, mode),
         precedence=load_precedence(),

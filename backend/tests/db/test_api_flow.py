@@ -119,6 +119,7 @@ async def test_upload_process_view_and_edit(
         ocr=NoOcr(),
         segment=LlmRole(client=llm, model="s"),
         extract=LlmRole(client=llm, model="e"),
+        services=LlmRole(client=llm, model="v"),
         hs=LlmRole(client=llm, model="h"),
         knowledge=RecordedKnowledge(None, FileRecorder(tmp_path / "rec"), RecordingMode.REPLAY),
         precedence=load_precedence(), tolerances=load_tolerances(), template=load_template(),
