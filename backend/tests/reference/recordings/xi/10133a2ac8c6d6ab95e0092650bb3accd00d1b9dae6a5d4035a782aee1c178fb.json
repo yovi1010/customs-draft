@@ -1,0 +1,2662 @@
+{
+ "kind": "xi",
+ "key": "10133a2ac8c6d6ab95e0092650bb3accd00d1b9dae6a5d4035a782aee1c178fb",
+ "request": {
+  "op": "measure_conditions",
+  "code": "3904100080",
+  "date": "2026-10-15"
+ },
+ "response": {
+  "found": true,
+  "measures": [
+   {
+    "areas": [
+     "1006",
+     "EU"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U088"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U088",
+       "description": "Origin declaration stating European Union origin, in the context of the Canada-European Union Comprehensive Economic and Trade Agreement (CETA)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1007",
+     "EU"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U090"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "U091"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U090",
+       "description": "Movement certificate EUR. 1 or Movement certificate EUR-MED (under the condition that in box 7 the remark \"no cumulation applied\" is marked with a cross) stating European Community origin, in the context of the agreement between the European Union and the Swiss Confederation"
+      },
+      {
+       "code": "U091",
+       "description": "Invoice declaration or Invoice declaration EUR-MED (under the condition the declaration contains the remark \"no cumulation applied\"), stating European Community origin, in the context of the agreement between the European Union and the Swiss Confederation"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "119",
+     "description": "Airworthiness tariff suspension",
+     "options": [
+      {
+       "documents": [
+        "C119"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "C119",
+       "description": "Authorised Release Certificate — EASA Form 1 (Appendix I to Annex I to Regulation (EU) No 748/2012), or equivalent certificate"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "724",
+     "description": "Import control of fluorinated greenhouse gases",
+     "options": [
+      {
+       "documents": [
+        "Y160"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y169"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y160",
+       "description": "Goods other than those falling under the applicable provisions of Regulation (EU) 2024/573"
+      },
+      {
+       "code": "Y169",
+       "description": ""
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "724",
+     "description": "Import control of fluorinated greenhouse gases",
+     "options": [
+      {
+       "documents": [
+        "Y123"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y160"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y123",
+       "description": "Undertaking registered in the F-Gas Portal according to Article 20 of Regulation (EU) 2024/573"
+      },
+      {
+       "code": "Y160",
+       "description": "Goods other than those falling under the applicable provisions of Regulation (EU) 2024/573"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "724",
+     "description": "Import control of fluorinated greenhouse gases",
+     "options": [
+      {
+       "documents": [
+        "Y054"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y160"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y054",
+       "description": "Goods labelled according to the provisions of Article 12 of Regulation (EU) 2024/573"
+      },
+      {
+       "code": "Y160",
+       "description": "Goods other than those falling under the applicable provisions of Regulation (EU) 2024/573"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "724",
+     "description": "Import control of fluorinated greenhouse gases",
+     "options": [
+      {
+       "documents": [
+        "Y163"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y160"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y163",
+       "description": "Net mass of fluorinated greenhouse gases charged in products and equipment"
+      },
+      {
+       "code": "Y160",
+       "description": "Goods other than those falling under the applicable provisions of Regulation (EU) 2024/573"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "724",
+     "description": "Import control of fluorinated greenhouse gases",
+     "options": [
+      {
+       "documents": [
+        "Y121"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y160"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y121",
+       "description": "Tonnes of CO₂ equivalent of bulk gases and of gases contained in products or equipment, and parts thereof"
+      },
+      {
+       "code": "Y160",
+       "description": "Goods other than those falling under the applicable provisions of Regulation (EU) 2024/573"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "755",
+     "description": "Import control - Waste",
+     "options": [
+      {
+       "documents": [
+        "C672"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "C669"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y923"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [],
+       "unchecked": true
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C672",
+       "description": "Information document accompanying shipments of waste as mentioned in Regulation (EU) 2024/1157 – Article 18 and Annex VII"
+      },
+      {
+       "code": "C669",
+       "description": "Notification document as mentioned in Regulation (EU) 2024/1157 - Article 5 and Annex IA"
+      },
+      {
+       "code": "Y923",
+       "description": "Product not subjected to the provisions of Regulation (EU) 2024/1157"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "755",
+     "description": "Import control - Waste",
+     "options": [
+      {
+       "documents": [
+        "C672"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "C670"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y923"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [],
+       "unchecked": true
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C672",
+       "description": "Information document accompanying shipments of waste as mentioned in Regulation (EU) 2024/1157 – Article 18 and Annex VII"
+      },
+      {
+       "code": "C670",
+       "description": "Movement document as mentioned in Regulation (EU) 2024/1157 – Article 5 and Annex IB"
+      },
+      {
+       "code": "Y923",
+       "description": "Product not subjected to the provisions of Regulation (EU) 2024/1157"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "2012",
+     "EU",
+     "IS",
+     "LI",
+     "NO"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y021"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y021",
+       "description": "Request for EEA preferential treatment"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "5500",
+     "AR",
+     "BR",
+     "PY",
+     "UY"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U126"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U126",
+       "description": "Statement on origin (Article 3.16 of the EU-Mercosur Interim Trade Agreement)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "AM"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "N954"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N864"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "N954",
+       "description": "Movement certificate EUR.1"
+      },
+      {
+       "code": "N864",
+       "description": "Invoice declaration or origin declaration made out by any exporter on invoice or any other commercial document"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "BY"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "760",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "Y727"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y728"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "L152"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y870"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y727",
+       "description": "The prohibitions defined in article 1ra paragraph 1 of Council Regulation (EU) No 765/2006 do not apply (see exemptions in article 1ra paragraph 3)"
+      },
+      {
+       "code": "Y728",
+       "description": "The prohibitions defined in article 1ra paragraph 1 of Council Regulation (EU) No 765/2006 do not apply (see exemptions in article 1ra paragraph 4)"
+      },
+      {
+       "code": "L152",
+       "description": "Import authorisation by virtue of article 1ra paragraph 10 of Council Regulation (EU) 765/2006"
+      },
+      {
+       "code": "Y870",
+       "description": "Goods entered the territory of the customs union of the EU and presented to customs authorities prior to the entry into force or to applicability date of the present sanction, whichever is latest (see Article 8f of Regulation (EU) No 765/2006)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "EG"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "552",
+     "description": "Definitive anti-dumping duty",
+     "options": [
+      {
+       "documents": [
+        "D008"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "01"
+     ],
+     "certificates": [
+      {
+       "code": "D008",
+       "description": "Invoice with a signed declaration"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "EG"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "552",
+     "description": "Definitive anti-dumping duty",
+     "options": [
+      {
+       "documents": [
+        "D008"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "01"
+     ],
+     "certificates": [
+      {
+       "code": "D008",
+       "description": "Invoice with a signed declaration"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "IL"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y864"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y864",
+       "description": "The proof of origin indicates that the production conferring originating status has not taken place in a location within the territories brought under Israeli administration since June 1967."
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "RU"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "762",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "L142"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y874"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "L143"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y859"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "06"
+     ],
+     "certificates": [
+      {
+       "code": "L142",
+       "description": "Import authorisation by virtue of article 3i paragraph 3c of Council Regulation (EU) 833/2014"
+      },
+      {
+       "code": "Y874",
+       "description": "The prohibitions defined in article 3i.1 of Council Regulation (EU) No 833/2014 do not apply (see exemptions in article 3i.3aa)"
+      },
+      {
+       "code": "L143",
+       "description": "Import authorisation by virtue of article 12b.2 of Council Regulation (EU) 833/2014"
+      },
+      {
+       "code": "Y859",
+       "description": "Goods entered the territory of the customs union of the EU and presented to customs authorities prior to the entry into force or to applicability date of the present sanction, whichever is latest (see Article 12e of Regulation (EU) No 833/2014)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "UA"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "760",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "Y997"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N864"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N954"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "06"
+     ],
+     "certificates": [
+      {
+       "code": "Y997",
+       "description": "Goods not originating from or destined to Crimea or Sevastopol (Articles 2 and 2b.1 of Council Regulation (EU) No 692/2014)"
+      },
+      {
+       "code": "N864",
+       "description": "Invoice declaration or origin declaration made out by any exporter on invoice or any other commercial document"
+      },
+      {
+       "code": "N954",
+       "description": "Movement certificate EUR.1"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "UA"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "762",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "Y984"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N954"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N864"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y984",
+       "description": "Goods not originating from or not destined for the non-government controlled areas of Ukraine in the oblasts of Donetsk, Kherson, Luhansk and Zaporizhzhia"
+      },
+      {
+       "code": "N954",
+       "description": "Movement certificate EUR.1"
+      },
+      {
+       "code": "N864",
+       "description": "Invoice declaration or origin declaration made out by any exporter on invoice or any other commercial document"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "US"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U190"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U190",
+       "description": "Proof of origin established in accordance with Article 6 of Regulation (EU) 2026/1455"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "US"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "552",
+     "description": "Definitive anti-dumping duty",
+     "options": [
+      {
+       "documents": [
+        "D008"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "01"
+     ],
+     "certificates": [
+      {
+       "code": "D008",
+       "description": "Invoice with a signed declaration"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "US"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "552",
+     "description": "Definitive anti-dumping duty",
+     "options": [
+      {
+       "documents": [
+        "D008"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "01"
+     ],
+     "certificates": [
+      {
+       "code": "D008",
+       "description": "Invoice with a signed declaration"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "US"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "552",
+     "description": "Definitive anti-dumping duty",
+     "options": [
+      {
+       "documents": [
+        "D008"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "01"
+     ],
+     "certificates": [
+      {
+       "code": "D008",
+       "description": "Invoice with a signed declaration"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "US"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "552",
+     "description": "Definitive anti-dumping duty",
+     "options": [
+      {
+       "documents": [
+        "D008"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "01"
+     ],
+     "certificates": [
+      {
+       "code": "D008",
+       "description": "Invoice with a signed declaration"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "recorded_at": "2026-10-19T16:54:08.171760Z"
+}

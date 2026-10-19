@@ -303,6 +303,13 @@ export interface components {
             observation_ids: string[];
             value: components["schemas"]["FieldValue"];
         };
+        /** Certificate */
+        Certificate: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+        };
         /**
          * ChosenBy
          * @enum {string}
@@ -391,6 +398,19 @@ export interface components {
             sender_code?: string | null;
         };
         /**
+         * ConditionOption
+         * @description One way to meet a TARIC condition: every listed document together (a permutation).
+         */
+        ConditionOption: {
+            /** Documents */
+            documents: string[];
+            /**
+             * Unchecked
+             * @default false
+             */
+            unchecked: boolean;
+        };
+        /**
          * DeclarationItem
          * @description Goods lines grouped for the declaration (draft/grouping.py, projection step 7).
          */
@@ -408,6 +428,11 @@ export interface components {
             customs_value?: string | null;
             /** Description */
             description: string | null;
+            /**
+             * Documents
+             * @default []
+             */
+            documents: components["schemas"]["ItemDocument"][];
             /** Gross Mass Kg */
             gross_mass_kg: string | null;
             /** Line Keys */
@@ -424,6 +449,49 @@ export interface components {
             statistical_value?: string | null;
             /** Supplementary Units */
             supplementary_units?: string | null;
+        };
+        /**
+         * DocumentCondition
+         * @description A TARIC measure condition that asks for documents: any one option meets it (§4.1).
+         */
+        DocumentCondition: {
+            /**
+             * Certificates
+             * @default []
+             */
+            certificates: components["schemas"]["Certificate"][];
+            /** Description */
+            description: string;
+            /** Measure Type */
+            measure_type: string;
+            /** Options */
+            options: components["schemas"]["ConditionOption"][];
+            /** Otherwise */
+            otherwise: string[];
+        };
+        /**
+         * DocumentRequirement
+         * @description A condition the goods can't be imported without, for one line (draft/conditions.py).
+         *
+         *     ``met_by`` holds the packet documents of the option that meets it; empty means no
+         *     option is met by a document in the packet (DOC-02). ``alternative`` says an option is
+         *     the declarant's statement (e.g. a Y-code "goods not concerned") or a condition no
+         *     document shows, so the documents may well not be needed.
+         */
+        DocumentRequirement: {
+            /**
+             * Alternative
+             * @default false
+             */
+            alternative: boolean;
+            condition: components["schemas"]["DocumentCondition"];
+            /** Line Key */
+            line_key: string;
+            /**
+             * Met By
+             * @default []
+             */
+            met_by: components["schemas"]["ItemDocument"][];
         };
         /** DocumentTypeMeta */
         DocumentTypeMeta: {
@@ -638,6 +706,11 @@ export interface components {
         /** ImportDeclarationDraft */
         ImportDeclarationDraft: {
             /**
+             * Document Requirements
+             * @default []
+             */
+            document_requirements: components["schemas"]["DocumentRequirement"][];
+            /**
              * Duties
              * @default []
              */
@@ -674,6 +747,22 @@ export interface components {
              */
             unmatched_rows: components["schemas"]["RowRef"][];
             valuation?: components["schemas"]["Valuation"] | null;
+        };
+        /**
+         * ItemDocument
+         * @description A packet document that meets a TARIC condition: its code goes onto the item (DE 12 03).
+         */
+        ItemDocument: {
+            /** Code */
+            code: string;
+            /** Date */
+            date?: string | null;
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /** Number */
+            number?: string | null;
         };
         /**
          * LineDuty

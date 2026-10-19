@@ -70,3 +70,60 @@ class SupplementaryNeed(_Frozen):
 
     line_key: str
     unit: str  # TARIC measurement unit
+
+
+class ConditionOption(_Frozen):
+    """One way to meet a TARIC condition: every listed document together (a permutation)."""
+
+    documents: tuple[str, ...]  # TARIC document codes (DE 12 03), e.g. ("N851",)
+    unchecked: bool = False  # also has a condition no document shows, e.g. a quantity limit
+
+
+class Certificate(_Frozen):
+    code: str  # TARIC document code, e.g. N851, C644, Y929
+    description: str
+
+
+class DocumentCondition(_Frozen):
+    """A TARIC measure condition that asks for documents: any one option meets it (§4.1)."""
+
+    measure_type: str  # e.g. 410 veterinary control, 750 import control of organic products
+    description: str  # the measure type's description
+    options: tuple[ConditionOption, ...]
+    otherwise: tuple[str, ...]  # TARIC action codes when no option is met, e.g. ("09",)
+    certificates: tuple[Certificate, ...] = ()  # descriptions of the codes in the options
+
+
+class ConditionSet(_Frozen):
+    """The document conditions of the measures for one code from one origin on a date."""
+
+    code: str  # 10 digits
+    origin: str  # ISO 3166 alpha-2
+    reference_date: str  # ISO date
+    source: str  # where they were read, e.g. "UK Trade Tariff (XI)"
+    conditions: tuple[DocumentCondition, ...]
+
+
+class ItemDocument(_Frozen):
+    """A packet document that meets a TARIC condition: its code goes onto the item (DE 12 03)."""
+
+    code: str  # TARIC document code
+    document_id: str
+    doc_type: str
+    number: str | None = None
+    date: str | None = None
+
+
+class DocumentRequirement(_Frozen):
+    """A condition the goods can't be imported without, for one line (draft/conditions.py).
+
+    ``met_by`` holds the packet documents of the option that meets it; empty means no
+    option is met by a document in the packet (DOC-02). ``alternative`` says an option is
+    the declarant's statement (e.g. a Y-code "goods not concerned") or a condition no
+    document shows, so the documents may well not be needed.
+    """
+
+    line_key: str
+    condition: DocumentCondition
+    met_by: tuple[ItemDocument, ...] = ()
+    alternative: bool = False

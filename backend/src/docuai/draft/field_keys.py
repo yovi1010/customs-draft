@@ -89,6 +89,7 @@ LINE_FIELDS: tuple[FieldSpec, ...] = (
     _l("gross_mass_kg", ValueKind.MASS, "18 04 000 000", required=True),
     _l("commodity_code", ValueKind.CODE, "18 09 058 000", required=True),
     _l("origin", ValueKind.COUNTRY, "16 08 000 000", required=True),
+    _l("preference", ValueKind.CODE, "14 11 000 000"),  # e.g. 100 none, 300 tariff preference
     _l("packages_count", ValueKind.COUNT, "18 06 004 000"),
     _l("supplementary_units", ValueKind.QUANTITY, "18 02 000 000"),
 )

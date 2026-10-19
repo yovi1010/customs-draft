@@ -26,6 +26,7 @@ from docuai.jobs.pipeline import LlmRole, PipelineDeps
 from docuai.jobs.process import process_packet
 from docuai.llm.client import LlmClient
 from docuai.llm.interface import LlmCompletion, LlmRequest, Usage
+from docuai.reference.conditions import ConditionsClient
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
@@ -125,6 +126,9 @@ async def test_upload_process_view_and_edit(
         taric=TaricClient(recorder=FileRecorder(tmp_path / "rec"), mode=RecordingMode.REPLAY),
         rates=RatesClient(recorder=FileRecorder(tmp_path / "rec"), mode=RecordingMode.REPLAY),
         supplementary=SupplementaryClient(
+            recorder=FileRecorder(tmp_path / "rec"), mode=RecordingMode.REPLAY
+        ),
+        conditions=ConditionsClient(
             recorder=FileRecorder(tmp_path / "rec"), mode=RecordingMode.REPLAY
         ),
     )  # fmt: skip

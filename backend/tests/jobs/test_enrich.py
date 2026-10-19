@@ -14,6 +14,7 @@ from docuai.jobs.enrich import HsServices, ReferenceServices, enriched_state
 from docuai.llm.client import LlmClient
 from docuai.llm.interface import LlmCompletion, LlmRequest, Usage
 from docuai.projection.project import ProjectionInputs
+from docuai.reference.conditions import ConditionsClient
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
@@ -73,6 +74,7 @@ async def test_a_line_without_a_code_takes_the_first_suggestion(tmp_path: Path) 
             taric=TaricClient(recorder=replay, mode=RecordingMode.REPLAY),
             rates=RatesClient(recorder=replay, mode=RecordingMode.REPLAY),
             supplementary=SupplementaryClient(recorder=replay, mode=RecordingMode.REPLAY),
+            conditions=ConditionsClient(recorder=replay, mode=RecordingMode.REPLAY),
         ),
         HsServices(
             client=LlmClient(Scripted(), FileRecorder(tmp_path), RecordingMode.LIVE),

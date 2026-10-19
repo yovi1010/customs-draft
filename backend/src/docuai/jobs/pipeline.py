@@ -40,6 +40,7 @@ from docuai.jobs.enrich import HsServices, ReferenceServices, enriched_state
 from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import StructuredOutputError
 from docuai.projection.project import ProjectionInputs
+from docuai.reference.conditions import ConditionsClient
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
@@ -79,6 +80,7 @@ class PipelineDeps:
     taric: TaricClient
     rates: RatesClient
     supplementary: SupplementaryClient
+    conditions: ConditionsClient
 
 
 class DocumentRun(BaseModel):
@@ -150,7 +152,12 @@ async def run_packet(
     on = reference_date or datetime.now(UTC).date()
     state, hs_traces = await enriched_state(
         inputs,
-        ReferenceServices(taric=deps.taric, rates=deps.rates, supplementary=deps.supplementary),
+        ReferenceServices(
+            taric=deps.taric,
+            rates=deps.rates,
+            supplementary=deps.supplementary,
+            conditions=deps.conditions,
+        ),
         HsServices(client=deps.hs.client, model=deps.hs.model, knowledge=deps.knowledge),
         on,
     )

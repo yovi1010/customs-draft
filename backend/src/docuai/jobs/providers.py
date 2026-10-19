@@ -19,6 +19,7 @@ from docuai.llm.embeddings import LocalEmbedder
 from docuai.llm.interface import LlmProvider
 from docuai.llm.mistral import MistralChat
 from docuai.llm.openai import OpenAiResponses
+from docuai.reference.conditions import ConditionsClient
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
@@ -47,6 +48,7 @@ def build_deps(
         taric=TaricClient(recorder=recorder, mode=mode),
         rates=RatesClient(recorder=recorder, mode=mode),
         supplementary=SupplementaryClient(recorder=recorder, mode=mode),
+        conditions=ConditionsClient(recorder=recorder, mode=mode),
     )
 
 

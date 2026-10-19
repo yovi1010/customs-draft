@@ -15,6 +15,7 @@ from docuai.jobs.hs_stage import goods_to_classify, hs_suggestions
 from docuai.jobs.reference import reference_inputs
 from docuai.llm.client import CallTrace, LlmClient
 from docuai.projection.project import ProjectionInputs, project
+from docuai.reference.conditions import ConditionsClient
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
@@ -25,6 +26,7 @@ class ReferenceServices:
     taric: TaricClient
     rates: RatesClient
     supplementary: SupplementaryClient
+    conditions: ConditionsClient
 
 
 @dataclass(frozen=True)
@@ -63,6 +65,11 @@ async def _with_reference(
     inputs: ProjectionInputs, reference: ReferenceServices, on: date
 ) -> ProjectionInputs:
     added = await reference_inputs(
-        reference.taric, reference.rates, reference.supplementary, project(inputs), on
+        reference.taric,
+        reference.rates,
+        reference.supplementary,
+        reference.conditions,
+        project(inputs),
+        on,
     )
     return inputs.model_copy(update=dict(added))

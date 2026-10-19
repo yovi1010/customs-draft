@@ -37,6 +37,7 @@ from docuai.jobs.store import (
     load_projection_data,
 )
 from docuai.projection.project import ProjectionInputs
+from docuai.reference.conditions import ConditionsClient
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
@@ -139,6 +140,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
             taric=TaricClient(recorder=recorder, mode=mode),
             rates=RatesClient(recorder=recorder, mode=mode),
             supplementary=SupplementaryClient(recorder=recorder, mode=mode),
+            conditions=ConditionsClient(recorder=recorder, mode=mode),
         ),
         HsServices(
             client=hs.client,

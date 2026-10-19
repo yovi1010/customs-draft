@@ -97,6 +97,8 @@ Document types and their extraction schemas live in a **registry (data)**. Tier 
 3. If it finds one, the document's code, number and date go onto the item.
 4. If it doesn't, the projection raises `DOC-02`, e.g. "TARIC requires a phytosanitary certificate (N851) for this code".
 
+The EU TARIC web service returns measures without their conditions, so the conditions are read from the UK Trade Tariff's XI service, like the supplementary units (§17.2; `reference/conditions.py`). Which conditions are requirements (TARIC refuses the goods without one of the options) and which packet document type is which document code is rule data (`draft/document_codes.yaml`). Options are alternatives: a condition is met by any one of them, and when one is the declarant's statement (a Y-code such as "goods not concerned") or a condition no document shows, `DOC-02` is information ("one of these"), never a missing document. `DOC-02` never blocks.
+
 That way certificates are checked against what the law requires for this code, instead of being extracted "just in case".
 
 ## 5. User experience
@@ -732,7 +734,7 @@ The plan is to build them under `reference/codelists/`. Each list is a versioned
 | HS section and chapter legal notes | inside `customs_hierarchy.json` | part of the nomenclature (published in the CN regulation) | index |
 | CN explanatory notes | loaded by `classification/context.py` | free (EU Official Journal) | index |
 | WCO HS explanatory notes | `customs_hierarchy.json` (9.8 MB, parsed from a PDF by `data/hs_notes/parsers.py`; the text has encoding damage) | **WCO copyright; commercial use generally needs a licence** | **Demo and evaluation only** (decided 2026-10-18: the copy was given to us without a licence). Indexed with the other sources, re-parsed with the encoding fixed, and tagged `licence: wco` so citations name it. The corpus is scored once with and once without it, to measure whether it improves HS suggestions. If it does, a licence is bought before any customer uses it; if not, it is deleted. |
-| Supplementary units (measure 109) | not in the old repo | UK Trade Tariff (XI), public sector information under the Open Government Licence v3.0: free, commercial use allowed with attribution ("Contains public sector information licensed under the Open Government Licence v3.0") | Read per code and date (`reference/supplementary.py`), because the EU TARIC web service doesn't return measure 109. Replace with EU TARIC bulk data when available (decided 2026-10-18). |
+| Supplementary units (measure 109) | not in the old repo | UK Trade Tariff (XI), public sector information under the Open Government Licence v3.0: free, commercial use allowed with attribution ("Contains public sector information licensed under the Open Government Licence v3.0") | Read per code and date (`reference/supplementary.py`), because the EU TARIC web service doesn't return measure 109. Measure conditions (the documents they require) come from the same service (`reference/conditions.py`), because the EU web service returns none. Replace with EU TARIC bulk data when available (decided 2026-10-18). |
 
 Each knowledge source is registered with its licence, and can be turned off in config without code changes (`DOCUAI_HS_SOURCES_OFF`). Citations always name their source. The HS agent still works with the WCO notes switched off, using legal notes, CN notes and BTI, though with somewhat weaker reasoning.
 

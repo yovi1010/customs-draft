@@ -1,0 +1,14 @@
+{
+ "kind": "xi",
+ "key": "23e93292d3883d33f3124b2a9e1d21276afc85fac2659433e390a3d8dbc64d3a",
+ "request": {
+  "op": "measure_conditions",
+  "code": "2204219300",
+  "date": "2026-10-15"
+ },
+ "response": {
+  "found": false,
+  "measures": []
+ },
+ "recorded_at": "2026-10-19T16:54:18.439647Z"
+}

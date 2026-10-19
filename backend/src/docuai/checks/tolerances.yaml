@@ -27,5 +27,13 @@ rules:
            # documents whose amount covers that addition
     codes: [EXW, FCA, FAS, FOB, CFR, CPT]
     document_types: [freight_invoice, insurance]
+  ORG-02:  # proofs of preferential origin (a certificate of origin or an A.TR is not one), the
+           # preference codes (DE 14 11) that need one (2xx GSP, 3xx other tariff preferences;
+           # 1xx is none, 4xx the customs union, proven by the A.TR), and the preferential
+           # measures of the duty estimate that need one
+    document_types: [eur1, eur_med, origin_declaration]
+    codes: ["200", "215", "218", "219", "220", "223", "225", "228", "229", "240", "250",
+            "300", "315", "318", "319", "320", "323", "325", "328", "329", "340", "350"]
+    measure_types: ["142"]
   LINE-01:  # documents whose rows should each describe a goods line
     document_types: [packing_list]

@@ -2,7 +2,7 @@
 
 Steps: 1 documents · 2 slots · 3 lines · 4 precedence and template defaults · 6 derived
 (deductions, before commands so a user edit wins) · 5 commands · 6 customs value · 7 grouping
-into items · 8 checks.
+into items, with the documents TARIC conditions require · 8 checks.
 """
 
 from collections.abc import Mapping, Sequence
@@ -13,6 +13,12 @@ from docuai.checks.catalogue import CheckInput, Tolerances, run_checks
 from docuai.checks.rules import RULES
 from docuai.draft.apply_commands import apply_commands
 from docuai.draft.commands import AcceptFinding, Command, SetDocumentType
+from docuai.draft.conditions import (
+    ConditionRules,
+    document_requirements,
+    load_condition_rules,
+    with_item_documents,
+)
 from docuai.draft.derived import (
     allocate_deductions,
     complete_codes,
@@ -35,7 +41,7 @@ from docuai.draft.supplementary import (
     load_supplementary_rules,
 )
 from docuai.draft.supporting import supporting_documents
-from docuai.draft.taric import CodeLookup, MeasureSet, SupplementaryUnit
+from docuai.draft.taric import CodeLookup, ConditionSet, MeasureSet, SupplementaryUnit
 from docuai.draft.template import DeclarationTemplate, apply_template
 from docuai.draft.upstream import mark_upstream
 from docuai.draft.valuation import ExchangeRate, ValuationRules, load_valuation_rules
@@ -61,6 +67,8 @@ class ProjectionInputs(BaseModel):
     supplementary_units: tuple[SupplementaryUnit, ...] = ()  # required unit per code
     supplementary_rules: SupplementaryRules = Field(default_factory=load_supplementary_rules)
     hs_suggestions: tuple[HsSuggestion, ...] = ()  # codes for lines without one
+    measure_conditions: tuple[ConditionSet, ...] = ()  # TARIC document conditions per code
+    condition_rules: ConditionRules = Field(default_factory=load_condition_rules)
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -88,8 +96,15 @@ def project(inputs: ProjectionInputs) -> DraftState:
     machine = machine.model_copy(update={"supporting_documents": supporting})
     draft, field_outcomes = apply_commands(machine, commands)
     valuation = value_goods(draft, inputs.exchange_rates, inputs.valuation_rules)
-    items = group_lines(draft.lines, grouping_enabled(commands), valuation)
-    draft = draft.model_copy(update={"items": items, "valuation": valuation})
+    requirements = document_requirements(
+        draft, documents, inputs.measure_conditions, inputs.condition_rules
+    )
+    items = with_item_documents(
+        group_lines(draft.lines, grouping_enabled(commands), valuation), requirements
+    )
+    draft = draft.model_copy(
+        update={"items": items, "valuation": valuation, "document_requirements": requirements}
+    )
     draft = draft.model_copy(
         update={"duties": estimate_duty(draft, inputs.measures, inputs.duty_rules)}
     )

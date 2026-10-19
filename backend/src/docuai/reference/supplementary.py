@@ -15,6 +15,7 @@ from pydantic import BaseModel, JsonValue
 from docuai.core.recording import Recorder, RecordingMode, recorded_call
 from docuai.core.retry import ProviderError, RetryPolicy, with_retries
 from docuai.draft.taric import SupplementaryUnit
+from docuai.reference.jsonapi import Document
 
 URL = "https://www.trade-tariff.service.gov.uk/xi/api/v2/commodities"
 SOURCE = "UK Trade Tariff (XI)"
@@ -76,33 +77,9 @@ class _Stored(BaseModel):
     units: list[str]
 
 
-class _Ref(BaseModel):
-    type: str
-    id: str
-
-
-class _Relation(BaseModel):
-    data: _Ref | list[_Ref] | None = None
-
-    @property
-    def refs(self) -> list[_Ref]:
-        return self.data if isinstance(self.data, list) else [self.data] if self.data else []
-
-
-class _Item(BaseModel):
-    type: str
-    id: str
-    attributes: dict[str, JsonValue] = {}
-    relationships: dict[str, _Relation] = {}
-
-
-class _Document(BaseModel):
-    included: list[_Item] = []
-
-
 def _units(document: JsonValue) -> list[JsonValue]:
     """The measurement units of the commodity's 109 measures, from the JSON:API document."""
-    included = _Document.model_validate(document).included
+    included = Document.model_validate(document).included
     components = {(x.type, x.id): x.attributes for x in included if x.type == "measure_component"}
     found: list[JsonValue] = []
     for item in included:

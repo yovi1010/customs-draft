@@ -25,6 +25,7 @@ class Tolerance(BaseModel):
     # Rule data: the document types a rule compares or looks for.
     document_types: tuple[str, ...] = ()
     codes: tuple[str, ...] = ()  # e.g. the Incoterms a rule applies to
+    measure_types: tuple[str, ...] = ()  # TARIC measure types, e.g. 142 tariff preference
 
     def allows(self, value: Decimal, reference: Decimal) -> bool:
         return abs(value - reference) <= max(self.absolute, self.relative * abs(reference))
