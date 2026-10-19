@@ -6,6 +6,8 @@ import type { LedgerRow } from "../ui/ValueLedger";
 
 type Valuation = components["schemas"]["Valuation"];
 type LineDuty = components["schemas"]["LineDuty"];
+type VatBase = components["schemas"]["VatBase"];
+type ServiceValue = components["schemas"]["ServiceValue"];
 type Translate = (key: MessageKey, values?: MessageValues) => string;
 
 /** The value ledger of one line (projection step 6), formatted for the inspector. */
@@ -77,4 +79,50 @@ export function ledgerEmpty(valuation: Valuation | null | undefined, t: Translat
 
 export function dutyOf(view: PacketView, lineKey: string): LineDuty | undefined {
   return (view.state.draft.duties ?? []).find((d) => d.line_key === lineKey);
+}
+
+/** The VAT base (estimate): customs value, duty and the service costs after entry. */
+export function vatBaseRows(
+  vat: VatBase | null | undefined,
+  valuation: Valuation | null | undefined,
+  t: Translate,
+  locale: Locale,
+): LedgerRow[] {
+  if (!vat) return [];
+  const money = (amount: string) => formatMoney(amount, vat.currency, locale);
+  const rows: LedgerRow[] = [
+    { label: t("workspace.vat.customsValue"), amount: money(vat.customs_value) },
+    {
+      label: t("workspace.vat.duty"),
+      amount: `+${money(vat.duty)}`,
+      ...(!vat.duty_complete && { note: t("workspace.vat.dutyIncomplete") }),
+    },
+  ];
+  for (const service of valuation?.services ?? []) {
+    if (service.treatment !== "vat_base" || service.amount == null) continue;
+    rows.push({
+      label: serviceLabel(service, t),
+      amount: `+${money(service.amount)}`,
+      note: reasonText(service, valuation, t),
+    });
+  }
+  rows.push({ label: t("workspace.vat.total"), amount: money(vat.total), note: t("workspace.vat.misv"), total: true });
+  return rows;
+}
+
+/** Every service line of the packet's service invoices, and where its amount went. */
+export function serviceRows(valuation: Valuation | null | undefined, t: Translate, locale: Locale): LedgerRow[] {
+  return (valuation?.services ?? []).map((service) => ({
+    label: serviceLabel(service, t),
+    amount: service.amount != null ? formatMoney(service.amount, valuation?.currency ?? "EUR", locale) : "—",
+    note: `${t(`workspace.services.${service.treatment}`)} · ${reasonText(service, valuation, t)}`,
+  }));
+}
+
+function serviceLabel(service: ServiceValue, t: Translate): string {
+  return service.description ?? t("workspace.services.title");
+}
+
+function reasonText(service: ServiceValue, valuation: Valuation | null | undefined, t: Translate): string {
+  return t(`workspace.services.reason.${service.reason}`, { incoterm: valuation?.incoterm ?? "" });
 }

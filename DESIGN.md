@@ -187,9 +187,11 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   2. the value editor;
   3. candidates, one row per source (document chip, value, "Use this");
   4. the rule explanation;
-  5. for a line's item price, the ValueLedger; for a line's commodity code with HS suggestions, the SuggestionList;
+  5. for a line's item price, the ValueLedger; for the Values tile's fields (invoice total and currency), the VAT base ValueLedger and, when the packet has service invoices, a second ValueLedger of their service lines; for a line's commodity code with HS suggestions, the SuggestionList;
   6. the DocumentViewer.
 - **ValueLedger.** The value detail in the inspector, shown when a line's item price is selected: one row per step from the item price, through the customs rate (with its ECB publication date as a muted note) and each addition (with its code), to the customs value (ruled above, bold) and the statistical value, then the indicative duty with its rate and basis ("6.5% · third-country duty"). The goods table's Duty (est.) cell shows the same estimate as a ValueChip; selecting it opens this ledger.
+  - **VAT base (estimate).** The same component for the packet: the customs value of all lines, "+" the duty estimate (a muted note when some line has no duty amount), "+" each service cost after entry (its printed description, with why as a muted note), then the VAT base (ruled, bold, with "MISV computes the VAT itself" as its note). The Values tile's second line shows the same total ("VAT base ≈ …").
+  - **Service invoices.** One row per service line: the printed description, its amount in EUR, and as the note where it went and why ("in the VAT base · after entry, no Bulgarian VAT charged").
   - Amounts are right-aligned with tabular numbers and formatted through `format.ts` (money with the ISO code after it); additions carry a leading "+".
   - Empty state: one muted line saying why nothing was computed (no customs rate for a currency, or no amount or currency).
 - **SuggestionList.** Alternatives for a field in the inspector, best first: today the HS suggestions for a line's commodity code.

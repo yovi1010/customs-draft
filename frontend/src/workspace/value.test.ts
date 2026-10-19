@@ -1,9 +1,10 @@
 import { createIntl } from "react-intl";
 import type { components } from "../api/generated/schema";
 import { CATALOGUES, type MessageKey, type MessageValues } from "../i18n/i18n";
-import { dutyBasis, ledgerEmpty, ledgerRows } from "./value";
+import { dutyBasis, ledgerEmpty, ledgerRows, serviceRows, vatBaseRows } from "./value";
 
 type Valuation = components["schemas"]["Valuation"];
+type VatBase = components["schemas"]["VatBase"];
 
 const intl = createIntl({ locale: "en", messages: CATALOGUES.en });
 const t = (key: MessageKey, values?: MessageValues) => intl.formatMessage({ id: key }, values);
@@ -15,6 +16,7 @@ const VALUATION: Valuation = {
   rate: { currency: "USD", per_eur: "1.25", published_on: "2026-09-23", source: "ECB" },
   incoterm: "EXW",
   missing_rates: [],
+  services: [],
   freight: "150.00",
   insurance: null,
   lines: [
@@ -64,5 +66,52 @@ describe("value ledger", () => {
     expect(last?.note).toBe("6.5% · third-country duty");
     const specific = { ...duty, percent: null, amount: null, duty_rate: "3.000 EUR", preference: true };
     expect(dutyBasis(specific, t, "en")).toBe("3.000 EUR · preference");
+  });
+});
+
+const SERVICES: Valuation = {
+  ...VALUATION,
+  incoterm: "CIF",
+  services: [
+    {
+      document_id: "d1", row_id: "r1", description: "Terminal handling", kind: "handling",
+      treatment: "vat_base", reason: "after_entry", addition: null, amount: "240.00",
+      observation_ids: ["o1"],
+    },
+    {
+      document_id: "d2", row_id: "r2", description: "On carriage", kind: "transport",
+      treatment: "neither", reason: "vat_charged", addition: "freight", amount: "338.00",
+      observation_ids: ["o2"],
+    },
+  ],
+};  // prettier-ignore
+const VAT: VatBase = {
+  currency: "EUR", customs_value: "950.00", duty: "61.75", duty_complete: true,
+  incidental: "240.00", total: "1251.75",
+};  // prettier-ignore
+
+describe("VAT base ledger", () => {
+  test("goes from the customs value through duty and costs after entry to the VAT base", () => {
+    const rows = vatBaseRows(VAT, SERVICES, t, "en");
+    expect(rows.map((r) => r.label)).toEqual([
+      "Customs value of all lines",
+      "Duty (estimate)",
+      "Terminal handling",
+      "VAT base",
+    ]);
+    expect(rows[2]?.note).toBe("after entry, no Bulgarian VAT charged");
+    expect(rows.at(-1)?.total).toBe(true);
+  });
+
+  test("is empty without a VAT base", () => {
+    expect(vatBaseRows(null, SERVICES, t, "en")).toEqual([]);
+  });
+
+  test("lists every service line with where it went", () => {
+    const notes = serviceRows(SERVICES, t, "en").map((r) => r.note);
+    expect(notes).toEqual([
+      "in the VAT base · after entry, no Bulgarian VAT charged",
+      "not counted · after entry, Bulgarian VAT already charged",
+    ]);
   });
 });
