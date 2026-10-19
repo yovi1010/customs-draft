@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from docuai.draft.findings import Finding
 from docuai.draft.hs import HsSuggestion
 from docuai.draft.taric import SupplementaryNeed
-from docuai.draft.valuation import Addition, LineDuty, Valuation
+from docuai.draft.valuation import Addition, LineDuty, ServiceCharge, Valuation, VatBase
 
 # Numeric kinds hold Decimal (never float); everything else holds a normalised string.
 type FieldValue = Decimal | str
@@ -170,9 +170,11 @@ class ImportDeclarationDraft(_Frozen):
     lines: tuple[GoodsLine, ...]
     unmatched_rows: tuple[RowRef, ...] = ()  # rows of other documents no line took
     supporting_documents: tuple[SupportingDocument, ...] = ()
+    service_charges: tuple[ServiceCharge, ...] = ()  # service lines of service invoices
     items: tuple[DeclarationItem, ...] = ()  # step 7
     valuation: Valuation | None = None  # step 6, after commands (draft/value.py)
     duties: tuple[LineDuty, ...] = ()  # step 6, indicative (draft/duty.py)
+    vat_base: VatBase | None = None  # step 6, indicative (draft/vat.py)
     supplementary_needs: tuple[SupplementaryNeed, ...] = ()  # step 6 (draft/supplementary.py)
     hs_suggestions: tuple[HsSuggestion, ...] = ()  # alternatives for the inspector
 

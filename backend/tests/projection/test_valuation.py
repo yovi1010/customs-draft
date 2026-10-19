@@ -13,9 +13,13 @@ from docuai.facts.observations import Observation
 from docuai.projection.project import ProjectionInputs, project
 
 USD = ExchangeRate(currency="USD", per_eur=Decimal("1.25"), published_on="2026-09-23", source="ECB")
-# The shipped rules add no insurance yet (valuation.yaml); here a document gives the premium.
-RULES = load_valuation_rules().model_copy(update={"insurance_documents": ("insurance",)})
-DOCS = (doc("inv", "commercial_invoice"), doc("fr", "freight_invoice"), doc("ins", "insurance"))
+RULES = load_valuation_rules()
+DOCS = (
+    doc("inv", "commercial_invoice"),
+    doc("fr", "freight_invoice"),
+    doc("prem", "freight_invoice"),
+    doc("ins", "insurance"),
+)
 
 
 def invoice(currency: str, incoterm: str) -> tuple[Observation, ...]:
@@ -31,8 +35,15 @@ def invoice(currency: str, incoterm: str) -> tuple[Observation, ...]:
     )
 
 
+# A freight invoice with a total and no service lines: one line, place unknown (SVC-02).
 FREIGHT = (obs("fr", "document.amount", "200,00"), obs("fr", "document.currency", "EUR"))
-INSURANCE = (obs("ins", "document.amount", "12,50"), obs("ins", "document.currency", "USD"))
+# An insurance premium as a service line; a certificate's amount is the insured value.
+INSURANCE = (
+    obs("prem", "service.description", "Cargo insurance", row_number=1, normalized="insurance"),
+    obs("prem", "service.amount", "12,50", row_number=1),
+    obs("prem", "service.currency", "USD", row_number=1),
+)
+CERTIFICATE = (obs("ins", "document.amount", "12,50"), obs("ins", "document.currency", "USD"))
 
 
 def run(
@@ -106,7 +117,7 @@ def test_the_shipped_rules_add_no_insurance_from_a_certificate() -> None:
     state = project(
         ProjectionInputs(
             documents=DOCS,
-            observations=(*invoice("USD", "EXW"), *INSURANCE),
+            observations=(*invoice("USD", "EXW"), *CERTIFICATE),
             commands=(),
             precedence=load_precedence(),
             tolerances=load_tolerances(),

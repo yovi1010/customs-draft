@@ -659,6 +659,11 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["GoodsLine"][];
             /**
+             * Service Charges
+             * @default []
+             */
+            service_charges: components["schemas"]["ServiceCharge"][];
+            /**
              * Supplementary Needs
              * @default []
              */
@@ -674,6 +679,7 @@ export interface components {
              */
             unmatched_rows: components["schemas"]["RowRef"][];
             valuation?: components["schemas"]["Valuation"] | null;
+            vat_base?: components["schemas"]["VatBase"] | null;
         };
         /**
          * LineDuty
@@ -783,6 +789,8 @@ export interface components {
             packet: components["schemas"]["PacketSummary"];
             state: components["schemas"]["DraftState"];
         };
+        /** @enum {string} */
+        Reason: "before_entry" | "across_entry" | "place_unknown" | "in_price" | "no_incoterm" | "after_entry" | "vat_charged" | "kind_vat_base" | "kind_neither";
         /**
          * RowRef
          * @description A row of another document, as the matcher saw it (draft/matching.py).
@@ -802,6 +810,55 @@ export interface components {
          * @enum {string}
          */
         Scope: "header" | "line";
+        /** @enum {string} */
+        Segment: "before_entry" | "after_entry" | "across_entry" | "unknown";
+        /**
+         * ServiceCharge
+         * @description One service line of a service invoice, with where it applies (draft/services.py).
+         */
+        ServiceCharge: {
+            /** Amount */
+            amount: string | null;
+            /** Currency */
+            currency: string | null;
+            /** Description */
+            description: string | null;
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /** Kind */
+            kind: string;
+            /** Observation Ids */
+            observation_ids: string[];
+            /** Row Id */
+            row_id: string | null;
+            segment: components["schemas"]["Segment"] | null;
+            /** Vat Charged */
+            vat_charged: boolean;
+        };
+        /**
+         * ServiceValue
+         * @description Where a service charge went (draft/value.py): its treatment and national amount.
+         */
+        ServiceValue: {
+            /** Addition */
+            addition: ("freight" | "insurance") | null;
+            /** Amount */
+            amount: string | null;
+            /** Description */
+            description: string | null;
+            /** Document Id */
+            document_id: string;
+            /** Kind */
+            kind: string;
+            /** Observation Ids */
+            observation_ids: string[];
+            reason: components["schemas"]["Reason"];
+            /** Row Id */
+            row_id: string | null;
+            treatment: components["schemas"]["Treatment"];
+        };
         /**
          * Severity
          * @enum {string}
@@ -942,6 +999,8 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** @enum {string} */
+        Treatment: "customs_value" | "vat_base" | "neither";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -980,12 +1039,35 @@ export interface components {
              */
             missing_rates: string[];
             rate: components["schemas"]["ExchangeRate"] | null;
+            /**
+             * Services
+             * @default []
+             */
+            services: components["schemas"]["ServiceValue"][];
         };
         /**
          * ValueKind
          * @enum {string}
          */
         ValueKind: "amount" | "mass" | "quantity" | "count" | "text" | "place" | "code" | "currency" | "country" | "incoterm" | "unit" | "package_kind";
+        /**
+         * VatBase
+         * @description The import VAT base (VAT Act Art. 55): indicative, MISV computes the real one.
+         */
+        VatBase: {
+            /** Currency */
+            currency: string;
+            /** Customs Value */
+            customs_value: string;
+            /** Duty */
+            duty: string;
+            /** Duty Complete */
+            duty_complete: boolean;
+            /** Incidental */
+            incidental: string;
+            /** Total */
+            total: string;
+        };
     };
     responses: never;
     parameters: never;
