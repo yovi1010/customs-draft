@@ -26,6 +26,7 @@ from docuai.checks.documents import (
     preference_without_proof,
     required_document_missing,
 )
+from docuai.checks.services import place_unknown, route_across_entry
 from docuai.checks.tariff import (
     code_incomplete,
     code_not_valid,
@@ -210,6 +211,8 @@ RULES: tuple[Rule, ...] = (
         eori_missing_or_malformed,
     ),
     Rule("INC-01", Severity.CHECK, ("header.incoterm",), addition_without_amount),
+    Rule("SVC-01", Severity.CHECK, ("header.invoice_total",), route_across_entry),
+    Rule("SVC-02", Severity.CHECK, ("header.invoice_total",), place_unknown),
     Rule("LINE-01", Severity.CHECK, (), rows_without_match),
     Rule("BLK-03", Severity.BLOCKER, (), no_readable_files),
     Rule("HS-01", Severity.DECISION, ("row.commodity_code",), code_not_valid),

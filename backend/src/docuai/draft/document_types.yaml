@@ -18,7 +18,7 @@ types:
   atr: {tier: 2, extractor: extract_key_fields.v1, description: "A.TR movement certificate (EU–Turkey customs union, free circulation)."}
   origin_declaration: {tier: 2, extractor: extract_key_fields.v1, description: "Statement on origin / invoice declaration by the exporter."}
   certificate_of_origin: {tier: 2, extractor: extract_key_fields.v1, description: "Certificate of origin issued by a chamber of commerce or similar body, titled certificate of origin (not the EUR.1, EUR-MED or A.TR forms)."}
-  freight_invoice: {tier: 2, extractor: extract_key_fields.v1, description: "Invoice for services around the shipment: freight, forwarding, port or terminal handling, haulage, storage. Its lines are services, not the goods."}
+  freight_invoice: {tier: 2, extractor: extract_services.v1, description: "Invoice for services around the shipment: freight, forwarding, port or terminal handling, haulage, storage. Its lines are services, not the goods."}
   insurance: {tier: 2, extractor: extract_key_fields.v1, description: "Insurance certificate or policy for the cargo."}
   transit_declaration: {tier: 2, extractor: extract_key_fields.v1, description: "Transit declaration / accompanying document (T1, TAD, NCTS)."}
   tir_carnet: {tier: 2, extractor: extract_key_fields.v1, description: "TIR carnet."}

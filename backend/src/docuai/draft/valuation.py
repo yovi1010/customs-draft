@@ -33,8 +33,6 @@ class ValuationRules(_Frozen):
     national_currency: str
     valuation_method: str
     addition_code: str
-    freight_documents: tuple[str, ...]
-    insurance_documents: tuple[str, ...]
     freight_basis: str
     insurance_basis: str
     incoterms: Mapping[str, IncludedCosts]
@@ -47,6 +45,45 @@ def load_valuation_rules(text: str | None = None) -> ValuationRules:
         else files(__package__).joinpath("valuation.yaml").read_text(encoding="utf-8")
     )
     return ValuationRules.model_validate(yaml.safe_load(source))
+
+
+# Where a service is done or carried, relative to the goods' entry into the Union.
+type Segment = Literal["before_entry", "after_entry", "across_entry", "unknown"]
+# Where a service amount goes; why, for the ledger (workspace.value.reason.<reason>).
+type Treatment = Literal["customs_value", "vat_base", "neither"]
+type Reason = Literal[
+    "before_entry", "across_entry", "place_unknown", "in_price", "no_incoterm", "after_entry",
+    "vat_charged", "kind_vat_base", "kind_neither",
+]  # fmt: skip
+
+
+class ServiceCharge(_Frozen):
+    """One service line of a service invoice, with where it applies (draft/services.py)."""
+
+    document_id: str
+    doc_type: str
+    row_id: str | None  # None: a document amount without service lines
+    description: str | None
+    kind: str  # a kind of services.yaml
+    amount: Decimal | None  # in ``currency``, before VAT
+    currency: str | None  # None: the invoice currency
+    segment: Segment | None  # None for kinds whose treatment doesn't depend on the place
+    vat_charged: bool  # the invoice charges VAT on it (a domestic supply)
+    observation_ids: tuple[str, ...]
+
+
+class ServiceValue(_Frozen):
+    """Where a service charge went (draft/value.py): its treatment and national amount."""
+
+    document_id: str
+    row_id: str | None
+    description: str | None
+    kind: str
+    treatment: Treatment
+    reason: Reason
+    addition: Literal["freight", "insurance"] | None  # the customs value addition it counts as
+    amount: Decimal | None  # national currency; None without an amount or a rate
+    observation_ids: tuple[str, ...]
 
 
 class Addition(_Frozen):
@@ -76,6 +113,18 @@ class Valuation(_Frozen):
     freight: Decimal | None = None  # added to the lines, national currency; None when not added
     insurance: Decimal | None = None
     lines: tuple[LineValue, ...] = ()  # empty when a rate or a line amount is missing
+    services: tuple[ServiceValue, ...] = ()  # every service charge and where it went
+
+
+class VatBase(_Frozen):
+    """The import VAT base (VAT Act Art. 55): indicative, MISV computes the real one."""
+
+    currency: str  # national currency
+    customs_value: Decimal
+    duty: Decimal  # the indicative duty estimate (draft/duty.py)
+    duty_complete: bool  # False when a line has no duty amount (specific duty, no measure)
+    incidental: Decimal  # service charges after entry, treatment vat_base
+    total: Decimal
 
 
 class LineDuty(_Frozen):

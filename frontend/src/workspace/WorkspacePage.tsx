@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useCommand, useMeta, usePacket, usePacketEvents, type PacketView } from "../api/packets";
+import { formatMoney } from "../format";
 import { isMessageKey, useLocale, useT } from "../i18n/i18n";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
@@ -205,7 +206,13 @@ export function WorkspacePage() {
                 key={label}
                 label={t(label)}
                 value={formatField(headerSpecs.get(first)?.kind, draft.header[first]?.value, locale, currency) ?? "—"}
-                sub={second ? formatField(headerSpecs.get(second)?.kind, draft.header[second]?.value, locale) ?? "" : ""}
+                sub={
+                  label === "tile.values" && draft.vat_base
+                    ? t("tile.values.vatBase", { amount: formatMoney(draft.vat_base.total, draft.vat_base.currency, locale) })
+                    : second
+                      ? formatField(headerSpecs.get(second)?.kind, draft.header[second]?.value, locale) ?? ""
+                      : ""
+                }
                 attention={values.some((field) => field !== undefined && needsInput(displayStatus(field)))}
                 selected={selection?.kind === "header" && (fields as readonly string[]).includes(selection.field)}
                 onOpen={() => setSelection({ kind: "header", field: first })}

@@ -28,6 +28,7 @@ from docuai.extract.invoice import extract_invoice
 from docuai.extract.key_fields import extract_key_fields
 from docuai.extract.packing_list import extract_packing_list
 from docuai.extract.segment import segment_file
+from docuai.extract.services import extract_services
 from docuai.extract.transport import extract_transport
 from docuai.facts.layout import Page
 from docuai.facts.observations import Observation
@@ -53,7 +54,10 @@ EXTRACTORS: dict[str, Extractor] = {
     "extract_packing_list.v1": extract_packing_list,
     "extract_key_fields.v1": extract_key_fields,
     "extract_transport.v2": extract_transport,
+    "extract_services.v1": extract_services,
 }
+# Extractors that call the services role's model instead of the extract role's.
+SERVICES_ROLE = frozenset({"extract_services.v1"})
 
 
 @dataclass(frozen=True)
@@ -72,6 +76,7 @@ class PipelineDeps:
     ocr: OcrProvider
     segment: LlmRole
     extract: LlmRole
+    services: LlmRole  # service invoices (extract_services)
     hs: LlmRole
     knowledge: KnowledgeSearch  # customs knowledge for the HS suggester
     precedence: PrecedenceTable
@@ -199,7 +204,8 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
         result: ExtractionResult | None = None
         if extractor is not None:
             try:
-                result = await extractor(document, deps.extract.client, deps.extract.model)
+                role = deps.services if extractor_name in SERVICES_ROLE else deps.extract
+                result = await extractor(document, role.client, role.model)
             except RecordingMissingError:
                 missing += 1
                 problems.append(f"{name} {document.document_id}: no recording")

@@ -1,0 +1,39 @@
+# Service invoices: where each service line's amount goes. Rule data, read by
+# draft/services.py and draft/value.py. Every treatment here: verify with a broker.
+#
+# Customs value (UCC Art. 70, 71(1)(e), 72(a)): transport, loading, handling and insurance
+# costs up to the place where the goods enter the Union are added when the price doesn't
+# include them; costs after that place are not part of the customs value.
+# VAT base on import (VAT Directive Art. 85, 86(1)(b); Bulgarian VAT Act Art. 55): the
+# customs value, plus duties and other charges due because of the import, plus incidental
+# costs (commission, packing, transport, insurance, handling) up to the first place of
+# destination in the country. A service invoiced with 0 % VAT under VAT Act Art. 30 has to
+# be in that base; one already charged with Bulgarian VAT is not (it would be taxed twice).
+version: 1
+
+# Member states: a place in one of these is inside the Union (after entry). Verify the
+# special territories (Canary Islands, Livigno …) with a broker when they come up.
+union_countries: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV,
+                  MT, NL, PL, PT, RO, SE, SI, SK]
+
+# Documents whose rows are service lines. One with an amount but no service lines is read
+# as one line of `unlisted_kind`, whose place is unknown (as before service lines existed).
+service_documents: [freight_invoice]
+unlisted_kind: transport
+
+# Per kind the model names (extract/schemas/services.py):
+#   basis route: where the carriage starts and ends decides (before, after or across entry);
+#   basis place: where the service is done decides (before or after entry);
+#   basis fixed: `treatment` applies wherever it happens.
+# `addition`: the customs value addition a before-entry amount counts as.
+kinds:
+  transport: {basis: route, addition: freight}
+  insurance: {basis: fixed, treatment: customs_value, addition: insurance}
+  handling: {basis: place, addition: freight}
+  storage: {basis: place, addition: freight}
+  inspection: {basis: place, addition: freight}
+  documentation: {basis: place, addition: freight}
+  forwarding: {basis: place, addition: freight}
+  customs_clearance: {basis: fixed, treatment: vat_base}
+  duties_taxes: {basis: fixed, treatment: neither}   # the duty estimate is counted once, below
+  other: {basis: fixed, treatment: neither}

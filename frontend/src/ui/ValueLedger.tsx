@@ -20,8 +20,8 @@ export function ValueLedger({ title, rows, empty }: { title: string; rows: Ledge
         <p className={styles.empty}>{empty}</p>
       ) : (
         <dl className={styles.rows}>
-          {rows.map((row) => (
-            <div key={row.label} className={cx(styles.row, row.total && styles.total)}>
+          {rows.map((row, index) => (
+            <div key={`${index}:${row.label}`} className={cx(styles.row, row.total && styles.total)}>
               <dt className={styles.label}>
                 {row.label}
                 {row.note && <span className={styles.note}>{row.note}</span>}

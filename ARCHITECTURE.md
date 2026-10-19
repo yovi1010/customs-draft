@@ -86,7 +86,8 @@ Document types and their extraction schemas live in a **registry (data)**. Tier 
 | 1 · full | commercial and proforma invoice, packing list, CMR, B/L, sea waybill, AWB, rail waybill | all header and line fields | the draft itself |
 | 2 · key fields | EUR.1, EUR-MED, origin statement on the invoice, certificate of origin | number, date, issuer, origin, invoices covered | preferential duty; non-preferential origin for anti-dumping and similar measures |
 | | A.TR | number, date, invoices covered | proves free-circulation status (EU–Turkey customs union), not origin; gives the duty exemption |
-| | freight invoice, insurance certificate or policy | amount, currency, route or place | customs value additions (EXW, FCA, FOB …) |
+| | freight or service invoice (`extract_services`) | each service line: description, kind (fixed list), amount, places and their countries; VAT rate | customs value additions up to entry (EXW, FCA, FOB …); costs after entry into the VAT base (`draft/services.yaml`, docs/decisions/service-invoices.md) |
+| | insurance certificate or policy | amount, currency | none yet: the amount is the insured value, not the premium |
 | | transit declaration (T1/TAD), temporary storage, notice of arrival | MRN or reference, office, packages, gross mass | previous document on the declaration; cross-checks |
 | | phytosanitary, veterinary/health, CHED, CITES, import licence, inspection and conformity certificates | type, number, date, issuer, goods and quantity covered | documents required by TARIC measure conditions |
 | 3 · classify and store | certificate of analysis or quality, technical or safety data sheet, mill test, weight certificate, contracts, orders, payment documents | nothing by default | CoA and technical sheets go to the HS agent as context (composition, purity); otherwise archive |
@@ -333,10 +334,11 @@ It runs in this order. Every step is deterministic, pure and unit-testable.
    - invoice-level deductions (discount, rebate, credit note) lower the item prices of that invoice's lines, allocated by line amount (`draft/derived.py`). This one runs on the machine draft before step 5, so a user's edit wins;
    - totals;
    - allocation of freight and insurance to lines;
-   - customs value (Art. 70 plus additions);
+   - customs value (Art. 70 plus additions): each service line of a service invoice goes into the customs value (up to entry, when the Incoterm leaves it out), the VAT base only (after entry) or neither (`draft/services.py`, `draft/services.yaml`);
    - statistical value;
    - supplementary units from the TARIC measure snapshot;
-   - the indicative duty estimate.
+   - the indicative duty estimate;
+   - the indicative VAT base: customs value + duty estimate + service costs after entry (`draft/vat.py`).
 7. **Grouping.** Group lines into declaration items: same commodity code and origin (preference and procedure join the key once they exist); masses, packages and item price are summed, and a line without a code or origin stays its own item (`draft/grouping.py`). The BG415A export writes one goods item per declaration item.
 8. **Checks.** Run the rule catalogue (§9) to produce findings.
 
@@ -417,6 +419,8 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `VAL-01` | Σ line amounts ≠ invoice total |
 | `VAL-02` | Currency differs across invoice lines/totals |
 | `INC-01` | Incoterm requires freight/insurance addition (EXW, FCA, FAS, FOB…) and no amount is present |
+| `SVC-01` | A carriage from outside the Union to a place inside it was added to the customs value in full (the part after the border can't be told yet) |
+| `SVC-02` | A service whose place can't be told was added to the customs value as a cost before entry |
 | `ORG-01` | Origin on invoice ≠ origin on proof of origin |
 | `ORG-02` | Preference claimed without proof of origin |
 | `PTY-01` | Declarant/importer EORI missing or malformed |
@@ -448,7 +452,7 @@ On the corpus it is measured now as precision: the share of raised rules (per pa
 
 ## 10. LLM usage
 
-- **One provider interface** (`llm/`). Adapters: Mistral chat completions, OpenAI Responses and Anthropic Messages (official SDK), all with JSON-schema structured output. Each pipeline role (segment, extract, hs) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`, `DOCUAI_HS_MODEL`); the corpus gate always scores the decided models (the settings defaults), whatever `.env` chooses for the app; `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
+- **One provider interface** (`llm/`). Adapters: Mistral chat completions, OpenAI Responses and Anthropic Messages (official SDK), all with JSON-schema structured output. Each pipeline role (segment, extract, services, hs) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`, `DOCUAI_SERVICES_MODEL`, `DOCUAI_HS_MODEL`); `services` reads service invoices (`extract_services`); the corpus gate always scores the decided models (the settings defaults), whatever `.env` chooses for the app; `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
   - **Structured outputs only:** JSON schema generated from the Pydantic model.
   - The interface **never silently drops a parameter**. An unsupported parameter raises an error.
 - **One model per task, set in config:**

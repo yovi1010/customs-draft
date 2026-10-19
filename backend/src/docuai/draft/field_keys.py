@@ -123,8 +123,15 @@ DOCUMENT_KEYS = frozenset(
     {
         "document.number", "document.date", "document.issuer", "document.origin",
         "document.invoice_ref", "document.amount", "document.currency", "document.shipper",
-        "document.consignee",
+        "document.consignee", "document.vat_rate",
     }
+)  # fmt: skip
+
+# Service lines of a service invoice (transport, handling, storage ...): observed per row,
+# classified into customs value, VAT base or neither by projection step 6 (draft/services.py).
+SERVICE_KEYS = frozenset(
+    {"service.description", "service.amount", "service.currency", "service.from_place",
+     "service.to_place"}
 )  # fmt: skip
 
 
@@ -133,4 +140,5 @@ def is_registered(field_key: str) -> bool:
         field_key in _BY_OBSERVATION_KEY
         or field_key in ADJUSTMENT_KEYS
         or field_key in DOCUMENT_KEYS
+        or field_key in SERVICE_KEYS
     )

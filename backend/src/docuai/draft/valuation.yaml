@@ -6,11 +6,9 @@ national_currency: EUR            # Bulgaria from 2026-01-01
 valuation_method: "1"             # DE 14 15 (n1): transaction value
 addition_code: AK                 # DE 14 11: transport, loading, handling and insurance to the entry place (verify)
 
-# Which documents give the amounts, and how a shipment amount is spread over the lines.
-freight_documents: [freight_invoice]
-# None yet: an insurance certificate's amount is the insured value, not the premium. A
-# premium field has to be extracted before insurance can be added.
-insurance_documents: []
+# How a shipment amount is spread over the lines. The amounts come from the service lines
+# of service invoices (services.yaml); an insurance certificate's amount is the insured
+# value, not the premium, so it is never added.
 freight_basis: gross_mass_kg      # falls back to the line amount when a line has no mass
 insurance_basis: amount
 

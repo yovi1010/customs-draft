@@ -1,8 +1,8 @@
 """project(): facts + commands -> draft. Pure and deterministic, no I/O (ARCHITECTURE.md §7).
 
 Steps: 1 documents · 2 slots · 3 lines · 4 precedence and template defaults · 6 derived
-(deductions, before commands so a user edit wins) · 5 commands · 6 customs value · 7 grouping
-into items, with the documents TARIC conditions require · 8 checks.
+(deductions, before commands so a user edit wins) · 5 commands · 6 customs value, duty and
+VAT base · 7 grouping into items, with the documents TARIC conditions require · 8 checks.
 """
 
 from collections.abc import Mapping, Sequence
@@ -34,6 +34,7 @@ from docuai.draft.hs import HsSuggestion
 from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
 from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
+from docuai.draft.services import ServiceRules, load_service_rules, service_charges
 from docuai.draft.slots import build_slots
 from docuai.draft.supplementary import (
     SupplementaryRules,
@@ -46,6 +47,7 @@ from docuai.draft.template import DeclarationTemplate, apply_template
 from docuai.draft.upstream import mark_upstream
 from docuai.draft.valuation import ExchangeRate, ValuationRules, load_valuation_rules
 from docuai.draft.value import value_goods
+from docuai.draft.vat import vat_base
 from docuai.facts.observations import Observation
 
 
@@ -62,6 +64,7 @@ class ProjectionInputs(BaseModel):
     code_lookups: tuple[CodeLookup, ...] = ()  # TARIC answers for the lines' codes
     exchange_rates: tuple[ExchangeRate, ...] = ()  # customs rates on the declaration date
     valuation_rules: ValuationRules = Field(default_factory=load_valuation_rules)
+    service_rules: ServiceRules = Field(default_factory=load_service_rules)
     measures: tuple[MeasureSet, ...] = ()  # TARIC measures per code and origin
     duty_rules: DutyRules = Field(default_factory=load_duty_rules)
     supplementary_units: tuple[SupplementaryUnit, ...] = ()  # required unit per code
@@ -93,9 +96,16 @@ def project(inputs: ProjectionInputs) -> DraftState:
     machine = fill_suggested_codes(machine, inputs.hs_suggestions)
     machine = derive_supplementary(machine, inputs.supplementary_units, inputs.supplementary_rules)
     supporting = supporting_documents(inputs.observations, inputs.documents, documents)
-    machine = machine.model_copy(update={"supporting_documents": supporting})
+    charges = service_charges(
+        inputs.observations, inputs.documents, documents, inputs.service_rules
+    )
+    machine = machine.model_copy(
+        update={"supporting_documents": supporting, "service_charges": charges}
+    )
     draft, field_outcomes = apply_commands(machine, commands)
-    valuation = value_goods(draft, inputs.exchange_rates, inputs.valuation_rules)
+    valuation = value_goods(
+        draft, inputs.exchange_rates, inputs.valuation_rules, charges, inputs.service_rules
+    )
     requirements = document_requirements(
         draft, documents, inputs.measure_conditions, inputs.condition_rules
     )
@@ -108,6 +118,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
     draft = draft.model_copy(
         update={"duties": estimate_duty(draft, inputs.measures, inputs.duty_rules)}
     )
+    draft = draft.model_copy(update={"vat_base": vat_base(draft)})
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}
     outcomes = tuple(by_id[c.command_id] for c in commands if c.command_id in by_id)
 

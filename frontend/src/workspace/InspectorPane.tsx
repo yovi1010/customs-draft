@@ -10,8 +10,11 @@ import { displayStatus, formatField, specIndex, type DraftField } from "./fields
 import { parseTarget, useDocumentLabel } from "./provenance";
 import { SourcePanel } from "./SourcePanel";
 import { suggestionItems } from "./suggestions";
-import { dutyOf, ledgerEmpty, ledgerRows } from "./value";
+import { dutyOf, ledgerEmpty, ledgerRows, serviceRows, vatBaseRows } from "./value";
 import styles from "./WorkspacePage.module.css";
+
+/** Header fields of the Values tile: selecting one shows the VAT base and the service lines. */
+const VALUE_FIELDS = new Set(["invoice_total", "invoice_currency"]);
 
 export type Selection =
   | { kind: "header"; field: string }
@@ -58,6 +61,7 @@ export function InspectorPane({
       }
     />
   ) : null;
+  const services = serviceRows(valuation, t, locale);
   const ledger =
     target.scope === "line" && target.name === "amount" ? (
       <ValueLedger
@@ -65,6 +69,15 @@ export function InspectorPane({
         rows={ledgerRows(valuation, target.lineKey, t, locale, dutyOf(view, target.lineKey))}
         empty={ledgerEmpty(valuation, t)}
       />
+    ) : target.scope === "header" && VALUE_FIELDS.has(target.name) ? (
+      <>
+        <ValueLedger
+          title={t("workspace.vat.title")}
+          rows={vatBaseRows(view.state.draft.vat_base, valuation, t, locale)}
+          empty={t("workspace.vat.empty")}
+        />
+        {services.length > 0 && <ValueLedger title={t("workspace.services.title")} rows={services} />}
+      </>
     ) : null;
   return (
     <aside className={styles.inspector}>

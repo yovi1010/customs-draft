@@ -124,6 +124,7 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
         "models": {
             "segment": settings.segment_model,
             "extract": settings.extract_model,
+            "services": settings.services_model,
             "hs": settings.hs_model,
             "hs_sources_off": sorted(settings.hs_sources_off),
         },
@@ -195,6 +196,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--save-baseline", action="store_true", help="write corpus/baseline.json")
     parser.add_argument("--segment", help="segment role as provider:model")
     parser.add_argument("--extract", help="extract role as provider:model")
+    parser.add_argument("--services", help="services role (service invoices) as provider:model")
     parser.add_argument("--hs", help="HS suggester as provider:model")
     parser.add_argument("--hs-off", nargs="+", help="knowledge sources the HS suggester skips")
     parser.add_argument("--tag", help="report name for a model comparison run")
@@ -205,7 +207,12 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     mode = RecordingMode.LIVE if args.live or args.fresh else RecordingMode.REPLAY
     off = frozenset(args.hs_off or ())
-    overrides = {"segment_model": args.segment, "extract_model": args.extract, "hs_model": args.hs}
+    overrides = {
+        "segment_model": args.segment,
+        "extract_model": args.extract,
+        "services_model": args.services,
+        "hs_model": args.hs,
+    }
     comparing = (
         any(overrides.values()) or bool(off) or args.tag is not None or args.fresh or bool(args.ocr)
     )
