@@ -73,6 +73,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/debug/attribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Attribution */
+        get: operations["get_attribution_api_debug_attribution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/debug/packets/{packet_id}": {
         parameters: {
             query?: never;
@@ -84,6 +101,40 @@ export interface paths {
         get: operations["get_trace_api_debug_packets__packet_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debug/packets/{packet_id}/attribution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Packet Attribution */
+        get: operations["get_packet_attribution_api_debug_packets__packet_id__attribution_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/debug/packets/{packet_id}/test-case": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Test Case */
+        post: operations["post_test_case_api_debug_packets__packet_id__test_case_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -282,6 +333,49 @@ export interface components {
              */
             kind: "freight" | "insurance";
         };
+        /** Attribution */
+        Attribution: {
+            category: components["schemas"]["ErrorCategory"];
+            /** Command Id */
+            command_id: string;
+            /** Corrected Value */
+            corrected_value: string;
+            /** Extractor Version */
+            extractor_version: string | null;
+            /** Field */
+            field: string;
+            found_in: components["schemas"]["FoundIn"];
+            /**
+             * Line Ids
+             * @default []
+             */
+            line_ids: string[];
+            /** Machine Value */
+            machine_value: string | null;
+            /** Rule */
+            rule: string | null;
+            /** Target */
+            target: string;
+        };
+        /** AttributionCount */
+        AttributionCount: {
+            category: components["schemas"]["ErrorCategory"];
+            /** Count */
+            count: number;
+            /** Extractor Version */
+            extractor_version: string | null;
+        };
+        /** AttributionReport */
+        AttributionReport: {
+            /** Corrected */
+            corrected: components["schemas"]["CorrectedPacket"][];
+            /** Corrections */
+            corrections: number;
+            /** Counts */
+            counts: components["schemas"]["AttributionCount"][];
+            /** Packets */
+            packets: number;
+        };
         /** Body_post_packet_api_packets_post */
         Body_post_packet_api_packets_post: {
             /** Files */
@@ -390,6 +484,12 @@ export interface components {
             /** Sender Code */
             sender_code?: string | null;
         };
+        /** CorrectedPacket */
+        CorrectedPacket: {
+            /** Corrections */
+            corrections: number;
+            packet: components["schemas"]["PacketSummary"];
+        };
         /**
          * DeclarationItem
          * @description Goods lines grouped for the declaration (draft/grouping.py, projection step 7).
@@ -456,6 +556,11 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["Finding"][];
         };
+        /**
+         * ErrorCategory
+         * @enum {string}
+         */
+        ErrorCategory: "precedence" | "hallucination" | "extraction" | "suggestion" | "possibly_ocr" | "missing_data";
         /**
          * Evidence
          * @description Where a candidate is printed, for the inspector's page view (ARCHITECTURE.md §5.6).
@@ -594,6 +699,11 @@ export interface components {
             /** Targets */
             targets: string[];
         };
+        /**
+         * FoundIn
+         * @enum {string}
+         */
+        FoundIn: "candidate" | "cited" | "nearby" | "elsewhere" | "nowhere";
         /**
          * GoodsLine
          * @description One driver row (normally an invoice row). Line commands target ``line_key``.
@@ -746,6 +856,15 @@ export interface components {
          * @enum {string}
          */
         OutcomeStatus: "applied" | "orphaned" | "noop" | "invalid";
+        /** PacketAttribution */
+        PacketAttribution: {
+            /** Attributions */
+            attributions: components["schemas"]["Attribution"][];
+            /** Counts */
+            counts: components["schemas"]["AttributionCount"][];
+            /** Packet Id */
+            packet_id: string;
+        };
         /** PacketCreated */
         PacketCreated: {
             /** Packet Id */
@@ -796,6 +915,22 @@ export interface components {
             document_id: string;
             /** Row Id */
             row_id: string;
+        };
+        /** SaveCaseRequest */
+        SaveCaseRequest: {
+            /** Name */
+            name: string;
+        };
+        /** SavedCase */
+        SavedCase: {
+            /** Corrections */
+            corrections: number;
+            /** Files */
+            files: string[];
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
         };
         /**
          * Scope
@@ -1154,6 +1289,37 @@ export interface operations {
             };
         };
     };
+    get_attribution_api_debug_attribution_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttributionReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_trace_api_debug_packets__packet_id__get: {
         parameters: {
             query?: never;
@@ -1174,6 +1340,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PacketTrace"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_packet_attribution_api_debug_packets__packet_id__attribution_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packet_id: string;
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PacketAttribution"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_test_case_api_debug_packets__packet_id__test_case_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                packet_id: string;
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveCaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedCase"];
                 };
             };
             /** @description Validation Error */

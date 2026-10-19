@@ -536,6 +536,12 @@ For any value in the draft, the chain is:
 
 Counts per category per extractor version show which component to improve. An admin action, **"Save as test case"**, turns a corrected packet into a draft corpus packet (with the company's consent, anonymised).
 
+How it works today (`draft/attribution.py`, pure; served by `jobs/attribution.py`):
+- It runs on read over what is stored: each field whose effective `SetValue` or `ChooseCandidate` changed the machine value, with the machine's candidates and rule, the observations' cited lines and the pages' text. No model call and no regex: the corrected value is looked for by normalising the words of each line with the projection's own `normalize_value`.
+- Order: a candidate holds the corrected value → **precedence or rule**; the corrected value is in the cited line → **extraction**; the chosen observation's cited line doesn't hold its value → **hallucination**; the value is on a nearby line (±3) or elsewhere in the packet → **extraction**; the machine value was an HS suggestion → **suggestion** (the HS suggester's error); a rule (sum, template default) made it → **precedence or rule**; a document on an OCR page gave the field → **possibly OCR** (only a second read of the page can confirm it); otherwise → **missing data**.
+- Admins see a packet's corrections on `/debug/packets/{id}` and the counts per extractor version over the kept packets on `/debug/attribution`. Nothing is stored, so the counts cover the packets still kept (§17).
+- "Save as test case" (`jobs/save_case.py`) writes `corpus/packets/<name>/` (`DOCUAI_CORPUS_ROOT`): the files renamed `01.pdf`…, `expected.json` from the draft after the user's commands (status `draft`, party fields ignored, findings empty) and `notes.md`. Anonymising and recording a replay run stay manual steps.
+
 ## 11. Declaration model and export
 
 `ImportDeclarationDraft` follows the BG415A XSD (`MISV 5.07`). Field metadata carries the **EUCDM 12-digit DE numbers** from the old `field_catalog.py`, with its known errors fixed (see `docs/porting.md`).

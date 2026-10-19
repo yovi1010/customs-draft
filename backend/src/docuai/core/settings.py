@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     secure_cookies: bool = True
 
     storage_root: Path = Path("data/files")
+    # Where "Save as test case" writes draft corpus packets (ARCHITECTURE.md §10.2).
+    corpus_root: Path = Path("corpus/packets")
     recording_mode: RecordingMode = RecordingMode.LIVE
 
     mistral_api_key: SecretStr | None = Field(

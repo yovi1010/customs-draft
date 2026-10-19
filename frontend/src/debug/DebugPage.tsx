@@ -6,6 +6,7 @@ import { useLocale, useT } from "../i18n/i18n";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { DocumentViewer, type ViewerRegion } from "../ui/DocumentViewer";
+import { AttributionPanel } from "./AttributionPanel";
 import styles from "./DebugPage.module.css";
 
 /** OCR confidence -> region tone; native text-layer lines are exact. */
@@ -80,6 +81,14 @@ export function DebugPage() {
         />
       )}
       <aside className={styles.detail} aria-label={t("debug.detail")}>
+        <AttributionPanel
+          packetId={packetId}
+          onSelectLine={(id) => {
+            const page = pages.find((p) => p.lines.some((l) => l.line_id === id));
+            if (page) setFileId(page.file_id);
+            setLineId(id);
+          }}
+        />
         {selected ? (
           <>
             <h3 className={styles.title}>{selected.line.text}</h3>

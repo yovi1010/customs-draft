@@ -91,6 +91,8 @@ corpus/packets/<packet-id>/
    - They can also contain deliberate inconsistencies.
    - They test logic and layout variety, but they don't replace real packets, and they're scored separately.
 4. **Pilot corrections.** Use "Save as test case" (ARCHITECTURE.md §10.2) to turn a corrected pilot packet into a candidate corpus packet, with the company's consent, anonymised.
+   - An admin finds it on the packet's debug view (`/debug/packets/<id>`). It writes `files/`, `expected.json` (status `draft`) and `notes.md`, which lists the corrections and their attribution.
+   - It does not anonymise, fill in `findings` or write `recordings/`: do those by hand (and with `poe corpus-record`) before the packet is committed.
 5. **The old repo.** Repros that describe real documents (`docs/porting.md`, "Harvest as data") are recreated as synthetic packets.
 
 A synthetic set must never make up for a drop on the real packets. The real-packet score is reported on its own.
