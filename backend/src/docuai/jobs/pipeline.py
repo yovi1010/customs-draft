@@ -48,7 +48,7 @@ type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionR
 
 # Registry extractor name -> implementation. A new extractor is a new entry (rule 6).
 EXTRACTORS: dict[str, Extractor] = {
-    "extract_invoice.v2": extract_invoice,
+    "extract_invoice.v3": extract_invoice,
     "extract_packing_list.v1": extract_packing_list,
     "extract_key_fields.v1": extract_key_fields,
     "extract_transport.v2": extract_transport,

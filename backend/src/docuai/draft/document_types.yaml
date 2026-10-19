@@ -4,8 +4,8 @@
 # `extractor` names the prompt (llm/prompts/<extractor>.md); null = not extracted yet.
 version: 1
 types:
-  commercial_invoice: {tier: 1, extractor: extract_invoice.v2, invoice_like: true, description: "The seller's invoice to the buyer for the goods themselves: goods lines with quantities and prices, and a total. Not an invoice for transport, forwarding, port, storage or other services (freight_invoice), not a customs declaration, not a packing list."}
-  proforma_invoice: {tier: 1, extractor: extract_invoice.v2, invoice_like: true, description: "An invoice for the goods issued before shipment and titled proforma."}
+  commercial_invoice: {tier: 1, extractor: extract_invoice.v3, invoice_like: true, description: "The seller's invoice to the buyer for the goods themselves: goods lines with quantities and prices, and a total. Not an invoice for transport, forwarding, port, storage or other services (freight_invoice), not a customs declaration, not a packing list."}
+  proforma_invoice: {tier: 1, extractor: extract_invoice.v3, invoice_like: true, description: "An invoice for the goods issued before shipment and titled proforma."}
   e_invoice: {tier: 3, extractor: null, description: "National electronic invoice (e.g. Turkish e-Fatura) issued next to the commercial invoice."}
   packing_list: {tier: 1, extractor: extract_packing_list.v1, description: "Packages, weights and contents per package or line, usually without prices. Titled packing list, packing specification or weight list."}
   cmr: {tier: 1, extractor: extract_transport.v2, description: "CMR international road consignment note."}

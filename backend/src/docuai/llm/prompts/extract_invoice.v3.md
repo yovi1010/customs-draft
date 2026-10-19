@@ -20,7 +20,10 @@ Rules:
 5. Rows: report every goods row of the invoice, in document order. A goods row is a line
    item for goods sold. Subtotals, totals, freight, insurance, discounts and bank details
    are not goods rows. A row may span several lines: list all of their ids in `lines`.
-6. Commodity (HS/CN) codes: only when printed for that row. Never suggest one.
+6. Commodity (HS/CN) codes: a code printed in a goods row goes on that row. A code printed
+   once for all the goods (e.g. a line `HS Code: 8481 80` below the rows, with no other
+   code on the invoice) goes on every goods row, citing the line it is printed on. Never
+   suggest a code.
 7. Adjustments: every amount printed between the goods rows and the invoice total that is
    deducted from or added to the goods, e.g. a discount, rebate or credit note
    (`deduction`) or freight, insurance or packing (`charge`). Copy its label and amount as

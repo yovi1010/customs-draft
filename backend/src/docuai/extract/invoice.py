@@ -22,7 +22,7 @@ from docuai.llm.interface import GenerationParams, TextPart
 from docuai.llm.prompts import load_prompt
 from docuai.llm.schema import schema_hash, strict_schema
 
-PROMPT = "extract_invoice.v2"
+PROMPT = "extract_invoice.v3"
 EXTRACTOR = "extract_invoice"
 PARAMS = GenerationParams(max_output_tokens=32000)
 

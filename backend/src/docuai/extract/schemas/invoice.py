@@ -1,4 +1,9 @@
-"""What the model returns for an invoice: printed values with citations (schemas/cited.py)."""
+"""What the model returns for an invoice: printed values with citations (schemas/cited.py).
+
+Anthropic compiles this schema into a grammar for structured output, and it is at that
+grammar's size limit: one more optional field (even a list) is refused with "The compiled
+grammar is too large". Add a field only after removing one, or measure first.
+"""
 
 from typing import Literal
 
