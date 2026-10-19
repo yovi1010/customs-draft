@@ -32,3 +32,5 @@ test-results/
 playwright-report/
 corpus/synthetic/packets/*/recordings/
 corpus/synthetic/report*.json
+corpus/hs_eval/recordings/
+corpus/hs_eval/report*.json

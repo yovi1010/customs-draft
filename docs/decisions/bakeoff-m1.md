@@ -183,3 +183,50 @@ on a laptop CPU). Search merges word matches and meaning matches by reciprocal r
   known codes, several samples per line) is the next step before tuning retrieval.
 
 **Decision:** keep both lists (the architecture's design); measure on an HS evaluation set.
+
+## HS evaluation set: retrieval and WCO notes (2026-10-19)
+
+`corpus/hs_eval/cases.yaml` (version 2): 58 goods lines with their 10-digit TARIC code and
+date, in 33 chapters. 11 are the development corpus lines (filed codes); 47 are written like
+invoice lines (abbreviations, brands; English, German, Bulgarian, Turkish, French, Italian),
+each code checked with the TARIC web service on 2026-10-01. None is taken from a BTI ruling
+(a case that is lists the ruling under `exclude`, and retrieval never shows it). Holdout
+lines are not used. `uv run poe hs-eval` runs the production suggester on every case,
+3 samples each (the sample index is part of the model call's recording key; knowledge
+and TARIC lookups are shared), and replays offline from `corpus/hs_eval/recordings`
+(local, gitignored like the corpus recordings: they hold WCO text).
+
+claude-haiku-5-5, 174 samples per row (58 cases × 3):
+
+| Knowledge search | WCO notes | Exact 10 | 6 digits | Top 3 | No answer | Agreement | Tokens in / out |
+|---|---|---|---|---|---|---|---|
+| words + meaning | yes | **141** (0.810) | **146** | **143** | **15** | 0.897 | 2.72M / 0.26M |
+| words only | yes | 139 (0.799) | 144 | 141 | 20 | 0.902 | 2.96M / 0.24M |
+| words + meaning | no | 136 (0.782) | 139 | 140 | 25 | 0.908 | 2.30M / 0.25M |
+| words only | no | 134 (0.770) | 135¹ | 141 | 22 | 0.897 | 2.53M / 0.24M |
+
+¹ 8 digits; 6 digits 141. Elsewhere 8 digits equals exact 10.
+
+- **Words + meaning vs words only: +2 samples** in both pairs. That is within sample noise
+  (17 of 58 cases don't give the same first code in all 3 samples), so meaning search does
+  not hurt and may help slightly. It stays (the architecture's design).
+- **WCO notes: +5 samples** for both retrievers, mostly fewer empty answers. Consistent
+  across both pairs, still small. They stay for evaluation (licence: §17.2).
+- **The largest loss is "no answer" (15–25 samples, about 1 in 10)**: every candidate the
+  model names has no declarable TARIC code on the date. Traced case: olive oil →
+  `15091020`, a code from before CN 2022, copied from a CN explanatory note that still
+  prints it. Empty in most samples too, cause not traced yet: beer in cans, urea,
+  LDPE, laundry detergent (words only), office chair. Proposed fix: walk an empty candidate up the code tree in code (8 → 6 → 4 digits), and
+  drop or flag passages whose codes no longer exist on the date.
+- Wrong codes that repeat: `HOSTALEN CRP100 … PIPE` read as pipe (3917, all rows);
+  perlite filter aid as a filter aid (3802) or as unexpanded perlite (2530); jeans as
+  non-denim (6204 62 90); sunflower oil "for technical uses" (1512 11 10); EPS
+  `BF 395M` often without an answer.
+- The set had one wrong code: the USB keyboard was 8471 60 70 ("other"); TARIC says
+  keyboards are 8471 60 60, which every sample chose. Fixed in version 2 (scores above).
+  A code the model picks unanimously against the set is worth re-checking.
+- Cost: about 2.5M input and 0.25M output tokens per row (≈ US$0.4 at $0.10 / $0.50 per
+  million). The live runs took about 40 minutes per row.
+
+**Decision:** keep words + meaning and the WCO notes. Next: the empty-answer fix,
+measured on this set (the "no answer" column should fall, exact 10 must not).

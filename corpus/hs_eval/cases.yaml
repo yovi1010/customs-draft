@@ -1,0 +1,376 @@
+# HS suggester evaluation set (tools/hs_eval.py, `uv run poe hs-eval`).
+#
+# Each case is one goods line as an invoice prints it, with the 10-digit TARIC code it is
+# declared under and the date that code is checked on (`date`). Rules:
+# - Descriptions are written like invoice lines (short, abbreviated, brand names, several
+#   languages). None is copied from a BTI ruling. A case whose description comes from a
+#   ruling lists that ruling under `exclude`, so retrieval never shows it for that case.
+# - Codes come only from public sources: the CN/TARIC nomenclature (checked with the TARIC
+#   web service on `date`) or a filed declaration in a corpus packet. Never a holder name.
+# - Corpus lines are the development packets only; holdout packets stay unseen.
+# - Bump `version` when a case changes; add cases at the end.
+version: 2
+cases:
+  # ---- from the development corpus (filed codes)
+  - id: corpus-pvc-267rd
+    description: PVC INOVYN 267RD
+    origin: BE
+    code: "3904100080"
+    date: 2024-02-15
+    source: corpus be-pvc-granules-no-cmr-road-2024
+  - id: corpus-pvc-267rc
+    description: PVC INOVYN 267RC
+    origin: BE
+    code: "3904100080"
+    date: 2024-03-15
+    source: corpus be-pvc-granules-road-2024
+  - id: corpus-hdpe-hostalen
+    description: PE - HDPE PIPE - HOSTALEN CRP100 BLACK
+    origin: DE
+    code: "3901209000"
+    date: 2024-04-22
+    source: corpus de-hdpe-granules-road-2024
+  - id: corpus-eps-bf295
+    description: Expandable Polystyrene BF295
+    origin: MX
+    code: "3903110000"
+    date: 2023-04-26
+    source: corpus mx-expandable-polystyrene-sea-2023
+  - id: corpus-eps-bf395m
+    description: STYROPEK BF 395M (800kg SS)
+    origin: MX
+    code: "3903110000"
+    date: 2023-04-26
+    source: corpus mx-expandable-polystyrene-sea-2023
+  - id: corpus-eps-bf395
+    description: Expandable Polystyrene BF395
+    origin: MX
+    code: "3903110000"
+    date: 2023-04-26
+    source: corpus mx-expandable-polystyrene-sea-2023
+  - id: corpus-eps-bf395s
+    description: STYROPEK BF 395S (800kg SS)
+    origin: MX
+    code: "3903110000"
+    date: 2023-04-26
+    source: corpus mx-expandable-polystyrene-sea-2023
+  - id: corpus-eps-bf495
+    description: Expandable Polystyrene BF495
+    origin: MX
+    code: "3903110000"
+    date: 2023-04-26
+    source: corpus mx-expandable-polystyrene-sea-2023
+  - id: corpus-perlite-micronized
+    description: Expanded Perlite (Micronized)
+    origin: TR
+    code: "6806209000"
+    date: 2024-12-04
+    source: corpus tr-expanded-perlite-road-2024
+  - id: corpus-perlite-filter-aid
+    description: FILTER AID PERLITE(10-160 MICRON)
+    origin: TR
+    code: "6806209000"
+    date: 2020-03-23
+    source: corpus tr-perlite-filter-aid-road-2020
+  - id: corpus-soap-noodles
+    description: Soap Noodles 80/20 (TFM 78%, Moisture 14%)
+    origin: TR
+    code: "3401201000"
+    date: 2020-05-21
+    source: corpus tr-soap-noodles-sea-2020
+
+  # ---- food and agriculture
+  - id: coffee-roasted-beans
+    description: Kaffee geröstet, ganze Bohnen, n. entkoff., Arabica 1kg Btl.
+    origin: BR
+    code: "0901210000"
+    date: 2026-10-01
+    source: CN 0901 21 00 (roasted, not decaffeinated); TARIC 2026-10-01
+  - id: olive-oil-evoo
+    description: EVOO extra virgin olive oil 1L PET x12/ctn
+    origin: ES
+    code: "1509200010"
+    date: 2026-10-01
+    source: CN 1509 20 00 (extra virgin); TARIC suffix 10 (containers of 5 l or less) 2026-10-01
+  - id: sunflower-oil-crude
+    description: CRUDE SUNFLOWER SEED OIL IN BULK (FLEXITANK)
+    origin: UA
+    code: "1512119100"
+    date: 2026-10-01
+    source: CN 1512 11 91 (crude sunflower-seed oil, not for technical uses); TARIC 2026-10-01
+  - id: pasta-durum
+    description: Spaghetti n.5 semola grano duro 500g, senza uova
+    origin: IT
+    code: "1902191090"
+    date: 2026-10-01
+    source: CN 1902 19 10 (uncooked pasta, no egg, no common wheat); TARIC suffix 90 2026-10-01
+  - id: cocoa-powder
+    description: Cocoa powder alkalized 10-12% fat, unsweetened, 25kg bags
+    origin: CI
+    code: "1805000000"
+    date: 2026-10-01
+    source: CN 1805 00 00 (cocoa powder, no added sugar); TARIC 2026-10-01
+  - id: beer-cans
+    description: Lager beer 5% vol. 0,5L cans 24/tray
+    origin: CZ
+    code: "2203000900"
+    date: 2026-10-01
+    source: CN 2203 00 09 (beer, containers of 10 l or less, other than bottles); TARIC 2026-10-01
+  - id: honey
+    description: Пчелен мед полифлорен, буркан 500 г
+    origin: UA
+    code: "0409000090"
+    date: 2026-10-01
+    source: CN 0409 00 00 (natural honey); TARIC suffix 90 (other than manuka) 2026-10-01
+  - id: ketchup
+    description: Tomato Ketchup squeeze btl 500g
+    origin: TR
+    code: "2103200000"
+    date: 2026-10-01
+    source: CN 2103 20 00 (tomato ketchup); TARIC 2026-10-01
+  - id: white-sugar
+    description: WHITE CRYSTAL SUGAR ICUMSA 45, 50KG PP BAGS
+    origin: BR
+    code: "1701991000"
+    date: 2026-10-01
+    source: CN 1701 99 10 (white sugar); TARIC 2026-10-01
+
+  # ---- minerals and chemicals
+  - id: cement-grey
+    description: Portland cement CEM I 42,5 R grey, big bags 1.5t
+    origin: TR
+    code: "2523290000"
+    date: 2026-10-01
+    source: CN 2523 29 00 (portland cement other than white); TARIC 2026-10-01
+  - id: caustic-soda-flakes
+    description: SODYUM HİDROKSİT PUL %99 (CAUSTIC SODA FLAKES) 25 KG
+    origin: TR
+    code: "2815110000"
+    date: 2026-10-01
+    source: CN 2815 11 00 (sodium hydroxide, solid); TARIC 2026-10-01
+  - id: soda-ash
+    description: Soda ash dense Na2CO3 99.2% min, jumbo bags
+    origin: TR
+    code: "2836200000"
+    date: 2026-10-01
+    source: CN 2836 20 00 (disodium carbonate); TARIC 2026-10-01
+  - id: citric-acid
+    description: Citric acid anhydrous 30-100 mesh BP/USP 25kg
+    origin: CN
+    code: "2918140090"
+    date: 2026-10-01
+    source: CN 2918 14 00 (citric acid); TARIC suffix 90 (not consigned from Malaysia) 2026-10-01
+  - id: urea-fertilizer
+    description: UREA 46% N granular, fertilizer grade, bulk
+    origin: EG
+    code: "3102109000"
+    date: 2026-10-01
+    source: CN 3102 10 (urea); TARIC 2026-10-01 (only declarable code under 3102 10)
+  - id: ibuprofen-tablets
+    description: Ibuprofen 400 mg film-coated tablets, 20 tabs/box (retail)
+    origin: IN
+    code: "3004900000"
+    date: 2026-10-01
+    source: CN 3004 90 00 (medicaments in measured doses, other); TARIC 2026-10-01
+  - id: shampoo
+    description: Шампоан за коса 400 мл, против пърхот
+    origin: PL
+    code: "3305100000"
+    date: 2026-10-01
+    source: CN 3305 10 00 (shampoos); TARIC 2026-10-01
+  - id: toothpaste
+    description: Dentifrice fluorée 75ml tube
+    origin: FR
+    code: "3306100000"
+    date: 2026-10-01
+    source: CN 3306 10 00 (dentifrices); TARIC 2026-10-01
+  - id: toilet-soap-bars
+    description: Toilet soap bar 90g, glycerine, individually wrapped
+    origin: TR
+    code: "3401110000"
+    date: 2026-10-01
+    source: CN 3401 11 00 (soap in bars, for toilet use); TARIC 2026-10-01
+  - id: laundry-detergent
+    description: Waschpulver Vollwaschmittel 3kg Karton (Einzelhandel)
+    origin: DE
+    code: "3402509000"
+    date: 2026-10-01
+    source: CN 3402 50 90 (washing preparations, put up for retail sale); TARIC 2026-10-01
+
+  # ---- plastics and rubber
+  - id: ldpe-film-grade
+    description: LDPE film grade MFI 2.0, density 0.922 g/cm3, 25kg bags
+    origin: SA
+    code: "3901109090"
+    date: 2026-10-01
+    source: CN 3901 10 90 (polyethylene < 0,94, not linear); TARIC suffix 90 2026-10-01
+  - id: pet-chips
+    description: PET resin bottle grade IV 0.80 dl/g, chips
+    origin: CN
+    code: "3907610080"
+    date: 2026-10-01
+    source: CN 3907 61 00 (PET, viscosity number 78 ml/g or higher); TARIC suffix 80 2026-10-01
+  - id: garbage-bags
+    description: HDPE garbage bags 60L black, 20pcs/roll
+    origin: VN
+    code: "3923210000"
+    date: 2026-10-01
+    source: CN 3923 21 00 (sacks and bags of polymers of ethylene); TARIC 2026-10-01
+  - id: car-tyres
+    description: MICHELIN PRIMACY 4 205/55 R16 91V TL (new)
+    origin: ES
+    code: "4011100000"
+    date: 2026-10-01
+    source: CN 4011 10 00 (new pneumatic tyres for motor cars); TARIC 2026-10-01
+  - id: nitrile-gloves
+    description: Nitrile gloves powder-free, food handling / industrial, size L, 100/box
+    origin: MY
+    code: "4015190000"
+    date: 2026-10-01
+    source: CN 4015 19 00 (gloves of vulcanised rubber, other than surgical/medical); TARIC 2026-10-01
+
+  # ---- leather, paper, textiles, footwear
+  - id: leather-handbag
+    description: Ladies handbag, outer of cowhide leather, art. 2231
+    origin: IT
+    code: "4202210090"
+    date: 2026-10-01
+    source: CN 4202 21 00 (handbags, outer surface of leather); TARIC suffix 90 (not hand-made) 2026-10-01
+  - id: copy-paper-a4
+    description: Copy paper A4 80gsm 500 sh/ream, 5 reams/box
+    origin: PT
+    code: "4802562000"
+    date: 2026-10-01
+    source: CN 4802 56 20 (uncoated paper 40-150 g/m2, A4 format); TARIC 2026-10-01
+  - id: corrugated-boxes
+    description: Cartons ondulés double cannelure 600x400x400 mm
+    origin: FR
+    code: "4819100000"
+    date: 2026-10-01
+    source: CN 4819 10 00 (cartons and boxes of corrugated paperboard); TARIC 2026-10-01
+  - id: tshirts-cotton
+    description: MEN T-SHIRT 100% COTTON JERSEY KNIT S/S, ASST COLOURS
+    origin: BD
+    code: "6109100010"
+    date: 2026-10-01
+    source: CN 6109 10 00 (T-shirts, knitted, of cotton); TARIC suffix 10 2026-10-01
+  - id: jeans-women
+    description: Damen Jeans 5-Pocket, Denim 98% CO 2% EL
+    origin: TR
+    code: "6204623190"
+    date: 2026-10-01
+    source: CN 6204 62 31 (women's trousers of cotton denim); TARIC suffix 90 2026-10-01
+  - id: running-shoes
+    description: Running shoes, mesh textile upper, rubber outsole, art. RS-200
+    origin: VN
+    code: "6404110000"
+    date: 2026-10-01
+    source: CN 6404 11 00 (sports footwear, textile uppers, rubber/plastic soles); TARIC 2026-10-01
+
+  # ---- stone, ceramics, glass, metals
+  - id: porcelain-tiles
+    description: Porcelain stoneware tiles 60x60 glazed, water absorption <0.5%
+    origin: IN
+    code: "6907210000"
+    date: 2026-10-01
+    source: CN 6907 21 00 (ceramic tiles, water absorption 0,5 % or less); TARIC 2026-10-01
+  - id: float-glass
+    description: Clear float glass 6 mm 3210x2250, non-wired
+    origin: TR
+    code: "7005298000"
+    date: 2026-10-01
+    source: CN 7005 29 80 (float glass, non-wired, thickness over 4,5 mm); TARIC 2026-10-01
+  - id: copper-wire-rod
+    description: Copper wire rod 8mm Cu-ETP, coils
+    origin: BG
+    code: "7408110000"
+    date: 2026-10-01
+    source: CN 7408 11 00 (refined copper wire, cross-section over 6 mm); TARIC 2026-10-01
+
+  # ---- machines, electronics, vehicles
+  - id: laptop
+    description: LENOVO IdeaPad Slim 3 15.6" i5/16GB/512GB SSD notebook
+    origin: CN
+    code: "8471300000"
+    date: 2026-10-01
+    source: CN 8471 30 00 (portable data-processing machines up to 10 kg); TARIC 2026-10-01
+  - id: usb-keyboard
+    description: Tastatur USB kabelgebunden, DE-Layout
+    origin: CN
+    code: "8471606000"
+    date: 2026-10-01
+    source: CN 8471 60 60 (keyboards); TARIC 2026-10-01 (v1 wrongly had 8471 60 70, "other")
+  - id: smartphone
+    description: SAMSUNG GALAXY A55 5G 128GB smartphone
+    origin: VN
+    code: "8517130000"
+    date: 2026-10-01
+    source: CN 8517 13 00 (smartphones); TARIC 2026-10-01
+  - id: led-bulbs
+    description: LED bulb E27 9W 806lm 4000K A60
+    origin: CN
+    code: "8539520000"
+    date: 2026-10-01
+    source: CN 8539 52 00 (LED lamps); TARIC 2026-10-01
+  - id: li-ion-pouch-battery
+    description: Li-ion polymer battery 3.85V 5000mAh, replacement for mobile phones
+    origin: CN
+    code: "8507600090"
+    date: 2026-10-01
+    source: CN 8507 60 00 (lithium-ion accumulators); TARIC suffix 90 2026-10-01
+  - id: solar-panels
+    description: Mono PERC solar module 410Wp, 108 half-cut cells
+    origin: CN
+    code: "8541430000"
+    date: 2026-10-01
+    source: CN 8541 43 00 (photovoltaic cells assembled in modules); TARIC 2026-10-01
+  - id: table-fan
+    description: Desk fan 30cm 40W, 3 speeds
+    origin: CN
+    code: "8414510090"
+    date: 2026-10-01
+    source: CN 8414 51 00 (fans, motor of 125 W or less); TARIC suffix 90 2026-10-01
+  - id: hair-dryer
+    description: Сешоар 2200W йонизиращ
+    origin: CN
+    code: "8516310000"
+    date: 2026-10-01
+    source: CN 8516 31 00 (hair dryers); TARIC 2026-10-01
+  - id: blender
+    description: Standmixer 1000W, Glasbehälter 1,5L, Haushalt
+    origin: CN
+    code: "8509400000"
+    date: 2026-10-01
+    source: CN 8509 40 00 (domestic food mixers); TARIC 2026-10-01
+  - id: e-bike
+    description: E-bike trekking 28" pedal assist 250W 36V
+    origin: TW
+    code: "8711601000"
+    date: 2026-10-01
+    source: CN 8711 60 10 (pedal-assisted cycles, motor 250 W or less); TARIC 2026-10-01
+
+  # ---- miscellaneous manufactured articles
+  - id: quartz-watch
+    description: Wrist watch quartz analogue, stainless steel case, leather strap
+    origin: CH
+    code: "9102110000"
+    date: 2026-10-01
+    source: CN 9102 11 00 (electric wrist-watches, mechanical display only); TARIC 2026-10-01
+  - id: office-chair
+    description: Office swivel chair, gas lift, steel base, mesh back
+    origin: CN
+    code: "9401390000"
+    date: 2026-10-01
+    source: CN 9401 39 00 (swivel seats with variable height, other than of wood); TARIC 2026-10-01
+  - id: plush-bear
+    description: Plush teddy bear 30cm, stuffed
+    origin: CN
+    code: "9503004100"
+    date: 2026-10-01
+    source: CN 9503 00 41 (stuffed toys representing animals); TARIC 2026-10-01
+  - id: toothbrush
+    description: Toothbrush manual, medium bristles, 2-pack
+    origin: CN
+    code: "9603210000"
+    date: 2026-10-01
+    source: CN 9603 21 00 (toothbrushes); TARIC 2026-10-01
