@@ -37,6 +37,7 @@ def obs(
     confidence: str = "0.95",
     page: int = 1,
     extractor_version: str = "v1",
+    line_ids: tuple[str, ...] = ("L1",),
 ) -> Observation:
     return Observation.create(
         source=ObservationSource(
@@ -45,7 +46,7 @@ def obs(
             document_id=document_id,
             page_id=f"{document_id}:p{page}",
             page_number=page,
-            line_ids=("L1",),
+            line_ids=line_ids,
             character_span=(0, max(len(raw), 1)),
             source_text_length=max(len(raw), 1),
         ),
