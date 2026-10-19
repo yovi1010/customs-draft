@@ -65,7 +65,8 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 - **An A.TR is never a proof of origin.** It proves that the goods are in free circulation in the EU–Turkey customs union, which gives a duty exemption, but it says nothing about where the goods were made.
 - **Disagreement.** When the proof of origin and the invoice give different countries, the proof wins, the line is marked *decision* and ORG-01 explains it.
 - **Preference** (duty estimate only, [duty.yaml](backend/src/docuai/draft/duty.yaml)): the EU–Turkey preference (TARIC measure type 106) applies only with an A.TR in the packet; a tariff preference (142) only with an EUR.1, EUR-MED or origin declaration. Otherwise the third-country duty (103) is used.
-- *Verify:* whether the filed origin should be the country (DE, BE) or "EU" for EU-origin goods coming back through Turkey; ORG-02 (a preference without a proof of origin) is being added.
+- **Preference without proof (ORG-02, check).** A line's preference code (EUCDM 14 11) of 2xx or 3xx needs an EUR.1, EUR-MED or origin declaration in the packet; 100 (no preference) and 4xx (customs union, proven by an A.TR) don't. ORG-02 also fires if the duty estimate ever used a tariff preference without its proof.
+- *Verify:* whether the filed origin should be the country (DE, BE) or "EU" for EU-origin goods coming back through Turkey; the preference code lists. The preference is not written to the BG415A XML yet.
 
 ### HS / TARIC codes
 
@@ -91,9 +92,33 @@ Rules: [valuation.yaml](backend/src/docuai/draft/valuation.yaml), code: [value.p
 
 1. **Item price.** The row amount from the invoice. Invoice-level deductions (discount, rebate, credit note printed between the rows and the total) are spread over that invoice's lines in proportion to their amounts, rounded to the cent (the last line takes the remainder).
 2. **Currency.** Converted to euro (Bulgaria's national currency from 2026) at the customs rate: the ECB reference rate published on the penultimate Wednesday of the previous month (Implementing Regulation 2015/2447, Art. 146; the latest earlier rate when that day was a holiday). Without a rate, no value is computed and VAL-03 says which currency is missing.
-3. **Additions by Incoterm.** When the Incoterm's price leaves out transport (EXW, FCA, FAS, FOB) or insurance (also CFR, CPT), the amounts on freight invoices are added, spread over the lines by gross mass (by value when a line has no mass), under addition code AK (*verify*). INC-01 flags an Incoterm that needs an addition when no amount is in the packet.
+3. **Additions by Incoterm.** When the Incoterm's price leaves out transport (EXW, FCA, FAS, FOB) or insurance (also CFR, CPT), the service costs that arise *before the goods enter the EU* are added (see the next section), spread over the lines by gross mass for transport and handling, by value for insurance, under addition code AK (*verify*). INC-01 flags an Incoterm that needs an addition when no amount is in the packet.
 4. **Statistical value** equals the customs value for now (*verify*).
-5. **Known limits:** every service invoice is treated as freight today, so post-entry costs (storage, inspection, handling after arrival) are wrongly added, and freight for the whole route is added in full, not only up to the EU border. The insured value on an insurance certificate is not a premium, so no insurance is added. A change that separates customs-value costs from VAT-base costs is in progress.
+5. **Known limits:** freight for a route that crosses the EU border (Turkey → Bulgaria by road) is added in full, with a check (SVC-01), because the packet doesn't say how much of the route lies before the border (Implementing Regulation 2015/2447 Art. 138 allows a split by distance). The insured value on an insurance certificate is not a premium, so a certificate adds nothing; a premium printed on a service invoice is added.
+
+### Service invoices and the VAT base
+
+Packets often hold invoices for services around the shipment: freight, port and terminal charges, storage, inspection, trucking to the importer, customs agency fees. Rules: [services.yaml](backend/src/docuai/draft/services.yaml); reasoning and the filed declarations it was checked against: [docs/decisions/service-invoices.md](docs/decisions/service-invoices.md).
+
+1. **Reading (model).** Each service line is read as printed: description, amount, currency, where it starts and ends (or where it was done), and the invoice's VAT rate. The model also names the kind of service from a fixed list (transport, insurance, handling, storage, inspection, documentation, forwarding, customs clearance, duties and taxes, other) and the country of each place.
+2. **Before or after entry (code).** Transport is judged by its route: outside the EU → outside is before entry, inside → inside is after entry, outside → inside crosses the border. Handling, storage, inspection, documentation and forwarding are judged by where they are done (a place in a member state is after entry). Customs agency fees always go to the VAT base; duties and taxes paid on the buyer's behalf go nowhere (the duty is counted once, from the estimate).
+3. **Where each amount goes:**
+
+   | Service line | Goes to |
+   |---|---|
+   | before entry, the Incoterm leaves it out of the price | customs value |
+   | before entry, already in the price | neither |
+   | crosses the border | customs value, whole amount, with check SVC-01 |
+   | place unknown | customs value, as before, with check SVC-02 (after entry if Bulgarian VAT is charged) |
+   | after entry, 0 % VAT (VAT Act Art. 30) | VAT base only |
+   | after entry, Bulgarian VAT charged | neither (a domestic supply, already taxed) |
+
+4. **VAT base (indicative)** = the lines' customs values + the duty estimate + the after-entry service costs (VAT Directive Art. 85–86, Bulgarian VAT Act Art. 55). Every part keeps its source; the Values tile and the inspector show each service line and where it went. MISV computes the real VAT. Checked against the filed soap-noodles declaration: VAT base 33,921.44 = customs value 33,442.26 + port charges 479.18, with the 20 %-VAT trucking left out.
+5. *Verify:* every treatment in services.yaml, and whether the BG415A export should write after-entry costs under code BC, as the filed declarations do (it doesn't yet).
+
+### Documents TARIC requires (DOC-02)
+
+For each code, origin and date, the measures' conditions (read from the UK Trade Tariff's Northern Ireland service, which applies the EU tariff; the EU TARIC web service returns none) say which documents the goods need: a phytosanitary certificate (N851), a licence, a proof of origin for a preference. A condition counts as a requirement only when TARIC refuses the goods without one of its options; conditions that only change the duty are skipped. [document_codes.yaml](backend/src/docuai/draft/document_codes.yaml) maps TARIC document codes to the packet's document types. A matching document's code, number and date go onto the declaration item; otherwise DOC-02 lists the options ("one of these"): severity *check* when every option needs a real document, *info* when one option is a statement (Y-codes such as "goods not concerned"). DOC-02 never blocks; the user can keep the draft as it is. *Verify:* which condition actions make a requirement, and the code-to-document mapping.
 
 ### Duty estimate
 
