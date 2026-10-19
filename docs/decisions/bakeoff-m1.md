@@ -271,3 +271,48 @@ No case lost an exact sample. The corpus field scores are unchanged.
 
 **Decision:** keep the widening. Next is wider probing, measured on this set: all
 suffixes "01".."99", tried only when the "00".."90" probes find nothing.
+
+## HS suggester: TARIC codes whose endings aren't round (2026-10-19)
+
+To list the declarable codes under a candidate, `reference/completion.py` probes the TARIC
+web service with round endings ("00".."90"). That misses CN codes like `2203 00 01/09`
+and `1512 11 91/99`, and two-dash subheadings like `9401 31/39`. It also misled the case
+set: urea was set to `3102 10 90` as "the only declarable code under 3102 10", but
+`3102 10 12` (urea, more than 45 % N) exists. Cases version 3 fixes that case.
+
+Fix (code decides): a 6-digit code that is asked for (a candidate, a widened 8-digit
+code, a printed HS6) is probed with every ending, "01".."99": at most 90 more TARIC
+calls, once per code, cached like every call. A CN8 code's TARIC subdivisions get every
+ending only when the round ones give nothing declarable. Live TARIC calls are capped at
+8 at a time.
+
+Tried and dropped: every ending at the heading level too (`9401 31/39`). TARIC describes
+the first code under a two-dash or three-dash heading by its parent's text: `9401 31 00`
+reads "Swivel seats with variable height adjustment" (not "Of wood"), `4015 12 00`
+"Gloves, mittens and mitts", `2203 00 01` "In containers holding 10 litres or less".
+Offered with that text, those codes drew the model away from right answers. Over
+6 samples, the laundry detergent went from 6 to 4 exact (both searches), the nitrile
+gloves from 6 to 4 (words), and the office chair stayed at or below its old score.
+Headings keep round endings.
+
+claude-haiku-5-5, live, 174 samples per row, cases version 3 (the "before" row is the
+earlier code replayed and scored on version 3), before → after:
+
+| Knowledge search | Exact 10 | 6 digits | Top 3 | No answer | Tokens in |
+|---|---|---|---|---|---|
+| words + meaning | 153 → **159** | 161 → 163 | 155 → 162 | 2 → **0** | 2.81M → 2.81M |
+| words only | 147 → **152** | 156 → 158 | 149 → 154 | 5 → **3** | 3.09M → 3.09M |
+
+Gains: urea 0 → 3 and sunflower oil 0 → 2 (both searches), jeans 2 → 3 (words +
+meaning, sampling). No case lost an exact sample. The corpus report is unchanged.
+
+- What is left. Beer in cans now always gets `2203 00 01` ("in containers holding
+  10 litres or less" is the parent's text; its own is "in bottles"), never `2203 00 09`
+  ("Other"). The office chair still misses `9401 39`. Both need the code's own text and
+  its path in the nomenclature, which the web service doesn't give.
+- The clean fix is importing the TARIC nomenclature in bulk (a known gap; see
+  `reference/completion.py`): children are then listed, not probed, and each code comes
+  with its own text and its parents. Not done here.
+
+**Decision:** keep every-ending probes for 6-digit codes and round probes for headings,
+until the nomenclature is imported in bulk.

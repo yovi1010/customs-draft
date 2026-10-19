@@ -6,14 +6,25 @@ from pathlib import Path
 
 import pytest
 
-from docuai.core.recording import FileRecorder, RecordingMissingError, RecordingMode
-from docuai.reference.completion import lookup_code
+from docuai.core.recording import CallRecord, FileRecorder, RecordingMissingError, RecordingMode
+from docuai.reference.completion import heading_codes, lookup_code
 from docuai.reference.taric import TaricClient
 
 ON = date(2026, 9, 15)
-CLIENT = TaricClient(
-    recorder=FileRecorder(Path(__file__).parent / "recordings"), mode=RecordingMode.REPLAY
-)
+RECORDINGS = FileRecorder(Path(__file__).parent / "recordings")
+CLIENT = TaricClient(recorder=RECORDINGS, mode=RecordingMode.REPLAY)
+
+
+class CountingRecorder:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def get(self, kind: str, key: str) -> CallRecord | None:
+        self.calls += 1
+        return await RECORDINGS.get(kind, key)
+
+    async def put(self, record: CallRecord) -> None:
+        raise AssertionError("replay only")
 
 
 @pytest.mark.parametrize(
@@ -38,6 +49,40 @@ async def test_an_invalid_code_offers_its_declarable_subdivisions() -> None:
     lookup = await lookup_code(CLIENT, "3904100000", ON)
     assert [c.code for c in lookup.candidates] == ["3904100080"]
     assert lookup.candidates[0].description
+
+
+@pytest.mark.parametrize(
+    ("printed", "codes"),
+    [
+        ("220300", ["2203000100", "2203000900", "2203001000"]),  # beer: 2203 00 01 / 09 / 10
+        ("151211", ["1512111000", "1512119100", "1512119900"]),  # 1512 11 91 / 99
+    ],
+)
+async def test_a_subheading_finds_codes_with_endings_that_are_not_round(
+    printed: str, codes: list[str]
+) -> None:
+    lookup = await lookup_code(CLIENT, printed, ON)
+    assert (lookup.status, [c.code for c in lookup.candidates]) == ("ambiguous", codes)
+
+
+async def test_a_heading_with_only_its_own_subheading_reaches_its_cn_codes() -> None:
+    codes = [c.code for c in await heading_codes(CLIENT, "2203", ON)]
+    assert codes == ["2203000100", "2203000900", "2203001000"]  # 2203 00, every ending
+
+
+async def test_a_headings_subheadings_are_probed_with_round_endings() -> None:
+    codes = [c.code for c in await heading_codes(CLIENT, "6806", ON)]
+    assert codes == ["6806100000", "6806201000", "6806209000", "6806900000"]
+
+
+async def test_every_ending_is_probed_once_for_the_asked_code_only() -> None:
+    recorder = CountingRecorder()
+    client = TaricClient(recorder=recorder, mode=RecordingMode.REPLAY)
+    await lookup_code(client, "151211", ON)
+    assert recorder.calls == 99 + 3  # "01".."99" under 1512 11, then each CN8's own code
+    recorder.calls = 0
+    await lookup_code(client, "3904100000", ON)
+    assert recorder.calls == 1 + 1 + 9  # the code, its CN8, round subdivisions (80 found)
 
 
 async def test_measures_carry_duty_rates() -> None:

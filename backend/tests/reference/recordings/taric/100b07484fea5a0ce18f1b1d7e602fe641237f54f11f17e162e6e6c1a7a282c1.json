@@ -1,0 +1,13 @@
+{
+ "kind": "taric",
+ "key": "100b07484fea5a0ce18f1b1d7e602fe641237f54f11f17e162e6e6c1a7a282c1",
+ "request": {
+  "op": "describe",
+  "code": "1512119600",
+  "date": "2026-09-15"
+ },
+ "response": {
+  "xml": "<?xml version='1.0' encoding='UTF-8'?><S:Envelope xmlns:S=\"http://schemas.xmlsoap.org/soap/envelope/\"><S:Body><ns0:goodsDescrForWsResponse xmlns:ns0=\"http://goodsNomenclatureForWS.ws.taric.dds.s/\"><return><result><request><goods_code>1512119600</goods_code><language_code>en</language_code><reference_date>2026-09-15</reference_date></request><data/></result></return></ns0:goodsDescrForWsResponse></S:Body></S:Envelope>"
+ },
+ "recorded_at": "2026-10-19T18:13:00.817764Z"
+}
