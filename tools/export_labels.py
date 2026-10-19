@@ -15,7 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOGUES = ROOT / "frontend" / "src" / "i18n"
 TARGET = ROOT / "backend" / "src" / "docuai" / "export" / "labels.json"
 LOCALES = ("bg", "en")
-PREFIXES = ("field.", "document.type.", "status.", "severity.", "export.")
+PREFIXES = (
+    "field.", "document.type.", "document.page", "status.", "severity.", "export.", "preparation.",
+)  # fmt: skip
 
 
 def wanted(key: str) -> bool:

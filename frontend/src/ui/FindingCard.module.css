@@ -33,6 +33,16 @@
   background: var(--color-action-subtle);
 }
 
+/* Keyboard focus (J/K or Tab) rings the whole card, not just its header (DESIGN.md §10). */
+.card:has(.header:focus-visible) {
+  outline: var(--size-focus-ring) solid var(--color-action);
+  outline-offset: var(--size-focus-ring);
+}
+
+.header:focus-visible {
+  outline: none;
+}
+
 .header {
   display: grid;
   grid-template-columns: auto 1fr;

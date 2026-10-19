@@ -1,6 +1,7 @@
 """Excel and PDF exports: the five tables, in bg or en, numbers kept as numbers."""
 
 import io
+from datetime import date
 from decimal import Decimal
 
 import pypdfium2 as pdfium
@@ -10,6 +11,7 @@ from openpyxl import load_workbook
 from docuai.checks.catalogue import load_tolerances
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import load_precedence
+from docuai.draft.preparation import DocumentReading, ModelUse, preparation
 from docuai.export.excel import write_excel
 from docuai.export.pdf import write_pdf
 from docuai.export.summary import summarize
@@ -62,6 +64,25 @@ def test_pdf_opens_with_the_draft_notice_and_findings() -> None:
     assert "Not a filing" in first
     assert "No transport document" in first
     assert len(pdf) == 5  # cover with findings, header, lines, value, documents
+
+
+def test_pdf_page_one_shows_how_the_draft_was_prepared() -> None:
+    projected = state()
+    prepared = preparation(
+        projected,
+        (DocumentReading(document_id="inv", first_page=1, last_page=2, text_sources=("ocr",)),),
+        taric_date=date(2026, 10, 1),
+        extractor_versions=("invoice:abc123",),
+        models=(ModelUse(stage="extract", provider="anthropic", model="claude-test"),),
+    )
+    pdf = pdfium.PdfDocument(write_pdf(summarize(projected, "en", prepared), "en"))
+    first = pdf[0].get_textpage().get_text_range()
+    expected = (
+        "How this draft was prepared", "Invoice p1", "· OCR", "2026-10-01", "invoice:abc123",
+        "anthropic · claude-test", "No transport document",
+    )  # fmt: skip
+    for text in expected:
+        assert text in first
 
 
 def test_bulgarian_pdf_keeps_cyrillic() -> None:

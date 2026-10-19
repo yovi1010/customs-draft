@@ -180,6 +180,15 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - A body: what each source says, and which value the draft used and why.
   - Up to 3 actions, the first being the recommended one.
   - States: default, selected, resolved (collapses to one line with "Undo").
+  - Keyboard focus (Tab, or `J`/`K` in the queue) rings the whole card with the focus ring, not just its header. On the focused card, `Enter` keeps the draft's value (§9).
+- **PreparationSummary.** "How this draft was prepared" (ARCHITECTURE.md §5.6), the first thing in the attention pane; the PDF export prints the same content on page 1.
+  - A native `<details>` on `--color-canvas` with a border, collapsed by default: a chevron, the title (`--text-sm`, 600) and one muted line ("3 documents · 2 fields missing").
+  - Expanded: labelled groups (uppercase `--text-xs` muted titles), each a list of label and value rows: documents (type, how it was read as a muted note, pages), field counts (from documents, derived by rules, suggested, edited, missing), open decisions and checks, reference data (TARIC date, exchange rate with its source and date), versions (models per stage, extractor versions).
+  - Values are right-aligned with tabular numbers and formatted through `format.ts`. A group with no rows is left out.
+- **ShortcutList.** The keyboard shortcuts of a pane (§9), opened with `?` or the keyboard icon button next to the attention title (its tooltip says "Press ? for keyboard shortcuts").
+  - A surface card with `--shadow-card`: a title, a close button (×), then one row per shortcut: keys on the left as `Kbd` chips, what they do on the right (`--text-sm`).
+  - **Kbd:** one key, mono `--text-xs` on `--color-canvas`, with a `--color-border-strong` border that is thicker at the bottom. The inspector shows `1`–`3` as Kbd chips next to the first three candidates, so the shortcut is visible where it acts.
+  - Not a modal: it sits in the pane and does not trap focus; `Esc` or `?` closes it.
 - **GoodsTable.** The draft's goods table (§5): a sticky header on `--color-canvas`, cells holding ValueChips, numeric columns right-aligned, rows 48px. It scrolls inside its own border; an empty table shows one muted line ("No goods lines yet").
 - **ListRow.** One row in a list of things to open (the Inbox's packets): title, muted metadata (date), and a status label. "Needs attention" uses the attention colours as a pill; other statuses are muted text. The whole row is one link.
 - **Inspector.** Top to bottom:
@@ -276,6 +285,9 @@ The format follows the UI locale. The default is **bg**; **en** is also supporte
   | `E` | edit the selected field |
   | `/` | search lines |
   | `?` | show all shortcuts |
+
+  - Shortcuts never fire while the focus is in an input, a select or editable text, or with `Ctrl`, `Alt` or `Cmd` held. `Enter` on another button presses that button, as always.
+  - In the attention queue (ARCHITECTURE.md §5.2): `J`/`K` select and focus the next or previous finding; `1`–`3` use that candidate of the selected field (a `ChooseCandidate` command); `Enter` keeps the draft's value (`AcceptFinding`), and the next finding is selected; `E` focuses the inspector's value editor.
 
 - **Live updates.**
   - New values fade in, with one flash.

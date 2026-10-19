@@ -1,4 +1,5 @@
 import { CircleAlert, CircleDot, Info, OctagonAlert, type LucideIcon } from "lucide-react";
+import type { Ref } from "react";
 import { useT } from "../i18n/i18n";
 import { Button } from "./Button";
 import { cx } from "./cx";
@@ -21,6 +22,8 @@ export type FindingCardProps = {
   resolved?: boolean;
   onSelect?: () => void;
   onUndo?: () => void;
+  /** The header button, so keyboard navigation (J/K) can move focus to the card. */
+  headerRef?: Ref<HTMLButtonElement>;
 };
 
 const ICONS: Record<Severity, LucideIcon> = {
@@ -39,6 +42,7 @@ export function FindingCard({
   resolved = false,
   onSelect,
   onUndo,
+  headerRef,
 }: FindingCardProps) {
   const t = useT();
   const Icon = ICONS[severity];
@@ -58,7 +62,14 @@ export function FindingCard({
   }
   return (
     <article className={cx(styles.card, styles[severity], selected && styles.selected)}>
-      <button type="button" className={styles.header} aria-pressed={selected} onClick={onSelect}>
+      <button
+        ref={headerRef}
+        type="button"
+        data-finding-header=""
+        className={styles.header}
+        aria-pressed={selected}
+        onClick={onSelect}
+      >
         <Icon aria-hidden size={16} className={styles.icon} />
         <span className={styles.severity}>{t(`severity.${severity}`)}</span>
         <span className={styles.title}>{title}</span>
