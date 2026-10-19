@@ -79,11 +79,11 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 3. **Suggestion when no valid code exists** ([hs/suggest.py](backend/src/docuai/hs/suggest.py)). A fixed workflow, not a free agent:
    1. search the customs knowledge (EU section and chapter notes, CN explanatory notes, WCO explanatory notes, BTI rulings) by words and by meaning (multilingual vectors, so English descriptions also find German and French rulings);
    2. the model names up to 3 candidate headings, citing the passages;
-   3. code asks TARIC which 10-digit codes are declarable under them on the date; a candidate with none (an outdated or invented code) is widened 8 → 6 → 4 digits;
+   3. code asks TARIC which 10-digit codes are declarable under them on the date; a candidate with none (an outdated or invented code) is widened 8 → 6 → 4 digits. Because the web service answers one code at a time, the codes under a candidate are found by trying its possible endings (every ending for a 6-digit code); the clean alternative, importing the TARIC nomenclature in bulk, is still open;
    4. the model ranks up to 3 of those codes, citing passages and saying what would make another code apply;
    5. code keeps only codes TARIC offered and citations to passages that were shown.
 
-   The first code fills the line with status *check* and source "suggestion"; the inspector shows all three with reasoning and sources, and "Use this" switches. Measured on 58 goods lines: the exact 10-digit code in 90% of attempts ([bakeoff-m1.md](docs/decisions/bakeoff-m1.md)).
+   The first code fills the line with status *check* and source "suggestion"; the inspector shows all three with reasoning and sources, and "Use this" switches. Measured on 58 goods lines, 3 attempts each: the exact 10-digit code in 159 of 174 attempts (91%) ([bakeoff-m1.md](docs/decisions/bakeoff-m1.md)).
 4. **Measures.** For each code and origin, TARIC's measures on the date give the duty rates and the supplementary unit.
 
 ### Customs value (UCC Art. 70 and 71)
