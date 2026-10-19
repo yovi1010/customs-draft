@@ -491,12 +491,6 @@ export interface components {
             /** Sender Code */
             sender_code?: string | null;
         };
-        /** CorrectedPacket */
-        CorrectedPacket: {
-            /** Corrections */
-            corrections: number;
-            packet: components["schemas"]["PacketSummary"];
-        };
         /**
          * ConditionOption
          * @description One way to meet a TARIC condition: every listed document together (a permutation).
@@ -509,6 +503,12 @@ export interface components {
              * @default false
              */
             unchecked: boolean;
+        };
+        /** CorrectedPacket */
+        CorrectedPacket: {
+            /** Corrections */
+            corrections: number;
+            packet: components["schemas"]["PacketSummary"];
         };
         /**
          * DeclarationItem

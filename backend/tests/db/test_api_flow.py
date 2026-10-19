@@ -231,11 +231,13 @@ def deps(tmp_path: Path) -> PipelineDeps:
     return PipelineDeps(
         storage=LocalDiskStorage(tmp_path / "files"), ocr=NoOcr(),
         segment=LlmRole(client=llm, model="s"), extract=LlmRole(client=llm, model="e"),
+        services=LlmRole(client=llm, model="v"),
         hs=LlmRole(client=llm, model="h"), knowledge=RecordedKnowledge(None, recorder, replay),
         precedence=load_precedence(), tolerances=load_tolerances(), template=load_template(),
         taric=TaricClient(recorder=recorder, mode=replay),
         rates=RatesClient(recorder=recorder, mode=replay),
         supplementary=SupplementaryClient(recorder=recorder, mode=replay),
+        conditions=ConditionsClient(recorder=recorder, mode=replay),
     )  # fmt: skip
 
 
