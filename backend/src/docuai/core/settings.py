@@ -49,6 +49,9 @@ class Settings(BaseSettings):
     hs_model: str = "anthropic:claude-haiku-5-5"
     # Knowledge sources the HS suggester doesn't see, e.g. ["wco_note"] (§17.2).
     hs_sources_off: frozenset[str] = frozenset()
+    # Local multilingual model for meaning search (llm/embeddings.py); its size is fixed by
+    # migration 0006, so another model with another size needs a new migration.
+    hs_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
     @field_validator("segment_model", "extract_model", "hs_model")
     @classmethod

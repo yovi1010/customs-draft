@@ -2,8 +2,10 @@
 
 Two things on top of the store: sources switched off in config are never searched or
 shown, and every lookup is recorded like a provider call, so a corpus run replays the
-same passages without the database. In the app the recorder is the company's stage
-cache; after re-importing a source, its cached lookups are stale until cleared.
+same passages without the database. A search is keyed by its retriever too (words, or
+words plus an embedding model), so changing the retriever never replays stale results.
+In the app the recorder is the company's stage cache; after re-importing a source, its
+cached lookups are stale until cleared.
 """
 
 from collections.abc import Awaitable, Callable
@@ -24,8 +26,10 @@ class RecordedKnowledge:
         recorder: Recorder,
         mode: RecordingMode,
         sources_off: frozenset[str] = frozenset(),
+        retriever: str = "words",
     ) -> None:
         self._store = store
+        self._retriever = retriever  # how the store ranks (words, or words + a model)
         self._recorder = recorder
         self._mode = mode
         self._off = sources_off
@@ -42,7 +46,7 @@ class RecordedKnowledge:
         if not kept:
             return ()
         request: dict[str, JsonValue] = {
-            "op": "search", "query": query, "sources": list(kept),
+            "op": "search", "retriever": self._retriever, "query": query, "sources": list(kept),
             "code_prefix": code_prefix, "limit": limit,
         }  # fmt: skip
 

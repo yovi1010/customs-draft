@@ -1,9 +1,11 @@
 """The HS knowledge store: replaced per source, searched by words and codes, notes by code."""
 
+from collections.abc import Sequence
 from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from docuai.db.tables import EMBEDDING_DIMENSIONS
 from docuai.hs.knowledge import KnowledgeSource, Passage
 from docuai.jobs.hs_knowledge import PostgresKnowledge
 
@@ -60,3 +62,38 @@ async def test_replacing_a_source_leaves_the_others(engine: AsyncEngine) -> None
     await knowledge.replace_source("bti", ())
     assert await knowledge.search("perlite", sources=("bti",)) == ()
     assert await knowledge.search("perlite", sources=("wco_note", "cn_note"))
+
+
+class Topics:
+    """A fake embedder: one axis per topic word, so meaning is checkable by hand."""
+
+    model = "topics"
+    AXES = (("perlite", "perlit", "filtre"), ("valve", "ventil"), ("polymer", "vinyl"))
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        found = []
+        for text in texts:
+            low = text.lower()
+            vector = [float(any(word in low for word in axis)) for axis in self.AXES]
+            found.append([*vector, 0.1] + [0.0] * (EMBEDDING_DIMENSIONS - 4))
+        return found
+
+
+async def test_meaning_finds_a_ruling_in_another_language(engine: AsyncEngine) -> None:
+    sessions = async_sessionmaker(engine, class_=AsyncSession)
+    await PostgresKnowledge(sessions).replace_source(
+        "bti",
+        (
+            *RULINGS,
+            passage("bti", "BTI DE", ("6806209000",), "Geblähter Perlit als Filtrierhilfe."),
+        ),
+    )
+    knowledge = PostgresKnowledge(sessions, Topics())
+    pending = await knowledge.without_embedding(10)
+    vectors = await Topics().embed([text for _, text in pending])
+    await knowledge.set_embeddings([(pid, v) for (pid, _), v in zip(pending, vectors, strict=True)])
+    assert await knowledge.without_embedding(10) == []
+    found = await knowledge.search("Expanded Perlite", sources=("bti",), limit=3)
+    assert "BTI DE" in [p.reference for p in found]  # shares no word with the query
+    assert knowledge.retriever == "words+topics"
+    assert PostgresKnowledge(sessions).retriever == "words"

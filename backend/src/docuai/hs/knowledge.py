@@ -6,6 +6,7 @@ applies to (a section's notes apply to its chapters). The store behind ``Knowled
 lives in ``db``; the HS suggester only sees this interface.
 """
 
+from collections.abc import Sequence
 from datetime import date
 from typing import Literal, Protocol
 
@@ -34,6 +35,14 @@ class Passage(BaseModel):
     valid_to: date | None = None
 
 
+class Embedder(Protocol):
+    """Text to vectors for meaning search (llm/embeddings.py)."""
+
+    model: str
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]: ...
+
+
 class KnowledgeSearch(Protocol):
     async def search(
         self,
@@ -43,7 +52,8 @@ class KnowledgeSearch(Protocol):
         code_prefix: str = "",
         limit: int = 10,
     ) -> tuple[Passage, ...]:
-        """Full-text search, best first; ``code_prefix`` keeps passages under that code."""
+        """Best matches first (by words, and by meaning when the store has vectors);
+        ``code_prefix`` keeps passages under that code."""
         ...
 
     async def notes_for(self, code: str) -> tuple[Passage, ...]:

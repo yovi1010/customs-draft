@@ -15,6 +15,7 @@ from docuai.jobs.hs_knowledge import PostgresKnowledge
 from docuai.jobs.pipeline import LlmRole, PipelineDeps
 from docuai.llm.anthropic import AnthropicMessages
 from docuai.llm.client import LlmClient
+from docuai.llm.embeddings import LocalEmbedder
 from docuai.llm.interface import LlmProvider
 from docuai.llm.mistral import MistralChat
 from docuai.llm.openai import OpenAiResponses
@@ -69,8 +70,9 @@ def llm_role(settings: Settings, ref: str, recorder: Recorder, mode: RecordingMo
 
 def knowledge(settings: Settings, recorder: Recorder, mode: RecordingMode) -> RecordedKnowledge:
     """The HS knowledge store (Postgres), recorded; it is only opened for a live lookup."""
+    store = PostgresKnowledge(get_sessionmaker(), LocalEmbedder(settings.hs_embedding_model))
     return RecordedKnowledge(
-        PostgresKnowledge(get_sessionmaker()), recorder, mode, settings.hs_sources_off
+        store, recorder, mode, settings.hs_sources_off, retriever=store.retriever
     )
 
 

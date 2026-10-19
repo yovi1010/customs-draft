@@ -13,6 +13,7 @@ the migration rejects UPDATE on them.
 from datetime import date, datetime
 from decimal import Decimal
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
@@ -40,6 +41,9 @@ NAMING = {
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
 }
+
+
+EMBEDDING_DIMENSIONS = 384  # hs_embedding_model's size (migration 0006)
 
 
 class Base(DeclarativeBase):
@@ -263,8 +267,14 @@ class HsPassage(Base):
     search: Mapped[str] = mapped_column(
         TSVECTOR, Computed("to_tsvector('simple', title || ' ' || text)", persisted=True)
     )
+    # Meaning search (migration 0006): filled by tools/hs_embed.py, null until then.
+    embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIMENSIONS))
     __table_args__ = (
         UniqueConstraint("source", "reference"),
         Index("ix_hs_passages_search", "search", postgresql_using="gin"),
         Index("ix_hs_passages_codes", "codes", postgresql_using="gin"),
-    )
+        Index(
+            "ix_hs_passages_embedding", "embedding", postgresql_using="hnsw",
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
+    )  # fmt: skip

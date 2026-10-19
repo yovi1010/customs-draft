@@ -160,3 +160,26 @@ extract replayed from the decided pair's recordings; Mistral and OpenAI blocked.
 
 **Decision:** `DOCUAI_HS_MODEL=anthropic:claude-haiku-5-5` provisionally, until a
 stronger model can be compared.
+
+## HS knowledge: word search plus meaning search (2026-10-19)
+
+All 318,226 passages now have a vector from a local multilingual model
+(paraphrase-multilingual-MiniLM-L12-v2 through fastembed, 384 dimensions; about 3 hours
+on a laptop CPU). Search merges word matches and meaning matches by reciprocal rank.
+
+| Retrieval | Commodity codes exact | BG415A complete |
+|---|---|---|
+| words only | 10/11 | 6/7 |
+| words + meaning | 9/11 | 6/7 |
+
+- The one difference is the soap-noodles line: Haiku chose 3401209000 (soap "in liquid or
+  paste form", per the CN note it cited) while its own reasoning says that subheading is
+  for liquids. Three earlier calls on this line chose the filed 3401201000. One sample
+  per line can't tell model noise from a retrieval effect.
+- Meaning search finds more German rulings for "Expanded Perlite" (DEBTI15638/23-1,
+  DEBTI17497/24-1) and the CN note for 6806 20 10. For the HDPE line ("PE - HDPE PIPE -
+  HOSTALEN CRP100 BLACK", mostly a brand) its notes are worse (copper, wood).
+- Three lines are too few to decide. An HS evaluation set (real goods descriptions with
+  known codes, several samples per line) is the next step before tuning retrieval.
+
+**Decision:** keep both lists (the architecture's design); measure on an HS evaluation set.

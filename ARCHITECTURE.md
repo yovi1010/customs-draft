@@ -495,7 +495,7 @@ It does not come from letting a model decide the process. A fixed workflow gives
 | Source | Access |
 |---|---|
 | packet documents | the whole document in context, with line ids (no retrieval) |
-| CN nomenclature, section/chapter notes, explanatory notes, BTI, classification regulations | RAG (keyword + embeddings, pgvector), cited by id |
+| CN nomenclature, section/chapter notes, explanatory notes, BTI, classification regulations | RAG, cited by id: Postgres full-text search plus meaning search over multilingual vectors (pgvector, HNSW), merged by reciprocal rank (`jobs/hs_knowledge.py`). Vectors come from a local model (`hs_embedding_model`, paraphrase-multilingual-MiniLM-L12-v2 through fastembed), filled by `poe hs-embed`. |
 | TARIC measures, duty rates, supplementary units, exchange rates, code lists | exact lookups (API or synced tables), never RAG |
 | company memory | exact lookup (supplier + article), then similarity on the description |
 
@@ -579,6 +579,7 @@ Counts per category per extractor version show which component to improve. An ad
 - Python 3.12, FastAPI, Pydantic v2.
 - SQLAlchemy 2 (async) + asyncpg, Alembic migrations.
 - PostgreSQL 16 for data, the job queue, LISTEN/NOTIFY, and pgvector (the customs knowledge index for the HS agent).
+- fastembed (ONNX runtime) for local multilingual embeddings of the HS knowledge; no provider, no key.
 - PDFium (pypdfium2) for the text layer and page rendering; Pillow for images. Both permissively licensed (PyMuPDF, AGPL, was replaced in M1).
 - Mistral OCR for scans.
 - lxml for XML/XSD.

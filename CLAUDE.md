@@ -79,6 +79,7 @@ uv run poe synth        # render corpus/synthetic/specs/*.yaml into synthetic pa
 uv run poe corpus-synthetic  # score the synthetic packets on their own (add --live to record)
 uv run poe seed-cache    # load the corpus recordings into the app cache (dropping corpus files then costs nothing)
 uv run poe hs-import     # import HS knowledge (notes, CN notes, BTI) from ../customs_automation into hs_passages
+uv run poe hs-embed      # fill the knowledge vectors with the local model (about 3 h for all; resumable)
 
 ## Definition of done
 
