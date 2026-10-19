@@ -1,0 +1,71 @@
+# The quality gates (CLAUDE.md "Commands") on every push and pull request.
+# Not here: the corpus run (real documents and recordings stay on the developer's machine
+# until anonymised) and the /design screenshots (web-e2e: the approved images are Windows
+# renders, so they are compared locally).
+name: gates
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: docuai
+          POSTGRES_PASSWORD: docuai
+          POSTGRES_DB: docuai
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U docuai -d docuai"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: |
+          uv sync --locked
+          uv run poe web-install
+
+      - name: Backend gates
+        run: |
+          uv run poe lint
+          uv run poe format-check
+          uv run poe typecheck
+          uv run poe imports
+          uv run poe file-size
+          uv run poe no-regex
+          uv run poe corpus-check
+          uv run poe api-types-check
+          uv run poe export-labels-check
+
+      - name: Tests
+        run: uv run poe test
+
+      - name: Postgres tests
+        run: uv run poe test-db
+
+      - name: Frontend gates
+        run: |
+          uv run poe web-typecheck
+          uv run poe web-lint
+          uv run poe web-test
