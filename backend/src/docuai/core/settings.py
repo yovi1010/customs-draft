@@ -35,6 +35,11 @@ class Settings(BaseSettings):
         default=None, validation_alias=AliasChoices("OPENAI_API_KEY", "DOCUAI_OPENAI_API_KEY")
     )
     openai_base_url: str = "https://api.openai.com/v1"
+    anthropic_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("ANTHROPIC_API_KEY", "DOCUAI_ANTHROPIC_API_KEY"),
+    )
+    anthropic_base_url: str = "https://api.anthropic.com"
     ocr_model: str = "mistral-ocr-latest"
     # LLM roles are "provider:model" (docs/decisions/bakeoff-m1.md).
     segment_model: str = "mistral:mistral-medium-latest"

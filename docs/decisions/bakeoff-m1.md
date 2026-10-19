@@ -110,3 +110,30 @@ cited on its own line (`unit_line`). All pairs re-recorded on the same OCR text.
   stays unresolved.
 - **OCR comparison** (a vision model reading page images, LlamaParse later) is not done.
 - **Holdout packets** are scored only at the end of the milestone.
+
+## Claude Haiku 5.5 (2026-10-19)
+
+New adapter `anthropic:` (Messages API, official SDK, JSON-schema output, adaptive thinking
+at the default effort). Same prompts (`extract_invoice.v2`) and OCR text; Mistral and OpenAI
+were blocked during the run, so every segment call that was not Haiku came from recordings.
+
+| Segment | Extract | Fields | Doc types | HS exact | Input tok | Output tok |
+|---|---|---|---|---|---|---|
+| mistral-medium | mistral-large (current) | **0.917** | **0.859** | **8/11** | 307k | 27k |
+| mistral-medium | claude-haiku-5-5 | 0.862 | **0.859** | 2/11 | 472k | 64k |
+| claude-haiku-5-5 | claude-haiku-5-5 | 0.862 | 0.788 | 2/11 | 599k | 83k |
+
+- Most of the gap is one known pattern: Haiku follows the "never use a value from another
+  row" rule strictly, like gpt-5.5. `mx-expandable-polystyrene-sea-2023` prints one HS code
+  (`39031100`) and per-row package counts in places Haiku doesn't attach to every row, so it
+  loses 5 codes and 6 package counts. mistral-large and gpt-5.4-mini copy them.
+  Spreading a single printed code over the rows is a code decision (as for masses in
+  `154414c`), not a model choice.
+- Other differences: `packages_kind` and an `EXW` incoterm missed on two packets, one
+  wrong package count (17 for 935) that raises a forbidden MASS-02.
+- Segmentation with Haiku is clearly worse (0.788 against 0.859).
+- Output tokens include thinking. Estimated cost of both runs together: under US$0.20 at
+  $0.10 / $0.50 per million tokens.
+
+**Decision:** unchanged. Haiku 5.5 is the cheapest candidate and worth re-running once the
+single-printed-code rule is in code; it is not used for segmentation.

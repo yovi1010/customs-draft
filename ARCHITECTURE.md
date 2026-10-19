@@ -446,7 +446,7 @@ On the corpus it is measured now as precision: the share of raised rules (per pa
 
 ## 10. LLM usage
 
-- **One provider interface** (`llm/`). Adapters: Mistral chat completions and OpenAI Responses, both with strict JSON-schema output. Each pipeline role (segment, extract) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`); `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
+- **One provider interface** (`llm/`). Adapters: Mistral chat completions, OpenAI Responses and Anthropic Messages (official SDK), all with JSON-schema structured output. Each pipeline role (segment, extract) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`); `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
   - **Structured outputs only:** JSON schema generated from the Pydantic model.
   - The interface **never silently drops a parameter**. An unsupported parameter raises an error.
 - **One model per task, set in config:**
@@ -703,7 +703,7 @@ Each lesson maps to a rule above.
 | Hosting | One VPS for the pilot, running everything in `docker compose` (postgres, api, worker, web). Kept portable for a later move: stateless containers, Postgres, and a storage interface that can switch to S3-compatible storage. |
 | Code lists | Built from public sources, with no MISV specification package available (§17.1) |
 | HS knowledge | BTI, legal notes and CN explanatory notes are indexed. WCO explanatory notes are indexed too, for the demo and evaluation (§17.2). |
-| Providers (2026-10-16) | Documents may go to Mistral and OpenAI; no EU-only requirement for the prototype. Azure Document Intelligence and Google Document AI are out of scope; LlamaParse may be tried later. |
+| Providers (2026-10-16) | Documents may go to Mistral, OpenAI and Anthropic (2026-10-19); no EU-only requirement for the prototype. Azure Document Intelligence and Google Document AI are out of scope; LlamaParse may be tried later. |
 | PDF library (2026-10-16) | No AGPL dependencies: PDFium (pypdfium2) instead of PyMuPDF. |
 
 ### 17.1 Code lists without the MISV specification package

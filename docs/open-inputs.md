@@ -8,7 +8,7 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 
 ## Decided 2026-10-16
 
-- **Providers:** documents may be sent to Mistral and OpenAI (no EU-only requirement for the prototype). Azure Document Intelligence and Google Document AI are out of scope. LlamaParse is a candidate to try later.
+- **Providers:** documents may be sent to Mistral, OpenAI and Anthropic (Anthropic added 2026-10-19 for the Claude Haiku 5.5 comparison; no EU-only requirement for the prototype). Azure Document Intelligence and Google Document AI are out of scope. LlamaParse is a candidate to try later.
 - **PDF library:** no AGPL dependencies; PyMuPDF was replaced by PDFium.
 - **Intermittent gate failure:** found and fixed. Storage keys were checked with `Path.resolve()`, which on Windows can fail while a parallel write replaces the same file.
 

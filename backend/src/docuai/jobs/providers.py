@@ -10,6 +10,7 @@ from docuai.draft.template import load_template
 from docuai.ingest.mistral_ocr import MistralOcr
 from docuai.ingest.storage import LocalDiskStorage, Storage
 from docuai.jobs.pipeline import LlmRole, PipelineDeps
+from docuai.llm.anthropic import AnthropicMessages
 from docuai.llm.client import LlmClient
 from docuai.llm.interface import LlmProvider
 from docuai.llm.mistral import MistralChat
@@ -51,6 +52,10 @@ def llm_role(settings: Settings, ref: str, recorder: Recorder, mode: RecordingMo
     elif provider_name == "openai":
         provider = OpenAiResponses(
             api_key=settings.openai_api_key, base_url=settings.openai_base_url
+        )
+    elif provider_name == "anthropic":
+        provider = AnthropicMessages(
+            api_key=settings.anthropic_api_key, base_url=settings.anthropic_base_url
         )
     else:
         raise ValueError(f"unknown LLM provider {provider_name!r} in {ref!r}")
