@@ -1,0 +1,22 @@
+# TARIC measure conditions and the packet's documents (ARCHITECTURE.md §4.1). Rule data,
+# read by draft/conditions.py. Verify with a broker.
+version: 1
+
+# A condition is a requirement when TARIC's action for "none of the options met" is one
+# of these: the goods can't be imported without one of its documents. Conditions whose
+# fallback only changes the duty (a preference, a quota, an additional duty) are not.
+#   04 entry into free circulation not allowed · 06 import not allowed
+#   08 declared subheading not allowed · 09 import/export not allowed after control
+required_when_otherwise: ["04", "06", "08", "09"]
+
+# TARIC certificate types (the code's first letter) that are the declarant's own statement
+# in DE 12 03, e.g. Y929 "goods not concerned", rather than a document in the packet.
+statement_types: ["Y"]
+
+# TARIC document code -> the packet document types that are that document. A code that
+# isn't listed can't be found in the packet; it is named as required, never assumed.
+documents:
+  N851: [phytosanitary_certificate]  # phytosanitary certificate
+  N954: [eur1]                       # movement certificate EUR.1
+  N955: [eur_med]                    # movement certificate EUR-MED
+  N864: [origin_declaration]         # invoice declaration / origin declaration

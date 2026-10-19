@@ -1,0 +1,1312 @@
+{
+ "kind": "xi",
+ "key": "dd2cf50b9eaf8f00df5ef1fb8c5bdc6df84d3b3e33c3e75f63eb419f009c3633",
+ "request": {
+  "op": "measure_conditions",
+  "code": "4403110000",
+  "date": "2026-10-15"
+ },
+ "response": {
+  "found": true,
+  "measures": [
+   {
+    "areas": [
+     "1007",
+     "EU"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U090"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "U091"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U090",
+       "description": "Movement certificate EUR. 1 or Movement certificate EUR-MED (under the condition that in box 7 the remark \"no cumulation applied\" is marked with a cross) stating European Community origin, in the context of the agreement between the European Union and the Swiss Confederation"
+      },
+      {
+       "code": "U091",
+       "description": "Invoice declaration or Invoice declaration EUR-MED (under the condition the declaration contains the remark \"no cumulation applied\"), stating European Community origin, in the context of the agreement between the European Union and the Swiss Confederation"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "117",
+     "description": "Suspension - goods for certain categories of ships, boats and other vessels and for drilling or production platforms",
+     "options": [
+      {
+       "documents": [
+        "C990"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "C990",
+       "description": "End use authorisation ships and platforms (Column 8c, Annex A of Delegated Regulation (EU) 2015/2446)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "710",
+     "description": "Import control - CITES",
+     "options": [
+      {
+       "documents": [
+        "C400"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y900"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C400",
+       "description": "Presentation of the required \"CITES\" certificate"
+      },
+      {
+       "code": "Y900",
+       "description": "Declared goods do not belong to the Washington Convention (CITES)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "2012",
+     "EU",
+     "IS",
+     "LI",
+     "NO"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y021"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y021",
+       "description": "Request for EEA preferential treatment"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "4002",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "GA",
+     "GD",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MG",
+     "MH",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "415",
+     "description": "Official control - plants",
+     "options": [
+      {
+       "documents": [
+        "C085"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y146"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y979"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y171"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C085",
+       "description": "Common Health Entry Document for Plants and Plant Products (CHED-PP) (as set out in Part 2, Section C of Annex II to Commission Implementing Regulation (EU) 2019/1715 (OJ L 261))"
+      },
+      {
+       "code": "Y146",
+       "description": "Exemption for products intended for scientific purposes in accordance with Article 48(1) of Regulation (EU) 2016/2031"
+      },
+      {
+       "code": "Y979",
+       "description": "Exemption from official controls for plants, other than plants for planting, plant products and other objects, which form part of passengers’ personal luggage and are intended for personal consumption or use (Regulation (EU) 2019/2122 Article 7d)"
+      },
+      {
+       "code": "Y171",
+       "description": "Goods with third country origin coming from Switzerland, according to the relevant EU legislation."
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "4010",
+     "CA",
+     "GB",
+     "US",
+     "VN"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "415",
+     "description": "Official control - plants",
+     "options": [
+      {
+       "documents": [
+        "C085"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y146"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y979"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y171"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C085",
+       "description": "Common Health Entry Document for Plants and Plant Products (CHED-PP) (as set out in Part 2, Section C of Annex II to Commission Implementing Regulation (EU) 2019/1715 (OJ L 261))"
+      },
+      {
+       "code": "Y146",
+       "description": "Exemption for products intended for scientific purposes in accordance with Article 48(1) of Regulation (EU) 2016/2031"
+      },
+      {
+       "code": "Y979",
+       "description": "Exemption from official controls for plants, other than plants for planting, plant products and other objects, which form part of passengers’ personal luggage and are intended for personal consumption or use (Regulation (EU) 2019/2122 Article 7d)"
+      },
+      {
+       "code": "Y171",
+       "description": "Goods with third country origin coming from Switzerland, according to the relevant EU legislation."
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "GH"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "770",
+     "description": "Import control of timber and timber products subject to the FLEGT licensing scheme-Ghana",
+     "options": [
+      {
+       "documents": [
+        "C690"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y070"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y057"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C690",
+       "description": "FLEGT import licence for timber"
+      },
+      {
+       "code": "Y070",
+       "description": "Exemption from the requirement of presenting FLEGT licence by virtue of Article 4.3 of Council Regulation (EC) No 2173/2005"
+      },
+      {
+       "code": "Y057",
+       "description": "Goods not requiring the presentation of a FLEGT import licence for timber"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "IL"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y864"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y864",
+       "description": "The proof of origin indicates that the production conferring originating status has not taken place in a location within the territories brought under Israeli administration since June 1967."
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "RU"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "415",
+     "description": "Official control - plants",
+     "options": [
+      {
+       "documents": [
+        "C085"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y146"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y979"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y171"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C085",
+       "description": "Common Health Entry Document for Plants and Plant Products (CHED-PP) (as set out in Part 2, Section C of Annex II to Commission Implementing Regulation (EU) 2019/1715 (OJ L 261))"
+      },
+      {
+       "code": "Y146",
+       "description": "Exemption for products intended for scientific purposes in accordance with Article 48(1) of Regulation (EU) 2016/2031"
+      },
+      {
+       "code": "Y979",
+       "description": "Exemption from official controls for plants, other than plants for planting, plant products and other objects, which form part of passengers’ personal luggage and are intended for personal consumption or use (Regulation (EU) 2019/2122 Article 7d)"
+      },
+      {
+       "code": "Y171",
+       "description": "Goods with third country origin coming from Switzerland, according to the relevant EU legislation."
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "RU"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "762",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "L142"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y874"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "L143"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y859"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "06"
+     ],
+     "certificates": [
+      {
+       "code": "L142",
+       "description": "Import authorisation by virtue of article 3i paragraph 3c of Council Regulation (EU) 833/2014"
+      },
+      {
+       "code": "Y874",
+       "description": "The prohibitions defined in article 3i.1 of Council Regulation (EU) No 833/2014 do not apply (see exemptions in article 3i.3aa)"
+      },
+      {
+       "code": "L143",
+       "description": "Import authorisation by virtue of article 12b.2 of Council Regulation (EU) 833/2014"
+      },
+      {
+       "code": "Y859",
+       "description": "Goods entered the territory of the customs union of the EU and presented to customs authorities prior to the entry into force or to applicability date of the present sanction, whichever is latest (see Article 12e of Regulation (EU) No 833/2014)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "TR"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "415",
+     "description": "Official control - plants",
+     "options": [
+      {
+       "documents": [
+        "C085"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y146"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y979"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y171"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C085",
+       "description": "Common Health Entry Document for Plants and Plant Products (CHED-PP) (as set out in Part 2, Section C of Annex II to Commission Implementing Regulation (EU) 2019/1715 (OJ L 261))"
+      },
+      {
+       "code": "Y146",
+       "description": "Exemption for products intended for scientific purposes in accordance with Article 48(1) of Regulation (EU) 2016/2031"
+      },
+      {
+       "code": "Y979",
+       "description": "Exemption from official controls for plants, other than plants for planting, plant products and other objects, which form part of passengers’ personal luggage and are intended for personal consumption or use (Regulation (EU) 2019/2122 Article 7d)"
+      },
+      {
+       "code": "Y171",
+       "description": "Goods with third country origin coming from Switzerland, according to the relevant EU legislation."
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "UA"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "760",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "Y997"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N864"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N954"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "06"
+     ],
+     "certificates": [
+      {
+       "code": "Y997",
+       "description": "Goods not originating from or destined to Crimea or Sevastopol (Articles 2 and 2b.1 of Council Regulation (EU) No 692/2014)"
+      },
+      {
+       "code": "N864",
+       "description": "Invoice declaration or origin declaration made out by any exporter on invoice or any other commercial document"
+      },
+      {
+       "code": "N954",
+       "description": "Movement certificate EUR.1"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "UA"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "762",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "Y984"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N954"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N864"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y984",
+       "description": "Goods not originating from or not destined for the non-government controlled areas of Ukraine in the oblasts of Donetsk, Kherson, Luhansk and Zaporizhzhia"
+      },
+      {
+       "code": "N954",
+       "description": "Movement certificate EUR.1"
+      },
+      {
+       "code": "N864",
+       "description": "Invoice declaration or origin declaration made out by any exporter on invoice or any other commercial document"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "US"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U190"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U190",
+       "description": "Proof of origin established in accordance with Article 6 of Regulation (EU) 2026/1455"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "VN"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "774",
+     "description": "Import control of timber and timber products subject to the FLEGT licensing scheme-Vietnam",
+     "options": [
+      {
+       "documents": [
+        "C690"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y070"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y057"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C690",
+       "description": "FLEGT import licence for timber"
+      },
+      {
+       "code": "Y070",
+       "description": "Exemption from the requirement of presenting FLEGT licence by virtue of Article 4.3 of Council Regulation (EC) No 2173/2005"
+      },
+      {
+       "code": "Y057",
+       "description": "Goods not requiring the presentation of a FLEGT import licence for timber"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "recorded_at": "2026-10-19T16:54:48.236057Z"
+}

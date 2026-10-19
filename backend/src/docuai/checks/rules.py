@@ -23,6 +23,8 @@ from docuai.checks.documents import (
     no_readable_files,
     no_transport_document,
     origin_disagrees_with_proof,
+    preference_without_proof,
+    required_document_missing,
 )
 from docuai.checks.tariff import (
     code_incomplete,
@@ -199,6 +201,8 @@ RULES: tuple[Rule, ...] = (
     Rule("VAL-02", Severity.DECISION, ("header.invoice_currency",), currencies_differ),
     Rule("DOC-01", Severity.CHECK, (), no_transport_document),
     Rule("ORG-01", Severity.DECISION, ("row.origin",), origin_disagrees_with_proof),
+    Rule("ORG-02", Severity.CHECK, ("row.preference",), preference_without_proof),
+    Rule("DOC-02", Severity.CHECK, ("row.commodity_code",), required_document_missing),
     Rule(
         "PTY-01",
         Severity.CHECK,

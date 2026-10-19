@@ -3,10 +3,11 @@
 from collections.abc import Iterator
 
 from docuai.checks.catalogue import CheckInput, Rule
-from docuai.checks.common import actions, ids
+from docuai.checks.common import KEEP_AS_IS, actions, ids
 from docuai.core.validators.eori import is_eori
 from docuai.draft.document_types import load_document_types
-from docuai.draft.findings import Finding
+from docuai.draft.findings import CommandTemplate, Finding, Severity
+from docuai.draft.taric import DocumentRequirement
 
 
 def no_transport_document(rule: Rule, data: CheckInput) -> Iterator[Finding]:
@@ -109,4 +110,80 @@ def no_goods_lines(rule: Rule, data: CheckInput) -> Iterator[Finding]:
             targets=("packet",),
             message_key=rule.message_key,
             params={"documents": str(len(invoices))},
+        )
+
+
+def required_document_missing(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """DOC-02: a TARIC condition requires a document that no packet document meets (§4.1).
+
+    One finding per declaration item (on its first line), listing each unmet condition's
+    options ("one of these"). It is information only when every unmet condition can also
+    be met by the declarant's statement (a Y-code) or by a condition no document shows.
+    """
+    unmet: dict[str, list[DocumentRequirement]] = {}
+    for requirement in data.draft.document_requirements:
+        if not requirement.met_by:
+            unmet.setdefault(requirement.line_key, []).append(requirement)
+    groups = [item.line_keys for item in data.draft.items] or [(k,) for k in unmet]
+    for line_keys in groups:
+        found = [r for key in line_keys for r in unmet.get(key, ())]
+        requirements = list({(r.condition, r.alternative): r for r in found}.values())
+        if not requirements:
+            continue
+        line = data.draft.line(line_keys[0])
+        field = line.fields.get("commodity_code") if line is not None else None
+        target = f"lines[{line_keys[0]}].commodity_code"
+        statement = all(r.alternative for r in requirements)
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=Severity.INFO if statement else rule.severity,
+            targets=(target,),
+            observation_ids=ids(field),
+            message_key=rule.message_key,
+            params={
+                "code": str(field.value) if field is not None and field.value else "",
+                "required": "; ".join(_options(r) for r in requirements),
+                "kind": "statement" if statement else "document",
+            },
+            actions=(CommandTemplate(kind="AcceptFinding", target=target, label_key=KEEP_AS_IS),),
+        )
+
+
+def _options(requirement: DocumentRequirement) -> str:
+    """'Import control of organic products: C644 / Y929' (codes of one option joined by +)."""
+    condition = requirement.condition
+    options = " / ".join("+".join(o.documents) for o in condition.options if o.documents)
+    return f"{condition.description}: {options}" if condition.description else options
+
+
+def preference_without_proof(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """ORG-02: a preference is claimed, and no proof of preferential origin is in the packet.
+
+    Claimed means a preference code (DE 14 11) that needs a proof of origin, or a
+    preferential duty in the estimate. An A.TR proves free circulation, not origin.
+    """
+    data_ = data.tolerances.for_rule(rule.rule_id)
+    if any(d.usable and d.doc_type in data_.document_types for d in data.documents):
+        return
+    duties = {d.line_key: d for d in data.draft.duties}
+    for line in data.draft.lines:
+        field = line.fields.get("preference")
+        duty = duties.get(line.line_key)
+        if field is not None and field.value is not None:
+            claimed = str(field.value) if str(field.value) in data_.codes else None
+        elif duty is not None and duty.preference and duty.measure_type in data_.measure_types:
+            claimed = f"{duty.measure_type} {duty.description}"
+        else:
+            claimed = None
+        if claimed is None:
+            continue
+        target = f"lines[{line.line_key}].preference"
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=(target,),
+            observation_ids=ids(field),
+            message_key=rule.message_key,
+            params={"preference": claimed},
+            actions=actions(target),
         )

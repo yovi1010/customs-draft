@@ -1,0 +1,1239 @@
+{
+ "kind": "xi",
+ "key": "3fffe1116badf9f5985daffcba00c81c1bff8737a08b87b341e252c6103107bc",
+ "request": {
+  "op": "measure_conditions",
+  "code": "0808108090",
+  "date": "2026-10-15"
+ },
+ "response": {
+  "found": true,
+  "measures": [
+   {
+    "areas": [
+     "1006",
+     "EU"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U088"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U088",
+       "description": "Origin declaration stating European Union origin, in the context of the Canada-European Union Comprehensive Economic and Trade Agreement (CETA)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [
+     "CH"
+    ],
+    "condition": {
+     "measure_type": "415",
+     "description": "Official control - plants",
+     "options": [
+      {
+       "documents": [
+        "C085"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y146"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y979"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y171"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C085",
+       "description": "Common Health Entry Document for Plants and Plant Products (CHED-PP) (as set out in Part 2, Section C of Annex II to Commission Implementing Regulation (EU) 2019/1715 (OJ L 261))"
+      },
+      {
+       "code": "Y146",
+       "description": "Exemption for products intended for scientific purposes in accordance with Article 48(1) of Regulation (EU) 2016/2031"
+      },
+      {
+       "code": "Y979",
+       "description": "Exemption from official controls for plants, other than plants for planting, plant products and other objects, which form part of passengers’ personal luggage and are intended for personal consumption or use (Regulation (EU) 2019/2122 Article 7d)"
+      },
+      {
+       "code": "Y171",
+       "description": "Goods with third country origin coming from Switzerland, according to the relevant EU legislation."
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [
+     "BY",
+     "RU"
+    ],
+    "condition": {
+     "measure_type": "695",
+     "description": "Additional duties",
+     "options": [
+      {
+       "documents": [
+        "Y155"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "01"
+     ],
+     "certificates": [
+      {
+       "code": "Y155",
+       "description": "Products exported directly or indirectly from the Russian Federation or Belarus"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1011",
+     "AD",
+     "AE",
+     "AF",
+     "AG",
+     "AI",
+     "AL",
+     "AM",
+     "AO",
+     "AQ",
+     "AR",
+     "AS",
+     "AU",
+     "AW",
+     "AZ",
+     "BA",
+     "BB",
+     "BD",
+     "BF",
+     "BH",
+     "BI",
+     "BJ",
+     "BL",
+     "BM",
+     "BN",
+     "BO",
+     "BQ",
+     "BR",
+     "BS",
+     "BT",
+     "BV",
+     "BW",
+     "BY",
+     "BZ",
+     "CA",
+     "CC",
+     "CD",
+     "CF",
+     "CG",
+     "CH",
+     "CI",
+     "CK",
+     "CL",
+     "CM",
+     "CN",
+     "CO",
+     "CR",
+     "CU",
+     "CV",
+     "CW",
+     "CX",
+     "DJ",
+     "DM",
+     "DO",
+     "DZ",
+     "EC",
+     "EG",
+     "EH",
+     "ER",
+     "ET",
+     "EU",
+     "FJ",
+     "FK",
+     "FM",
+     "FO",
+     "GA",
+     "GB",
+     "GD",
+     "GE",
+     "GH",
+     "GI",
+     "GL",
+     "GM",
+     "GN",
+     "GQ",
+     "GS",
+     "GT",
+     "GU",
+     "GW",
+     "GY",
+     "HK",
+     "HM",
+     "HN",
+     "HT",
+     "ID",
+     "IL",
+     "IN",
+     "IO",
+     "IQ",
+     "IR",
+     "IS",
+     "JM",
+     "JO",
+     "JP",
+     "KE",
+     "KG",
+     "KH",
+     "KI",
+     "KM",
+     "KN",
+     "KP",
+     "KR",
+     "KW",
+     "KY",
+     "KZ",
+     "LA",
+     "LB",
+     "LC",
+     "LI",
+     "LK",
+     "LR",
+     "LS",
+     "LY",
+     "MA",
+     "MD",
+     "ME",
+     "MG",
+     "MH",
+     "MK",
+     "ML",
+     "MM",
+     "MN",
+     "MO",
+     "MP",
+     "MR",
+     "MS",
+     "MU",
+     "MV",
+     "MW",
+     "MX",
+     "MY",
+     "MZ",
+     "NA",
+     "NC",
+     "NE",
+     "NF",
+     "NG",
+     "NI",
+     "NO",
+     "NP",
+     "NR",
+     "NU",
+     "NZ",
+     "OM",
+     "PA",
+     "PE",
+     "PF",
+     "PG",
+     "PH",
+     "PK",
+     "PM",
+     "PN",
+     "PS",
+     "PW",
+     "PY",
+     "QA",
+     "QP",
+     "QQ",
+     "QS",
+     "QU",
+     "QW",
+     "RU",
+     "RW",
+     "SA",
+     "SB",
+     "SC",
+     "SD",
+     "SG",
+     "SH",
+     "SL",
+     "SM",
+     "SN",
+     "SO",
+     "SR",
+     "SS",
+     "ST",
+     "SV",
+     "SX",
+     "SY",
+     "SZ",
+     "TC",
+     "TD",
+     "TF",
+     "TG",
+     "TH",
+     "TJ",
+     "TK",
+     "TL",
+     "TM",
+     "TN",
+     "TO",
+     "TR",
+     "TT",
+     "TV",
+     "TW",
+     "TZ",
+     "UA",
+     "UG",
+     "UM",
+     "US",
+     "UY",
+     "UZ",
+     "VA",
+     "VC",
+     "VE",
+     "VG",
+     "VI",
+     "VN",
+     "VU",
+     "WF",
+     "WS",
+     "XC",
+     "XK",
+     "XL",
+     "XS",
+     "YE",
+     "ZA",
+     "ZM",
+     "ZW"
+    ],
+    "excluded": [
+     "CH",
+     "IS",
+     "LI",
+     "NO"
+    ],
+    "condition": {
+     "measure_type": "750",
+     "description": "Import control of organic products",
+     "options": [
+      {
+       "documents": [
+        "C644"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "Y929"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "C644",
+       "description": "Certificate of inspection for organic products"
+      },
+      {
+       "code": "Y929",
+       "description": "Goods not concerned by Regulation (EU) 2018/848 (organic products)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "1098",
+     "AL",
+     "BA",
+     "ME",
+     "MK",
+     "XK",
+     "XS"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y085"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y085",
+       "description": "Goods imported in the framework of 'Autonomous trade measures'"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "5500",
+     "AR",
+     "BR",
+     "PY",
+     "UY"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U126"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U126",
+       "description": "Statement on origin (Article 3.16 of the EU-Mercosur Interim Trade Agreement)"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "AL"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y086"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y086",
+       "description": "Request for preferential treatment for Albania"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "AM"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "N954"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N864"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "N954",
+       "description": "Movement certificate EUR.1"
+      },
+      {
+       "code": "N864",
+       "description": "Invoice declaration or origin declaration made out by any exporter on invoice or any other commercial document"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "BA"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y087"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y087",
+       "description": "Request for preferential treatment for Bosnia and Hercegovina"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "IL"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y864"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y864",
+       "description": "The proof of origin indicates that the production conferring originating status has not taken place in a location within the territories brought under Israeli administration since June 1967."
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "ME"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y088"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y088",
+       "description": "Request for preferential treatment for Montenegro"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "MK"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y089"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y089",
+       "description": "Request for preferential treatment for the North Macedonia"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "UA"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "760",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "Y997"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N864"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N954"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "06"
+     ],
+     "certificates": [
+      {
+       "code": "Y997",
+       "description": "Goods not originating from or destined to Crimea or Sevastopol (Articles 2 and 2b.1 of Council Regulation (EU) No 692/2014)"
+      },
+      {
+       "code": "N864",
+       "description": "Invoice declaration or origin declaration made out by any exporter on invoice or any other commercial document"
+      },
+      {
+       "code": "N954",
+       "description": "Movement certificate EUR.1"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "UA"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "762",
+     "description": "Import control",
+     "options": [
+      {
+       "documents": [
+        "Y984"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N954"
+       ],
+       "unchecked": false
+      },
+      {
+       "documents": [
+        "N864"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "09"
+     ],
+     "certificates": [
+      {
+       "code": "Y984",
+       "description": "Goods not originating from or not destined for the non-government controlled areas of Ukraine in the oblasts of Donetsk, Kherson, Luhansk and Zaporizhzhia"
+      },
+      {
+       "code": "N954",
+       "description": "Movement certificate EUR.1"
+      },
+      {
+       "code": "N864",
+       "description": "Invoice declaration or origin declaration made out by any exporter on invoice or any other commercial document"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "US"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "U190"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "U190",
+       "description": "Proof of origin established in accordance with Article 6 of Regulation (EU) 2026/1455"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "XK"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y090"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y090",
+       "description": "Request for preferential treatment for the customs territory of Kosovo"
+      }
+     ]
+    }
+   },
+   {
+    "areas": [
+     "XS"
+    ],
+    "excluded": [],
+    "condition": {
+     "measure_type": "142",
+     "description": "Tariff preference",
+     "options": [
+      {
+       "documents": [
+        "Y091"
+       ],
+       "unchecked": false
+      }
+     ],
+     "otherwise": [
+      "07"
+     ],
+     "certificates": [
+      {
+       "code": "Y091",
+       "description": "Request for preferential treatment for Serbia"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "recorded_at": "2026-10-19T16:54:03.436619Z"
+}

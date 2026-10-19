@@ -78,6 +78,7 @@
           "gross_mass_kg": { "$ref": "#/$defs/decimal" },
           "commodity_code": { "$ref": "#/$defs/commodity_code" },
           "origin": { "$ref": "#/$defs/country" },
+          "preference": { "$ref": "#/$defs/code" },
           "packages_count": { "$ref": "#/$defs/count" },
           "supplementary_units": { "$ref": "#/$defs/decimal" }
         }

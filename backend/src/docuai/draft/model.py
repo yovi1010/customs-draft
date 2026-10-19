@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.findings import Finding
 from docuai.draft.hs import HsSuggestion
-from docuai.draft.taric import SupplementaryNeed
+from docuai.draft.taric import DocumentRequirement, ItemDocument, SupplementaryNeed
 from docuai.draft.valuation import Addition, LineDuty, Valuation
 
 # Numeric kinds hold Decimal (never float); everything else holds a normalised string.
@@ -163,6 +163,7 @@ class DeclarationItem(_Frozen):
     customs_value: Decimal | None = None  # national currency (draft/value.py)
     statistical_value: Decimal | None = None
     additions: tuple[Addition, ...] = ()  # summed per code and kind
+    documents: tuple[ItemDocument, ...] = ()  # documents meeting TARIC conditions (DE 12 03)
 
 
 class ImportDeclarationDraft(_Frozen):
@@ -174,6 +175,7 @@ class ImportDeclarationDraft(_Frozen):
     valuation: Valuation | None = None  # step 6, after commands (draft/value.py)
     duties: tuple[LineDuty, ...] = ()  # step 6, indicative (draft/duty.py)
     supplementary_needs: tuple[SupplementaryNeed, ...] = ()  # step 6 (draft/supplementary.py)
+    document_requirements: tuple[DocumentRequirement, ...] = ()  # step 7 (draft/conditions.py)
     hs_suggestions: tuple[HsSuggestion, ...] = ()  # alternatives for the inspector
 
     def line(self, line_key: str) -> GoodsLine | None:
