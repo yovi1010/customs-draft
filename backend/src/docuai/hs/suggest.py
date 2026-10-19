@@ -3,7 +3,10 @@
 1. Search: rulings and notes for the description (no model).
 2. Candidates: the model names up to 3 subheadings or CN codes, citing passages.
 3. Expand: for each candidate, the declarable TARIC codes under it and every note that
-   applies to it (no model).
+   applies to it (no model). A candidate with no declarable code on the date (a code from
+   an older CN, or one that never existed) is widened up the hierarchy (8 -> 6 -> 4
+   digits) to the first level that has some, and the list says so; a 10-digit candidate
+   is read as its CN code.
 4. Choose: the model ranks up to 3 of those declarable codes, citing passages.
 Code then keeps only codes TARIC offered and citations to passages that were shown, and
 counts the retrieved rulings under each code's subheading as its support. Prompts never
@@ -31,8 +34,10 @@ PARAMS = GenerationParams(max_output_tokens=4000)
 RULINGS = 8
 NOTES = 6
 PASSAGE_CHARS = 1500  # a long explanatory note is cut; its reference stays citable
-CANDIDATE_DIGITS = (6, 8)
+CANDIDATE_DIGITS = (6, 8, 10)
+WIDER_DIGITS = (6, 4)
 MAX_CODES = 3
+MAX_OFFERED = 30  # declarable codes shown for one line (a widened heading can have many)
 NOTE_SOURCES: tuple[KnowledgeSource, ...] = ("legal_note", "cn_note", "wco_note")
 
 
@@ -46,7 +51,7 @@ class GoodsToClassify(BaseModel):
 
 class DeclarableCodes(Protocol):
     async def under(self, code: str, on: date) -> tuple[GoodsCode, ...]:
-        """The declarable 10-digit codes under a 6- or 8-digit code on that date."""
+        """The declarable 10-digit codes under a 4-, 6- or 8-digit code on that date."""
         ...
 
 
@@ -80,7 +85,7 @@ def suggester_version(model: str) -> str:
                 schema_hash(strict_schema(HsChoice)),
             ],
             "model": model,
-            "budgets": [RULINGS, NOTES, PASSAGE_CHARS],
+            "budgets": [RULINGS, NOTES, PASSAGE_CHARS, MAX_OFFERED],
         }
     )
     return f"hs_suggest.v1:{config[:12]}"
@@ -105,13 +110,20 @@ async def suggest_codes(
         response_model=HsCandidates,
         params=PARAMS,
     )
-    candidates = [c.code for c in found.candidates if _digits_ok(c.code)][:MAX_CODES]
+    candidates = [c.code[:8] for c in found.candidates if _digits_ok(c.code)][:MAX_CODES]
     codes: dict[str, GoodsCode] = {}
+    rows: list[str] = []
     applying: list[Passage] = []
     for candidate in candidates:
-        for goods_code in await declarable.under(candidate, on):
-            codes.setdefault(goods_code.code, goods_code)
-        applying += [p for p in await knowledge.notes_for(candidate) if p not in applying]
+        level, under = await _expand(candidate, declarable, on)
+        new = [c for c in under if c.code not in codes][: MAX_OFFERED - len(codes)]
+        if level != candidate and new:
+            rows.append(
+                f"{candidate}: no declarable code on {on}; the codes under {level} instead:"
+            )
+        rows += [f"{c.code} {c.description}" for c in new]
+        codes |= {c.code: c for c in new}
+        applying += [p for p in await knowledge.notes_for(level) if p not in applying]
     version = suggester_version(model)
     if not codes:
         return HsSuggestion(line_key=goods.line_key, suggester_version=version, codes=()), (trace1,)
@@ -119,7 +131,7 @@ async def suggest_codes(
     chosen, trace2 = await client.structured(
         model=model,
         system=load_prompt(CHOOSE_PROMPT).text,
-        user=(TextPart(text=_goods(goods) + _codes(list(codes.values())) + _passages(second)),),
+        user=(TextPart(text=_goods(goods) + _codes(rows) + _passages(second)),),
         response_model=HsChoice,
         params=PARAMS,
     )
@@ -143,6 +155,17 @@ async def suggest_codes(
     return suggestion, (trace1, trace2)
 
 
+async def _expand(
+    candidate: str, declarable: DeclarableCodes, on: date
+) -> tuple[str, tuple[GoodsCode, ...]]:
+    """The candidate's declarable codes, or those of the nearest level up that has some."""
+    levels = [candidate, *(candidate[:n] for n in WIDER_DIGITS if n < len(candidate))]
+    for level in levels:
+        if found := await declarable.under(level, on):
+            return level, found
+    return candidate, ()
+
+
 def _digits_ok(code: str) -> bool:
     return code.isdigit() and len(code) in CANDIDATE_DIGITS
 
@@ -156,8 +179,7 @@ def _goods(goods: GoodsToClassify) -> str:
     return f"BEGIN_GOODS\n{goods.description}{origin}\nEND_GOODS\n\n"
 
 
-def _codes(codes: Sequence[GoodsCode]) -> str:
-    rows = [f"{c.code} {c.description}" for c in codes]
+def _codes(rows: Sequence[str]) -> str:
     return "BEGIN_CODES\n" + "\n".join(rows) + "\nEND_CODES\n\n"
 
 

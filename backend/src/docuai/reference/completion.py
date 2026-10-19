@@ -4,8 +4,9 @@ The web service can't list a code's children, so the likely ones are probed, cac
 every call: a CN8 code ends in "00" when TARIC has no subdivision, otherwise in one of
 "10".."90"; an HS6 code's CN8 subheadings end in "00".."90". Exactly one declarable
 result completes the code; several are offered as candidates (HS-02); a printed 10-digit
-code that isn't declarable is invalid (HS-01). Suffixes outside that pattern are missed:
-then the code stays incomplete, never guessed.
+code that isn't declarable is invalid (HS-01). A heading's subheadings are probed the same
+way ("00".."90"), for the HS suggester when a candidate code has to be widened. Suffixes
+outside that pattern are missed: then the code stays incomplete, never guessed.
 """
 
 import asyncio
@@ -31,16 +32,25 @@ async def lookup_code(client: TaricClient, printed: str, on: date) -> CodeLookup
     if len(digits) == 8:
         options = await _declarable_children(client, digits, on)
     elif len(digits) == 6:
-        subheadings = await _existing(client, [digits + s + "00" for s in SUFFIXES], on)
-        nested = await asyncio.gather(
-            *(_declarable_children(client, g.code[:8], on) for g in subheadings)
-        )
-        options = tuple(code for group in nested for code in group)
+        options = await _under_subheading(client, digits, on)
     else:
         return CodeLookup(**base, status="not_found")
     if len(options) == 1:
         return CodeLookup(**base, status="completed", code=options[0].code, candidates=options)
     return CodeLookup(**base, status="ambiguous" if options else "not_found", candidates=options)
+
+
+async def heading_codes(client: TaricClient, heading: str, on: date) -> tuple[GoodsCode, ...]:
+    """The declarable codes under a 4-digit heading, through its probed subheadings."""
+    subheadings = await _existing(client, [heading + s + "0000" for s in SUFFIXES], on)
+    nested = await asyncio.gather(*(_under_subheading(client, s.code[:6], on) for s in subheadings))
+    return tuple(code for group in nested for code in group)
+
+
+async def _under_subheading(client: TaricClient, hs6: str, on: date) -> tuple[GoodsCode, ...]:
+    cn8s = await _existing(client, [hs6 + s + "00" for s in SUFFIXES], on)
+    nested = await asyncio.gather(*(_declarable_children(client, g.code[:8], on) for g in cn8s))
+    return tuple(code for group in nested for code in group)
 
 
 async def _declarable_children(client: TaricClient, cn8: str, on: date) -> tuple[GoodsCode, ...]:
