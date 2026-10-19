@@ -6,9 +6,11 @@
     uv run poe corpus-record           # live: call providers, refresh recordings (needs keys)
     uv run poe corpus --save-baseline  # write corpus/baseline.json (scores only, committed)
     uv run poe corpus-record --extract openai:gpt-5.5 --tag gpt55   # model comparison
+    uv run poe corpus-record --hs-off wco_note --tag no-wco         # HS without WCO notes
 
-A run with --segment/--extract writes report.<tag>.json and skips the baseline check:
-it compares models, it doesn't gate a change.
+Without those options the run scores the decided models (the Settings defaults), whatever
+.env chooses for the app. A run with --segment/--extract/--hs/--hs-off writes
+report.<tag>.json and skips the baseline check: it compares models, it doesn't gate a change.
 
 A scored packet whose field accuracy drops below corpus/baseline.json fails the run.
 Expected values marked "draft" are not ground truth; the report says so.
@@ -119,7 +121,12 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
     doc_total = sum(r.document_total for r in scored)
     return {
         "note": "Scored against expected.json files; 'draft' expectations are not ground truth.",
-        "models": {"segment": settings.segment_model, "extract": settings.extract_model},
+        "models": {
+            "segment": settings.segment_model,
+            "extract": settings.extract_model,
+            "hs": settings.hs_model,
+            "hs_sources_off": sorted(settings.hs_sources_off),
+        },
         "field_accuracy": str((Decimal(correct) / total).quantize(Decimal("0.001")))
         if total
         else None,
@@ -188,6 +195,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--save-baseline", action="store_true", help="write corpus/baseline.json")
     parser.add_argument("--segment", help="segment role as provider:model")
     parser.add_argument("--extract", help="extract role as provider:model")
+    parser.add_argument("--hs", help="HS suggester as provider:model")
+    parser.add_argument("--hs-off", nargs="+", help="knowledge sources the HS suggester skips")
     parser.add_argument("--tag", help="report name for a model comparison run")
     parser.add_argument("--ocr", help="OCR comparison: a vision model as provider:model")
     parser.add_argument(
@@ -195,9 +204,14 @@ def main(argv: list[str]) -> int:
     )
     args = parser.parse_args(argv)
     mode = RecordingMode.LIVE if args.live or args.fresh else RecordingMode.REPLAY
-    overrides = {"segment_model": args.segment, "extract_model": args.extract}
-    comparing = any(overrides.values()) or args.tag is not None or args.fresh or bool(args.ocr)
-    settings = get_settings().model_copy(update={k: v for k, v in overrides.items() if v})
+    off = frozenset(args.hs_off or ())
+    overrides = {"segment_model": args.segment, "extract_model": args.extract, "hs_model": args.hs}
+    comparing = (
+        any(overrides.values()) or bool(off) or args.tag is not None or args.fresh or bool(args.ocr)
+    )
+    decided = {name: Settings.model_fields[name].default for name in overrides}
+    chosen = decided | {name: value for name, value in overrides.items() if value}
+    settings = get_settings().model_copy(update={**chosen, "hs_sources_off": off})
     root = CORPUS / "synthetic" if args.synthetic else CORPUS
     results = asyncio.run(
         run_corpus(

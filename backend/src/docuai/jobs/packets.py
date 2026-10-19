@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.checks.catalogue import Tolerances, load_tolerances
 from docuai.core.ids import new_id
+from docuai.core.recording import RecordingMode
 from docuai.core.settings import get_settings
 from docuai.db.engine import get_sessionmaker
 from docuai.db.events import notify
@@ -25,8 +26,9 @@ from docuai.draft.template import DeclarationTemplate, load_template
 from docuai.facts.layout import SourceFile
 from docuai.ingest.pdf import sniff_media_type
 from docuai.ingest.storage import Storage, content_key
+from docuai.jobs.enrich import HsServices, ReferenceServices, enriched_state
+from docuai.jobs.providers import knowledge, llm_role
 from docuai.jobs.queue import enqueue
-from docuai.jobs.reference import reference_inputs
 from docuai.jobs.store import (
     PacketSummary,
     add_file,
@@ -34,7 +36,7 @@ from docuai.jobs.store import (
     create_packet,
     load_projection_data,
 )
-from docuai.projection.project import ProjectionInputs, project
+from docuai.projection.project import ProjectionInputs
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
@@ -126,17 +128,25 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
         template=template,
         unreadable_files=data.unreadable_files,
     )
-    first = project(inputs)
     recorder = DbRecorder(get_sessionmaker(), company_id)
-    mode = get_settings().recording_mode
-    added = await reference_inputs(
-        TaricClient(recorder=recorder, mode=mode),
-        RatesClient(recorder=recorder, mode=mode),
-        SupplementaryClient(recorder=recorder, mode=mode),
-        first,
+    settings = get_settings()
+    mode = settings.recording_mode
+    # HS suggestions only replay here: the worker makes the calls, a view never waits on them.
+    hs = llm_role(settings, settings.hs_model, recorder, RecordingMode.REPLAY)
+    state, _ = await enriched_state(
+        inputs,
+        ReferenceServices(
+            taric=TaricClient(recorder=recorder, mode=mode),
+            rates=RatesClient(recorder=recorder, mode=mode),
+            supplementary=SupplementaryClient(recorder=recorder, mode=mode),
+        ),
+        HsServices(
+            client=hs.client,
+            model=hs.model,
+            knowledge=knowledge(settings, recorder, RecordingMode.REPLAY),
+        ),
         packet.created_at.date(),
     )
-    state = project(inputs.model_copy(update=dict(added)))
     return PacketView(
         packet=PacketSummary(
             packet_id=packet.id,

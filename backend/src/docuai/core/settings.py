@@ -45,7 +45,12 @@ class Settings(BaseSettings):
     segment_model: str = "mistral:mistral-medium-latest"
     extract_model: str = "mistral:mistral-large-latest"
 
-    @field_validator("segment_model", "extract_model")
+    # Provisional: the only HS model measured so far (docs/decisions/bakeoff-m1.md).
+    hs_model: str = "anthropic:claude-haiku-5-5"
+    # Knowledge sources the HS suggester doesn't see, e.g. ["wco_note"] (§17.2).
+    hs_sources_off: frozenset[str] = frozenset()
+
+    @field_validator("segment_model", "extract_model", "hs_model")
     @classmethod
     def _provider_and_model(cls, value: str) -> str:
         provider, _, model = value.partition(":")

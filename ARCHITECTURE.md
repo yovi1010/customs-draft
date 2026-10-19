@@ -352,7 +352,7 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 | `segment` | file sha256 + segmenter version | documents (page ranges + type) |
 | `extract` | document id + doc type + extractor version | observations with citations |
 | `reread` | document id + field + page region + extractor version | a focused second look at one field, triggered only by a check (§10.1) |
-| `hs_suggest` | description + article + origin + date + suggester version | HS suggestions (company memory → invoice code → bounded HS agent, §10.1) |
+| `hs_suggest` | description + article + origin + date + suggester version | HS suggestions (company memory → invoice code → bounded HS agent, §10.1). Runs after the reference stage for lines without a valid code (`jobs/enrich.py`); the packet view replays it from the cache and never calls a model. Knowledge lookups are recorded like provider calls (`hs/recorded.py`), so the corpus replays without the database. |
 | `reference` | commodity code + origin + date | TARIC measures (duty, supplementary unit), exchange rate |
 
 **Orchestration**
@@ -446,7 +446,7 @@ On the corpus it is measured now as precision: the share of raised rules (per pa
 
 ## 10. LLM usage
 
-- **One provider interface** (`llm/`). Adapters: Mistral chat completions, OpenAI Responses and Anthropic Messages (official SDK), all with JSON-schema structured output. Each pipeline role (segment, extract) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`); `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
+- **One provider interface** (`llm/`). Adapters: Mistral chat completions, OpenAI Responses and Anthropic Messages (official SDK), all with JSON-schema structured output. Each pipeline role (segment, extract, hs) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`, `DOCUAI_HS_MODEL`); the corpus gate always scores the decided models (the settings defaults), whatever `.env` chooses for the app; `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
   - **Structured outputs only:** JSON schema generated from the Pydantic model.
   - The interface **never silently drops a parameter**. An unsupported parameter raises an error.
 - **One model per task, set in config:**
@@ -733,6 +733,6 @@ The plan is to build them under `reference/codelists/`. Each list is a versioned
 | WCO HS explanatory notes | `customs_hierarchy.json` (9.8 MB, parsed from a PDF by `data/hs_notes/parsers.py`; the text has encoding damage) | **WCO copyright; commercial use generally needs a licence** | **Demo and evaluation only** (decided 2026-10-18: the copy was given to us without a licence). Indexed with the other sources, re-parsed with the encoding fixed, and tagged `licence: wco` so citations name it. The corpus is scored once with and once without it, to measure whether it improves HS suggestions. If it does, a licence is bought before any customer uses it; if not, it is deleted. |
 | Supplementary units (measure 109) | not in the old repo | UK Trade Tariff (XI), public sector information under the Open Government Licence v3.0: free, commercial use allowed with attribution ("Contains public sector information licensed under the Open Government Licence v3.0") | Read per code and date (`reference/supplementary.py`), because the EU TARIC web service doesn't return measure 109. Replace with EU TARIC bulk data when available (decided 2026-10-18). |
 
-Each knowledge source is registered with its licence, and can be turned off in config without code changes. Citations always name their source. The HS agent still works with the WCO notes switched off, using legal notes, CN notes and BTI, though with somewhat weaker reasoning.
+Each knowledge source is registered with its licence, and can be turned off in config without code changes (`DOCUAI_HS_SOURCES_OFF`). Citations always name their source. The HS agent still works with the WCO notes switched off, using legal notes, CN notes and BTI, though with somewhat weaker reasoning.
 
 **Open:** none blocking. (Decided 2026-10-16: no AGPL dependencies; PyMuPDF was replaced by PDFium.) The remaining work is collecting the Bulgarian NL lists (§17.1). (Decided 2026-10-18: WCO explanatory notes only for the demo and an A/B test on the corpus; a licence is bought before customer use if they help.)

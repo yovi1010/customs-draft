@@ -1,4 +1,4 @@
-"""The packet pipeline: ingest -> OCR -> segment -> extract -> project (ARCHITECTURE.md §7, §8).
+"""The packet pipeline: ingest -> OCR -> segment -> extract -> reference + HS -> project (§7, §8).
 
 One path: the worker and the corpus runner both call ``run_packet``. Failures are isolated
 per file and per document: they become problems and the packet still gets a draft.
@@ -31,14 +31,15 @@ from docuai.extract.segment import segment_file
 from docuai.extract.transport import extract_transport
 from docuai.facts.layout import Page
 from docuai.facts.observations import Observation
+from docuai.hs.knowledge import KnowledgeSearch
 from docuai.ingest.ocr import OcrProvider, apply_ocr
 from docuai.ingest.pdf import UnreadableFileError
 from docuai.ingest.service import ingest_file
 from docuai.ingest.storage import Storage
-from docuai.jobs.reference import reference_inputs
+from docuai.jobs.enrich import HsServices, ReferenceServices, enriched_state
 from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import StructuredOutputError
-from docuai.projection.project import ProjectionInputs, project
+from docuai.projection.project import ProjectionInputs
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
@@ -56,7 +57,7 @@ EXTRACTORS: dict[str, Extractor] = {
 
 @dataclass(frozen=True)
 class LlmRole:
-    """The client and model one pipeline role (segment, extract) calls."""
+    """The client and model one pipeline role (segment, extract, hs) calls."""
 
     client: LlmClient
     model: str
@@ -70,6 +71,8 @@ class PipelineDeps:
     ocr: OcrProvider
     segment: LlmRole
     extract: LlmRole
+    hs: LlmRole
+    knowledge: KnowledgeSearch  # customs knowledge for the HS suggester
     precedence: PrecedenceTable
     tolerances: Tolerances
     template: DeclarationTemplate
@@ -109,6 +112,7 @@ class PacketRun(BaseModel):
     missing_recordings: int
     unreadable_files: tuple[str, ...]
     files: tuple[FilePages, ...] = ()
+    hs_call_ids: tuple[str, ...] = ()  # the HS suggester's calls (trace, §10.2)
     state: DraftState
 
 
@@ -143,18 +147,22 @@ async def run_packet(
         template=deps.template,
         unreadable_files=unreadable,
     )
-    first = project(inputs)  # the codes as printed, then TARIC's answers about them
     on = reference_date or datetime.now(UTC).date()
-    added = await reference_inputs(deps.taric, deps.rates, deps.supplementary, first, on)
-    state = project(inputs.model_copy(update=dict(added)))
+    state, hs_traces = await enriched_state(
+        inputs,
+        ReferenceServices(taric=deps.taric, rates=deps.rates, supplementary=deps.supplementary),
+        HsServices(client=deps.hs.client, model=deps.hs.model, knowledge=deps.knowledge),
+        on,
+    )
     return PacketRun(
         documents=documents,
         observations=observations,
-        traces=tuple(t for run in runs for t in run.traces),
+        traces=(*(t for run in runs for t in run.traces), *hs_traces),
         problems=tuple(p for run in runs for p in run.problems),
         missing_recordings=sum(run.missing_recordings for run in runs),
         unreadable_files=unreadable,
         files=tuple(run.pages for run in runs if run.pages is not None),
+        hs_call_ids=tuple(t.call_id for t in hs_traces),
         state=state,
     )
 

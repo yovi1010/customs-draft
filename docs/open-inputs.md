@@ -20,6 +20,10 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 - **Supplementary units** come from the UK Trade Tariff's Northern Ireland (XI) service, which applies the EU tariff (free, Open Government Licence, attribution in ARCHITECTURE.md §17.2), until EU bulk data is available. Which line quantity they're read from is rule data (`draft/supplementary.yaml`), to verify in the final step.
 - **Trying the app costs nothing:** `uv run poe seed-cache` loads the corpus recordings into the app's cache, so dropping corpus files in the app makes no Mistral calls.
 
+## Decided 2026-10-19
+
+- **HS suggester in the pipeline**, provisionally on Claude Haiku 5.5 (`DOCUAI_HS_MODEL`): commodity codes 10/11 on the corpus (8/11 before), with or without the WCO notes (docs/decisions/bakeoff-m1.md). The WCO question is not settled by 3 lines; re-measure on the holdout and the synthetic packets.
+
 ## Waiting for you
 
 | What | Why |
@@ -50,7 +54,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 
 | What | Where |
 |---|---|
-| **Commodity codes for packets without any:** 3 of the 11 corpus lines have no code on their documents. The HS suggester is built and tested with scripted answers (`hs/suggest.py`, `jobs/hs_stage.py`), but not yet called by the pipeline: plugging it in and the first live corpus run (with and without the WCO notes) wait until model credits are spent again. | `jobs/pipeline.py` |
+| **A printed 6-digit code that isn't extracted** (`de-hdpe-granules-road-2024` prints 390120): the line goes to the HS suggester, which reads "HDPE PIPE … CRP100" as plastic pipe (3917). Extracting the printed code fixes it; a stronger HS model may too. | extraction, `hs/suggest.py` |
 | **Package kind as a supplier's own code** (the Mexico packet prints "SS6" for a super sack): no global mapping, by design; the user picks it in the app, and company memory (M4) will remember it. | `core/units.py`, company memory |
 | **Origin statements printed on invoices** are not detected, so their preference isn't applied. | extraction |
 | **TARIC bulk nomenclature (optional):** would allow offline code completion; the public web service is asked code by code instead. | `reference/completion.py` |

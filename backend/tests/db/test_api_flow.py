@@ -19,6 +19,7 @@ from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.db.engine import db_session
 from docuai.draft.precedence import load_precedence
 from docuai.draft.template import load_template
+from docuai.hs.recorded import RecordedKnowledge
 from docuai.ingest.ocr import OcrResult
 from docuai.ingest.storage import LocalDiskStorage
 from docuai.jobs.pipeline import LlmRole, PipelineDeps
@@ -118,6 +119,8 @@ async def test_upload_process_view_and_edit(
         ocr=NoOcr(),
         segment=LlmRole(client=llm, model="s"),
         extract=LlmRole(client=llm, model="e"),
+        hs=LlmRole(client=llm, model="h"),
+        knowledge=RecordedKnowledge(None, FileRecorder(tmp_path / "rec"), RecordingMode.REPLAY),
         precedence=load_precedence(), tolerances=load_tolerances(), template=load_template(),
         taric=TaricClient(recorder=FileRecorder(tmp_path / "rec"), mode=RecordingMode.REPLAY),
         rates=RatesClient(recorder=FileRecorder(tmp_path / "rec"), mode=RecordingMode.REPLAY),

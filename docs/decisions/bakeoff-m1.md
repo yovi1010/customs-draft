@@ -137,3 +137,26 @@ were blocked during the run, so every segment call that was not Haiku came from 
 
 **Decision:** unchanged. Haiku 5.5 is the cheapest candidate and worth re-running once the
 single-printed-code rule is in code; it is not used for segmentation.
+
+## HS suggester in the pipeline (2026-10-19)
+
+The suggester (`hs_candidates.v1`, `hs_choose.v1`) now runs for every line without a
+valid code. Measured with Claude Haiku 5.5, the only model with credits; segment and
+extract replayed from the decided pair's recordings; Mistral and OpenAI blocked.
+
+| HS model | Knowledge | Commodity codes exact | BG415A complete | HS calls | Tokens in / out |
+|---|---|---|---|---|---|
+| none (before) | – | 8/11 | 3/7 | 0 | – |
+| claude-haiku-5-5 | all sources | **10/11** | **6/7** | 6 | 58k / 5.7k |
+| claude-haiku-5-5 | without WCO notes | **10/11** | **6/7** | 6 | 50k / 7.2k |
+
+- Three lines reach the suggester. Two get the filed code; the third
+  (`de-hdpe-granules-road-2024`, "PE - HDPE PIPE - HOSTALEN CRP100 BLACK", filed
+  3901209000) is read as plastic pipe and gets 3917219090 in both runs. Its invoice prints
+  390120, which extraction doesn't pick up.
+- Field accuracy is unchanged (0.917): commodity codes are scored on their own.
+- The WCO notes made no difference on these 3 lines. That is too few to decide §17.2;
+  the holdout and synthetic packets come next.
+
+**Decision:** `DOCUAI_HS_MODEL=anthropic:claude-haiku-5-5` provisionally, until a
+stronger model can be compared.

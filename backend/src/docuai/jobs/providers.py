@@ -5,10 +5,13 @@ from pathlib import Path
 from docuai.checks.catalogue import load_tolerances
 from docuai.core.recording import Recorder, RecordingMode
 from docuai.core.settings import Settings
+from docuai.db.engine import get_sessionmaker
 from docuai.draft.precedence import load_precedence
 from docuai.draft.template import load_template
+from docuai.hs.recorded import RecordedKnowledge
 from docuai.ingest.mistral_ocr import MistralOcr
 from docuai.ingest.storage import LocalDiskStorage, Storage
+from docuai.jobs.hs_knowledge import PostgresKnowledge
 from docuai.jobs.pipeline import LlmRole, PipelineDeps
 from docuai.llm.anthropic import AnthropicMessages
 from docuai.llm.client import LlmClient
@@ -35,6 +38,8 @@ def build_deps(
         ),
         segment=llm_role(settings, settings.segment_model, recorder, mode),
         extract=llm_role(settings, settings.extract_model, recorder, mode),
+        hs=llm_role(settings, settings.hs_model, recorder, mode),
+        knowledge=knowledge(settings, recorder, mode),
         precedence=load_precedence(),
         tolerances=load_tolerances(),
         template=load_template(),
@@ -60,6 +65,13 @@ def llm_role(settings: Settings, ref: str, recorder: Recorder, mode: RecordingMo
     else:
         raise ValueError(f"unknown LLM provider {provider_name!r} in {ref!r}")
     return LlmRole(client=LlmClient(provider, recorder, mode), model=model)
+
+
+def knowledge(settings: Settings, recorder: Recorder, mode: RecordingMode) -> RecordedKnowledge:
+    """The HS knowledge store (Postgres), recorded; it is only opened for a live lookup."""
+    return RecordedKnowledge(
+        PostgresKnowledge(get_sessionmaker()), recorder, mode, settings.hs_sources_off
+    )
 
 
 def build_storage(settings: Settings) -> Storage:

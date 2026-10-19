@@ -121,6 +121,8 @@ async def save_trace(
     for file in run.files:
         if file.segment_call_id:
             links[file.segment_call_id] = ("segment", None)
+    for call_id in run.hs_call_ids:
+        links[call_id] = ("hs_suggest", None)
     for document in run.documents:
         if document.call_id:
             links[document.call_id] = ("extract", document.info.document_id)
