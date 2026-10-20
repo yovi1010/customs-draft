@@ -35,7 +35,7 @@ models could not read the new OCR text). The baseline is the `haiku55-haiku55` r
 Mistral OCR text, re-run live on the same code so its HS recordings are complete. Haiku
 reads the 87 pages without a usable text layer (`uv run poe corpus --live --ocr
 anthropic:claude-haiku-5-5 --segment anthropic:claude-haiku-5-5 --extract
-anthropic:claude-haiku-5-5 --tag ocr-haiku55`). The Anthropic adapter took the vision
+anthropic:claude-haiku-5-5 --tag ocr-haiku55`). (No longer runs as written: since extract_invoice.v3 (2026-10-20) the invoice schema is over Anthropic's grammar limit and Settings refuses an Anthropic extract model; a repeat uses the decided extract model.) The Anthropic adapter took the vision
 schema and the page images without changes.
 
 | OCR (segment + extract: Haiku 5.5) | Fields | Document types | Findings precision / recall | BG415A complete | Commodity codes exact |
