@@ -50,6 +50,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 | **Preference codes (ORG-02)** that need a proof of preferential origin: 2xx and 3xx; 1xx (none) and 4xx (customs union, A.TR) don't. | `checks/tolerances.yaml` |
 | **Duty estimate rules:** third-country duty 103, or a preference only with its proof in the packet (106 with an A.TR; 142 with an EUR.1, EUR-MED or origin declaration). | `draft/duty.yaml` |
 | **The 10 corpus `expected.json` files**, verified and set to `"status": "verified"`. Until then the corpus score measures against drafts. Recurring doubts: package kind (filed PC vs documents' JB/PX), origin (filed EU vs BE/DE), the SET_4 second CMR, SET_3 `DOC-01` (are transit declarations transport documents?), SET_7 being an H2 warehousing declaration, and whether a credit note's amount belongs in the invoice total (SET_6). | each packet's `notes.md` |
+| **HS evaluation case `urea-fertilizer`:** changed on 2026-10-20 from 3102 10 12 (its own line reads "in aqueous solution, 31,8-33,2 % urea") to 3102 10 19 for granular 46 % N urea. Confirm. | `corpus/hs_eval/cases.yaml` |
 | **Bulgarian UI glossary** (DESIGN.md §8) and the bg catalogue wording | `frontend/src/i18n/bg.json` |
 | **EUCDM DE numbers** marked "verify": delivery-terms sub-elements, item price, exporter | `backend/src/docuai/draft/field_keys.py` |
 | **SET_1 `files/11-atr.pdf`** (7 MB) was classified without being read: confirm it is the 10 German A.TRs | `corpus/packets/de-hdpe-granules-road-2024/notes.md` |
