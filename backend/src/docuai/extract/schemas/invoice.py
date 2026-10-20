@@ -1,4 +1,11 @@
-"""What the model returns for an invoice: printed values with citations (schemas/cited.py)."""
+"""What the model returns for an invoice: printed values with citations (schemas/cited.py).
+
+Anthropic compiles this schema into a grammar for structured output, and it is at that
+grammar's size limit: one more optional field (even a list) is refused with "The compiled
+grammar is too large". ``origin_statement`` (2026-10-20) is that one more field: fine for
+the decided extract model (Mistral Large), but an Anthropic extract model needs a field
+removed first, or the statement read in a separate call.
+"""
 
 from typing import Literal
 
@@ -21,6 +28,9 @@ class InvoiceHeader(Answer):
     country_of_origin: Cited | None = Field(description="Origin stated for all goods, if any.")
     seller_name: Cited | None
     buyer_name: Cited | None
+    origin_statement: Cited | None = Field(
+        description="First line of the exporter's statement on preferential origin, if any."
+    )
 
 
 class InvoiceRow(Answer):

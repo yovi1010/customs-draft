@@ -14,3 +14,4 @@ documents:
   eur_med: {code: N955}
   atr: {code: N018}
   certificate_of_origin: {code: N861}  # verify: N861 or N864 for this certificate
+  origin_declaration: {code: N864}  # statement on origin, also one printed on the invoice

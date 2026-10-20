@@ -60,7 +60,7 @@ class Scripted:
             header = dict.fromkeys(
                 ["invoice_number", "invoice_date", "incoterm", "incoterm_place", "gross_mass",
                  "net_mass", "packages_count", "packages_kind", "country_of_origin",
-                 "seller_name", "buyer_name"]
+                 "seller_name", "buyer_name", "origin_statement"]
             )  # fmt: skip
             header |= {
                 "currency": cited("EUR", "p1L3"),

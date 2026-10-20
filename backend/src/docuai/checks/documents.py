@@ -165,6 +165,8 @@ def preference_without_proof(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     data_ = data.tolerances.for_rule(rule.rule_id)
     if any(d.usable and d.doc_type in data_.document_types for d in data.documents):
         return
+    if any(d.doc_type in data_.document_types for d in data.draft.supporting_documents):
+        return  # e.g. an origin statement printed on the invoice
     duties = {d.line_key: d for d in data.draft.duties}
     for line in data.draft.lines:
         field = line.fields.get("preference")

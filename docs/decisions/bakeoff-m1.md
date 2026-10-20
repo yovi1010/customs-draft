@@ -374,3 +374,44 @@ reasoning) and the first fills the line for checking; the printed code stays its
 - **Losses:** sunflower oil 2 -> 1 (sampling), urea as above.
 
 **Decision:** switch to the chapter trees and HS-02 ranking (merged 2026-10-20).
+
+## `extract_invoice.v3`: one code printed for all the goods (2026-10-19)
+
+The Mexico invoice prints `HS Code: 39031100` once, below its five rows. Strict models
+(Claude Haiku 5.5, gpt-5.5) left the rows without a code; mistral-large copied it.
+v3 tells the model to put such a code on every goods row, citing the line it is printed on.
+
+A header field (`commodity_code`, or a list) was tried first and refused by Anthropic:
+the invoice schema is at the size limit of its structured-output grammar ("The compiled
+grammar is too large"). So v3 changes only the prompt; see `extract/schemas/invoice.py`.
+
+| Extract | Fields | Commodity codes exact | BG415A complete |
+|---|---|---|---|
+| claude-haiku-5-5, v2 (+ HS suggester) | 0.862 | – | – |
+| claude-haiku-5-5, v3 (+ HS suggester) | 0.862 | **10/11** | 4/7 |
+| mistral-large, v2 (+ HS suggester, current) | **0.917** | **10/11** | **6/7** |
+
+Haiku's remaining gap is the Mexico packing list ("16 SS6": a supplier's own package code,
+read as a quantity; no global mapping by design) and three single fields.
+
+**Not merged yet:** mistral-large has no v3 recordings, so the corpus gate can't score v3
+on the decided models until Mistral credits return. Then: `uv run poe corpus-record`,
+compare with the v2 baseline, and merge.
+
+## 2026-10-20: extract_invoice.v3 recorded with Mistral Large
+
+v3 joins two changes: a code printed once for all the goods goes on every row (above),
+and the exporter's origin statement plus the invoice's own number and date (an origin
+declaration, N864, for the duty estimate, ORG-02 and DOC-02). Recorded with the decided
+models (segment mistral-medium, extract mistral-large; OpenAI blanked).
+
+| | v2 | v3 |
+|---|---|---|
+| Corpus field accuracy | 0.917 | 0.917 |
+| Commodity codes exact | 9/11 | 9/11 |
+| BG415A complete and valid | 6/7 | 6/7 |
+| Synthetic field accuracy / BG415A | 0.996 / 19 of 20 | 0.996 / 19 of 20 |
+
+No development invoice prints an origin statement, so that part is covered by unit
+tests only. **Decision:** switch to v3 (merged 2026-10-20). The schema is now over
+Anthropic's grammar limit (`extract/schemas/invoice.py`).
