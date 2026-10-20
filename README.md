@@ -48,6 +48,8 @@ When several documents give the same field, one table decides ([precedence.yaml]
 
 If lower-ranked documents disagree with the chosen value, the field is marked *decision* and every source's value is shown, so the user can pick another with one click. A chosen value read with less than 0.80 confidence is marked *check*.
 
+**Company memory: package kinds** ([draft/memory.py](backend/src/docuai/draft/memory.py)). A package kind the unit tables don't know, such as a supplier's own code ("SS6" for a super sack), gives no value and raises PKG-02. When a user then sets the kind, the company remembers each unknown term the packet's documents print (compared folded: case and spacing, never fuzzily). On later packets of the same company, a document printing that term gets the remembered code as an ordinary candidate, so precedence and disagreements work as usual; the value is always marked *check* and the inspector says it was remembered. Memory is per company, append-only (the last choice for a term wins) and outlives the 4-day packet retention.
+
 ### Goods lines and masses
 
 - **Goods lines** come from the rows of the invoice (or the proforma when there is no invoice). Rows of other documents (packing lists, later bills of lading) are matched to them by article number, description similarity and equal net mass. Several matched rows (lots, containers) are summed per document type.

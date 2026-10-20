@@ -395,6 +395,11 @@ export interface components {
             evidence?: components["schemas"]["Evidence"] | null;
             /** Observation Ids */
             observation_ids: string[];
+            /**
+             * Remembered
+             * @default false
+             */
+            remembered: boolean;
             value: components["schemas"]["FieldValue"];
         };
         /** Certificate */
@@ -408,7 +413,7 @@ export interface components {
          * ChosenBy
          * @enum {string}
          */
-        ChosenBy: "rule" | "user_command" | "derived" | "suggestion" | "default" | "no_source";
+        ChosenBy: "rule" | "user_command" | "derived" | "suggestion" | "company_memory" | "default" | "no_source";
         /**
          * CommandOutcome
          * @description What projecting one command did. Checks turn these into CMD-01 / CMD-02 findings.

@@ -24,6 +24,7 @@ from docuai.draft.field_keys import (
     line_spec,
     spec_for_observation_key,
 )
+from docuai.draft.memory import CompanyMemory
 from docuai.draft.model import ActiveDocument, Candidate, Evidence, EvidencePoint, FieldValue
 from docuai.facts.observations import Observation
 
@@ -110,8 +111,11 @@ def build_slots(
     observations: Iterable[Observation],
     documents: Iterable[DocumentInfo],
     active: Iterable[ActiveDocument],
+    memory: CompanyMemory | None = None,
 ) -> Slots:
-    """Candidates from usable documents only. Unregistered keys are ignored here."""
+    """Candidates from usable documents only. Unregistered keys are ignored here. A package
+    kind the unit tables don't know takes the company's remembered code, if any."""
+    memory = memory or CompanyMemory()
     info = {doc.document_id: doc for doc in documents}
     usable = [doc for doc in active if doc.usable and doc.document_id in info]
     order = {doc.document_id: index for index, doc in enumerate(usable)}
@@ -131,7 +135,7 @@ def build_slots(
         spec = spec_for_observation_key(observation.field_key)
         if document_id not in order or spec is None:
             continue
-        candidate = _candidate(spec, observation, info[document_id], doc_type[document_id])
+        candidate = _candidate(spec, observation, info[document_id], doc_type[document_id], memory)
         if candidate is None:
             continue
         if spec.scope is Scope.HEADER:
@@ -165,9 +169,17 @@ def build_slots(
 
 
 def _candidate(
-    spec: FieldSpec, observation: Observation, document: DocumentInfo, doc_type: str
+    spec: FieldSpec,
+    observation: Observation,
+    document: DocumentInfo,
+    doc_type: str,
+    memory: CompanyMemory | None = None,
 ) -> Candidate | None:
     value = normalize(spec.kind, observation, document.decimal_separator)
+    remembered = False
+    if value is None and spec.kind is ValueKind.PACKAGE_KIND and memory is not None:
+        value = memory.package_kind(observation.raw_value)
+        remembered = value is not None
     if value is None:
         return None
     source = observation.source
@@ -183,4 +195,5 @@ def _candidate(
             polygon=tuple(EvidencePoint(x=x, y=y) for x, y in source.polygon or ()),
             printed=observation.raw_value,
         ),
+        remembered=remembered,
     )

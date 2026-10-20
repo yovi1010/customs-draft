@@ -33,6 +33,7 @@ class ChosenBy(StrEnum):
     USER_COMMAND = "user_command"
     DERIVED = "derived"  # computed from other fields (totals, conversions)
     SUGGESTION = "suggestion"  # an HS suggestion for an empty commodity code (draft/hs.py)
+    MEMORY = "company_memory"  # a term the company's users mapped before (draft/memory.py)
     DEFAULT = "default"  # declaration template default
     NO_SOURCE = "no_source"
 
@@ -68,6 +69,7 @@ class Candidate(_Frozen):
     doc_type: str
     confidence: Decimal
     evidence: Evidence | None = None
+    remembered: bool = False  # the printed term's value comes from company memory
 
 
 class FieldDecision(_Frozen):

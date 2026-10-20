@@ -28,6 +28,7 @@ from docuai.facts.layout import SourceFile
 from docuai.ingest.pdf import sniff_media_type
 from docuai.ingest.storage import Storage, content_key
 from docuai.jobs.enrich import HsServices, ReferenceServices, enriched_state
+from docuai.jobs.memory import load_memory, remember
 from docuai.jobs.preparation import load_preparation
 from docuai.jobs.providers import knowledge, llm_role
 from docuai.jobs.queue import enqueue
@@ -131,6 +132,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
         tolerances=tolerances,
         template=template,
         unreadable_files=data.unreadable_files,
+        memory=await load_memory(db, company_id),
     )
     recorder = DbRecorder(get_sessionmaker(), company_id)
     settings = get_settings()
@@ -171,7 +173,7 @@ async def apply_command(
     db: AsyncSession, *, company_id: str, user_id: str, packet_id: str, request: CommandRequest
 ) -> PacketView:
     """Validate and append one user command, then return the newly projected packet."""
-    await view_packet(db, company_id=company_id, packet_id=packet_id)  # 404 before writing
+    seen = await view_packet(db, company_id=company_id, packet_id=packet_id)  # 404 before writing
     fields: dict[str, JsonValue] = {
         key: value for key, value in request.model_dump().items() if value is not None
     }
@@ -186,6 +188,14 @@ async def apply_command(
     )
     _ = command.path  # raises ValueError for an unknown or malformed target
     await append_command(db, company_id=company_id, command=command)
+    data = await load_projection_data(db, company_id, packet_id)
+    await remember(
+        db,
+        company_id=company_id,
+        command=command,
+        observations=data.observations,
+        active=seen.state.documents,
+    )
     await notify(db, company_id=company_id, packet_id=packet_id, event="draft.updated")
     await db.commit()
     return await view_packet(db, company_id=company_id, packet_id=packet_id)
