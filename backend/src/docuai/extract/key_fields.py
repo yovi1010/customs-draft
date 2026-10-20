@@ -3,8 +3,9 @@
 One extractor for every tier-2 type the registry names: certificates of origin, EUR.1,
 A.TR, freight and insurance invoices, transit documents … Number, date, issuer and the
 invoices covered feed the declaration's document list (M3) and the checks; an origin
-feeds the goods lines (draft/slots.py, precedence group "origin"); masses and package
-counts are lower-ranked candidates for the cross-document checks.
+feeds the goods lines (draft/slots.py, precedence group "origin"), and so does a goods
+entry's commodity code where the line's invoice prints none (group "commodity_code");
+masses and package counts are lower-ranked candidates for the cross-document checks.
 """
 
 from collections.abc import Callable
@@ -20,13 +21,14 @@ from docuai.llm.interface import GenerationParams, TextPart
 from docuai.llm.prompts import load_prompt
 from docuai.llm.schema import schema_hash, strict_schema
 
-PROMPT = "extract_key_fields.v1"
+PROMPT = "extract_key_fields.v2"
 EXTRACTOR = "extract_key_fields"
 PARAMS = GenerationParams(max_output_tokens=16000)
 
 GOODS_FIELDS: tuple[tuple[str, Callable[[KeyFieldsGoods], Value]], ...] = (
     ("row.description", lambda g: g.description),
     ("row.origin", lambda g: g.origin),
+    ("row.commodity_code", lambda g: g.commodity_code),
 )
 
 
@@ -71,10 +73,13 @@ async def extract_key_fields(
     builder.add("header.packages_count", answer.packages_count)
     for invoice in answer.invoices:
         builder.add("document.invoice_ref", invoice)
-    if not answer.goods:
+    origin: tuple[tuple[str, Value, str], ...] = ()
+    if any(goods.origin for goods in answer.goods):
+        origin = (("row.origin", answer.origin, "document_origin_applies_to_goods"),)
+    else:
         builder.add("document.origin", answer.origin)  # applies to every goods line
+    if not answer.goods:
         return builder.result(separator, trace)
-    origin = (("row.origin", answer.origin, "document_origin_applies_to_goods"),)
     defaults = builder.defaults(len(answer.goods), origin)
     for goods in answer.goods:
         lines = [*goods.lines, goods.description.line]

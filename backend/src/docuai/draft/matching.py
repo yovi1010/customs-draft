@@ -7,7 +7,8 @@ mass as the tie-breaker. Several rows may go to one line (lots, containers); a r
 resembles no line enough (e.g. "ON 17 PALLETS") stays unmatched.
 
 Matched rows bring their weights and package counts to the line, summed per document
-type when there are several (code does the arithmetic, rule 5), and their origin.
+type when there are several (code does the arithmetic, rule 5), their origin and their
+commodity code.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -21,6 +22,7 @@ MIN_DESCRIPTION = 0.2  # trigram similarity below which a description says nothi
 ARTICLE_WEIGHT = 1.0
 NET_MASS_WEIGHT = 0.25
 ADDITIVE_FIELDS = ("net_mass_kg", "gross_mass_kg", "packages_count")
+FIRST_FIELDS = ("origin", "commodity_code")  # not additive: the first matched row's, per type
 
 
 def match_rows(
@@ -51,14 +53,14 @@ def merged_candidates(rows: Sequence[RowSlots]) -> dict[str, tuple[Candidate, ..
                 candidates.append(_sum(found))
         if candidates:
             merged[name] = tuple(candidates)
-    # Origin is not additive: the first matched row's origin per document type.
-    origins: dict[str, Candidate] = {}
-    for row in rows:
-        origin = _first(row.fields, "origin")
-        if origin is not None:
-            origins.setdefault(row.doc_type, origin)
-    if origins:
-        merged["origin"] = tuple(origins.values())
+    for name in FIRST_FIELDS:
+        per_type: dict[str, Candidate] = {}
+        for row in rows:
+            first = _first(row.fields, name)
+            if first is not None:
+                per_type.setdefault(row.doc_type, first)
+        if per_type:
+            merged[name] = tuple(per_type.values())
     return merged
 
 

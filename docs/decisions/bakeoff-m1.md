@@ -415,3 +415,21 @@ models (segment mistral-medium, extract mistral-large; OpenAI blanked).
 No development invoice prints an origin statement, so that part is covered by unit
 tests only. **Decision:** switch to v3 (merged 2026-10-20). The schema is now over
 Anthropic's grammar limit (`extract/schemas/invoice.py`).
+
+## 2026-10-20: extract_key_fields.v2, commodity codes on supporting documents
+
+v2 lists a supporting document's goods entries when one prints an origin or a commodity
+code, with that code. A matched entry's code fills an invoice line that prints none;
+precedence group `commodity_code` is `fill_only`, so it never contests a printed code.
+Recorded with the decided models (mistral-medium / mistral-large; OpenAI blanked).
+
+| | v1 | v2 |
+|---|---|---|
+| Corpus field accuracy | 0.917 | 0.917 |
+| Commodity codes exact / 6 digits | 9/11 / 10/11 | **10/11 / 11/11** |
+| BG415A complete and valid | 6/7 | 6/7 |
+| Synthetic field accuracy / BG415A | 0.996 / 19 of 20 | 0.996 / 19 of 20 |
+
+de-hdpe: the invoice prints no code; the Turkish T1's item prints 39012090 for the same
+goods, completed to `3901209000` (the filed code) instead of the suggester's plastic
+pipe (3917). **Decision:** switch to v2 (merged 2026-10-20).

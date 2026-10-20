@@ -31,6 +31,9 @@ class PrecedenceGroup(BaseModel):
     fields: tuple[str, ...]
     # Only the listed document types may supply these fields (e.g. A.TR is no proof of origin).
     only_listed: bool = False
+    # Only the best-ranked document type that gives a value supplies it: lower-ranked ones
+    # fill a gap but never contest it (a transit declaration's code vs the invoice's).
+    fill_only: bool = False
 
 
 class PrecedenceTable(BaseModel):
@@ -56,8 +59,14 @@ class PrecedenceTable(BaseModel):
 
     def admitted(self, field_key: str, candidates: Sequence[Candidate]) -> tuple[Candidate, ...]:
         for group in self.groups.values():
-            if field_key in group.fields and group.only_listed:
-                return tuple(c for c in candidates if c.doc_type in group.order)
+            if field_key not in group.fields:
+                continue
+            if group.only_listed:
+                candidates = tuple(c for c in candidates if c.doc_type in group.order)
+            if group.fill_only and candidates:
+                rank = {doc_type: index for index, doc_type in enumerate(group.order)}
+                best = min(rank.get(c.doc_type, len(rank)) for c in candidates)
+                candidates = tuple(c for c in candidates if rank.get(c.doc_type, len(rank)) == best)
         return tuple(candidates)
 
     def order_for(self, field_key: str) -> tuple[str, ...]:
