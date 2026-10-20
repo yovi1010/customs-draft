@@ -60,10 +60,9 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 | What | Where |
 |---|---|
 | **A printed 6-digit code that isn't extracted** (`de-hdpe-granules-road-2024` prints 390120): the line goes to the HS suggester, which reads "HDPE PIPE … CRP100" as plastic pipe (3917). Extracting the printed code fixes it; a stronger HS model may too. | extraction, `hs/suggest.py` |
-| **Package kind as a supplier's own code** (the Mexico packet prints "SS6" for a super sack): no global mapping, by design; the user picks it in the app, and company memory (M4) will remember it. | `core/units.py`, company memory |
+| **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
 | **Origin statements printed on invoices: built, not yet recorded** (branch `invoice-origin-statements`, 2026-10-20). The invoice reading (`extract_invoice.v3`) reports the statement; it then counts as an origin declaration (N864, invoice number and date). Needs the live re-recording of every invoice reading before it can be merged. | `extract/invoice.py`, `draft/supporting.py` |
 | **The commercial invoice (N380) is never written to the BG415A document list**: the export lists supporting documents with a number, and invoices weren't one (spotted 2026-10-20; the invoice now reports its number on the `invoice-origin-statements` branch, but is still kept off the list). | `export/declaration.py`, `draft/supporting.py` |
-| **TARIC bulk nomenclature (optional):** would allow offline code completion; the public web service is asked code by code instead. | `reference/completion.py` |
 
 ## Housekeeping
 

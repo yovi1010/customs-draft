@@ -212,6 +212,11 @@ function FieldDetail({
               ? t("workspace.inspector.rule.derived")
               : decision?.chosen_by === "suggestion"
                 ? t("workspace.inspector.rule.suggestion")
+              : decision?.chosen_by === "company_memory" && chosenDocument
+                ? t("workspace.inspector.rule.memory", {
+                    printed: decision.candidates?.[0]?.evidence?.printed ?? "",
+                    document: documentLabel(chosenDocument),
+                  })
               : chosenDocument
                 ? t("workspace.inspector.rule.precedence", {
                     document: documentLabel(chosenDocument),

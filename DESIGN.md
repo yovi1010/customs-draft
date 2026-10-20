@@ -102,7 +102,7 @@ This is the most important table in the document. Every screen uses the same map
 | Field status | Dot | Left bar | Provenance line (examples) |
 |---|---|---|---|
 | auto | none | none | `from invoice p1` · `from packing list` · `Σ of lines` |
-| check | amber ring | none | `suggested code · check it` · `low confidence` |
+| check | amber ring | none | `suggested code · check it` · `remembered · check it` · `low confidence` |
 | decision | amber filled | amber 3px, on `--status-attention-bg` | `2 sources disagree` |
 | missing | amber filled | amber 3px, on `--status-attention-bg` | `Missing · required for XML` |
 | edited | blue filled | none | `edited by you` |

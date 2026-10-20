@@ -8,6 +8,8 @@
    digits) to the first level that has some, and the list says so; a 10-digit candidate
    is read as its CN code.
 4. Choose: the model ranks up to 3 of those declarable codes, citing passages.
+A line whose printed code has several declarable completions (HS-02) skips steps 1-2:
+the printed code is the only candidate, so the model only ranks its completions.
 Code then keeps only codes TARIC offered and citations to passages that were shown, and
 counts the retrieved rulings under each code's subheading as its support. Prompts never
 name past packets or suppliers; the model never computes.
@@ -47,6 +49,7 @@ class GoodsToClassify(BaseModel):
     line_key: str
     description: str
     origin: str | None = None
+    printed: str | None = None  # a printed 6/8-digit code with several completions (HS-02)
 
 
 class DeclarableCodes(Protocol):
@@ -88,7 +91,7 @@ def suggester_version(model: str) -> str:
             "budgets": [RULINGS, NOTES, PASSAGE_CHARS, MAX_OFFERED],
         }
     )
-    return f"hs_suggest.v1:{config[:12]}"
+    return f"hs_suggest.v2:{config[:12]}"
 
 
 async def suggest_codes(
@@ -101,16 +104,21 @@ async def suggest_codes(
     on: date,
 ) -> tuple[HsSuggestion, tuple[CallTrace, ...]]:
     rulings = await knowledge.search(goods.description, sources=("bti",), limit=RULINGS)
-    notes = await knowledge.search(goods.description, sources=NOTE_SOURCES, limit=NOTES)
-    first = _numbered([*notes, *rulings])
-    found, trace1 = await client.structured(
-        model=model,
-        system=load_prompt(CANDIDATES_PROMPT).text,
-        user=(TextPart(text=_goods(goods) + _passages(first)),),
-        response_model=HsCandidates,
-        params=PARAMS,
-    )
-    candidates = [c.code[:8] for c in found.candidates if _digits_ok(c.code)][:MAX_CODES]
+    traces: list[CallTrace] = []
+    if goods.printed is not None:
+        candidates = [goods.printed]
+    else:
+        notes = await knowledge.search(goods.description, sources=NOTE_SOURCES, limit=NOTES)
+        first = _numbered([*notes, *rulings])
+        found, trace1 = await client.structured(
+            model=model,
+            system=load_prompt(CANDIDATES_PROMPT).text,
+            user=(TextPart(text=_goods(goods) + _passages(first)),),
+            response_model=HsCandidates,
+            params=PARAMS,
+        )
+        traces.append(trace1)
+        candidates = [c.code[:8] for c in found.candidates if _digits_ok(c.code)][:MAX_CODES]
     codes: dict[str, GoodsCode] = {}
     rows: list[str] = []
     applying: list[Passage] = []
@@ -126,7 +134,8 @@ async def suggest_codes(
         applying += [p for p in await knowledge.notes_for(level) if p not in applying]
     version = suggester_version(model)
     if not codes:
-        return HsSuggestion(line_key=goods.line_key, suggester_version=version, codes=()), (trace1,)
+        empty = HsSuggestion(line_key=goods.line_key, suggester_version=version, codes=())
+        return empty, tuple(traces)
     second = _numbered([*applying, *rulings])
     chosen, trace2 = await client.structured(
         model=model,
@@ -152,7 +161,7 @@ async def suggest_codes(
     suggestion = HsSuggestion(
         line_key=goods.line_key, suggester_version=version, codes=tuple(suggested[:MAX_CODES])
     )
-    return suggestion, (trace1, trace2)
+    return suggestion, (*traces, trace2)
 
 
 async def _expand(

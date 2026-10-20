@@ -95,17 +95,19 @@ def choose(
     chosen = ordered[0]
     if len({candidate.value for candidate in ordered}) > 1:
         status = FieldStatus.DECISION
-    elif chosen.confidence < check_below:
+    elif chosen.confidence < check_below or chosen.remembered:
         status = FieldStatus.CHECK
     else:
         status = FieldStatus.AUTO
-    return DraftField(
-        value=chosen.value,
-        status=status,
-        decision=FieldDecision(
+    if chosen.remembered:  # the document's term, read through what the company decided before
+        decision = FieldDecision(
+            candidates=ordered, chosen_by=ChosenBy.MEMORY, rule=f"company_memory:{chosen.doc_type}"
+        )
+    else:
+        decision = FieldDecision(
             candidates=ordered, chosen_by=ChosenBy.RULE, rule=f"precedence:{chosen.doc_type}"
-        ),
-    )
+        )
+    return DraftField(value=chosen.value, status=status, decision=decision)
 
 
 def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraft:

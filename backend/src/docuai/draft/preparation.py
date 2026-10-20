@@ -141,7 +141,7 @@ def _kind(field: DraftField) -> str:
     chosen = field.decision.chosen_by
     if chosen is ChosenBy.USER_COMMAND or field.status is FieldStatus.EDITED:
         return "edited"
-    if chosen is ChosenBy.SUGGESTION:
+    if chosen in (ChosenBy.SUGGESTION, ChosenBy.MEMORY):
         return "suggested"
     if chosen in (ChosenBy.DERIVED, ChosenBy.DEFAULT):
         return "derived"
