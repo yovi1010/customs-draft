@@ -149,7 +149,7 @@ export function WorkspacePage() {
     };
   };
 
-  const chip = (field: DraftField | undefined, sel: FieldSelection) => {
+  const chip = (field: DraftField | undefined, sel: FieldSelection, numeric = false) => {
     const spec = sel.kind === "header" ? headerSpecs.get(sel.field) : lineSpecs.get(sel.field);
     const shown = field ?? MISSING;
     return (
@@ -158,6 +158,7 @@ export function WorkspacePage() {
         provenance={provenance(shown)}
         status={displayStatus(shown)}
         mono={isMono(spec?.kind)}
+        align={numeric ? "end" : "start"}
         selected={selection !== null && keyOf(selection) === keyOf(sel)}
         loading={processing && !field?.value}
         onSelect={() => setSelection(sel)}
@@ -174,6 +175,7 @@ export function WorkspacePage() {
         value={dutyAmount(duty, locale)}
         provenance={dutyBasis(duty, t, locale)}
         status="auto"
+        align="end"
         onSelect={() => setSelection(sel)}
       />
     );
@@ -189,9 +191,9 @@ export function WorkspacePage() {
     cells: {
       line: formatField("count", String(index + 1), locale),
       ...Object.fromEntries(
-        LINE_COLUMNS.map(([key]) => [
+        LINE_COLUMNS.map(([key, , numeric]) => [
           key,
-          chip(line.fields[key], { kind: "line", lineKey: line.line_key, field: key }),
+          chip(line.fields[key], { kind: "line", lineKey: line.line_key, field: key }, numeric),
         ]),
       ),
       duty: dutyChip(line.line_key),

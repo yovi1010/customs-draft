@@ -40,6 +40,11 @@
   min-width: 0;
 }
 
+/* Numbers in a table column line up on the right (DESIGN.md §5). */
+.end .text {
+  text-align: right;
+}
+
 .value {
   overflow: hidden;
   color: var(--color-ink);

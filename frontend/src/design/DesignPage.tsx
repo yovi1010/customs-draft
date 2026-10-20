@@ -261,9 +261,9 @@ export function DesignPage() {
                 key: "1",
                 cells: {
                   description: <ValueChip value="Ball valve DN50" provenance={fromPackingList} status="auto" />,
-                  net: <ValueChip value={formatMass("980.5", locale)} provenance={t("provenance.sourcesDisagree", { count: 2 })} status="decision" />,
+                  net: <ValueChip value={formatMass("980.5", locale)} provenance={t("provenance.sourcesDisagree", { count: 2 })} status="decision" align="end" />,
                   taric: <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />,
-                  value: <ValueChip value={formatMoney("18240", "EUR", locale)} provenance={t("provenance.editedByYou")} status="edited" />,
+                  value: <ValueChip value={formatMoney("18240", "EUR", locale)} provenance={t("provenance.editedByYou")} status="edited" align="end" />,
                 },
               },
             ]}

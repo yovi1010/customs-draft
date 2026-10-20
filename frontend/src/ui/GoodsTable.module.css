@@ -22,7 +22,7 @@
   font: var(--text-sm);
   font-weight: 600;
   text-align: left;
-  white-space: nowrap;
+  vertical-align: bottom;
 }
 
 .table td {
@@ -36,7 +36,8 @@
   border-bottom: 0;
 }
 
-.numeric {
+.numeric,
+.table th.numeric {
   text-align: right;
 }
 

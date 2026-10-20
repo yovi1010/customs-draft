@@ -140,7 +140,8 @@ This is the most important table in the document. Every screen uses the same map
   3. Nothing else; source comparison lives in the inspector.
 - **Goods table:**
   - Columns: Line | Description | Packages | Net (kg) | Gross (kg) | TARIC | Origin | Value | Duty (est.).
-  - Numeric columns are right-aligned. Fixed column widths. The header is sticky.
+  - Numeric columns are right-aligned: the header and the ValueChip text (`align="end"`, value and provenance both). Fixed column widths. The header is sticky.
+  - Header labels wrap rather than clip (bottom-aligned), so a long label such as "Мито (прогноза)" stays readable.
   - Row height is 48px (two-line chips). Compact mode is 36px, with the provenance line shown on hover.
   - Horizontal scroll happens inside the table only.
 
@@ -166,6 +167,7 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - a status dot on the left.
 
   Clicking it selects the field. States: default, hover, selected, attention, check, edited, loading (skeleton), stale.
+  In a numeric table column the text is right-aligned (`align="end"`); the dot stays on the left.
 - **StatusDot.** 8px. Variants as in §4. Always paired with text.
 - **SummaryTile.**
   - Content: an uppercase label with "›", a value line (`--text-base`, 600, ellipsis), and a sub-line (`--text-sm`, muted).

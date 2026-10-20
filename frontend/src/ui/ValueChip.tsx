@@ -11,6 +11,8 @@ export type ValueChipProps = {
   status: FieldDisplayStatus;
   /** Codes (CN/TARIC, EORI, LRN, document numbers) use the mono font. */
   mono?: boolean;
+  /** "end" right-aligns the text, for numbers in a table column. */
+  align?: "start" | "end";
   selected?: boolean;
   loading?: boolean;
   onSelect?: () => void;
@@ -22,6 +24,7 @@ export function ValueChip({
   provenance,
   status,
   mono = false,
+  align = "start",
   selected = false,
   loading = false,
   onSelect,
@@ -40,6 +43,7 @@ export function ValueChip({
       className={cx(
         styles.chip,
         needsInput(status) && styles.attention,
+        align === "end" && styles.end,
         selected && styles.selected,
       )}
       aria-pressed={selected}
