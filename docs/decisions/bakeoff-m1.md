@@ -397,3 +397,21 @@ read as a quantity; no global mapping by design) and three single fields.
 **Not merged yet:** mistral-large has no v3 recordings, so the corpus gate can't score v3
 on the decided models until Mistral credits return. Then: `uv run poe corpus-record`,
 compare with the v2 baseline, and merge.
+
+## 2026-10-20: extract_invoice.v3 recorded with Mistral Large
+
+v3 joins two changes: a code printed once for all the goods goes on every row (above),
+and the exporter's origin statement plus the invoice's own number and date (an origin
+declaration, N864, for the duty estimate, ORG-02 and DOC-02). Recorded with the decided
+models (segment mistral-medium, extract mistral-large; OpenAI blanked).
+
+| | v2 | v3 |
+|---|---|---|
+| Corpus field accuracy | 0.917 | 0.917 |
+| Commodity codes exact | 9/11 | 9/11 |
+| BG415A complete and valid | 6/7 | 6/7 |
+| Synthetic field accuracy / BG415A | 0.996 / 19 of 20 | 0.996 / 19 of 20 |
+
+No development invoice prints an origin statement, so that part is covered by unit
+tests only. **Decision:** switch to v3 (merged 2026-10-20). The schema is now over
+Anthropic's grammar limit (`extract/schemas/invoice.py`).

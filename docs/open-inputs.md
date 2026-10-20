@@ -29,7 +29,6 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | What | Why |
 |---|---|
 | **Try the app** (steps in the conversation of 2026-10-18): sign in, drop the files of one corpus packet, watch it fill, open a line's value, open the export and the debug view (`/debug/packets/<id>`). | Claude can't sign in: reading the local test password is blocked. |
-| **Re-record the invoice reading** (branch `invoice-origin-statements`: `uv run poe corpus --live`, then `--synthetic --live`) | `extract_invoice.v3` also reads an origin statement, so every invoice is read again: Mistral Large, a few dollars. Until then that branch can't pass the corpus check and isn't merged. |
 | **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
 
 ## Final step: before release (decided 2026-10-18 to do last)
@@ -61,8 +60,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 |---|---|
 | **A printed 6-digit code that isn't extracted** (`de-hdpe-granules-road-2024` prints 390120): the line goes to the HS suggester, which reads "HDPE PIPE … CRP100" as plastic pipe (3917). Extracting the printed code fixes it; a stronger HS model may too. | extraction, `hs/suggest.py` |
 | **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
-| **Origin statements printed on invoices: built, not yet recorded** (branch `invoice-origin-statements`, 2026-10-20). The invoice reading (`extract_invoice.v3`) reports the statement; it then counts as an origin declaration (N864, invoice number and date). Needs the live re-recording of every invoice reading before it can be merged. | `extract/invoice.py`, `draft/supporting.py` |
-| **The commercial invoice (N380) is never written to the BG415A document list**: the export lists supporting documents with a number, and invoices weren't one (spotted 2026-10-20; the invoice now reports its number on the `invoice-origin-statements` branch, but is still kept off the list). | `export/declaration.py`, `draft/supporting.py` |
+| **The commercial invoice (N380) is never written to the BG415A document list**: the export lists supporting documents with a number, and invoices weren't one (spotted 2026-10-20; the invoice now reports its number, but is still kept off the list). | `export/declaration.py`, `draft/supporting.py` |
 
 ## Housekeeping
 
