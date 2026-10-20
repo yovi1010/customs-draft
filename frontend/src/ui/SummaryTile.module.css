@@ -52,3 +52,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.skeletonValue,
+.skeletonSub {
+  display: block;
+  border-radius: var(--radius-control);
+  background: var(--color-border);
+}
+
+.skeletonValue {
+  width: 60%;
+  height: var(--space-4);
+}
+
+.skeletonSub {
+  width: 40%;
+  height: var(--space-3);
+}

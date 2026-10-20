@@ -3,7 +3,6 @@
  * the top to see both catalogues. Hover states are forced with `design-force-hover`.
  */
 import { Download, Trash2 } from "lucide-react";
-import type { ReactNode } from "react";
 import {
   formatCommodityCode,
   formatDate,
@@ -35,7 +34,9 @@ import { TextField } from "../ui/TextField";
 import { TopBar } from "../ui/TopBar";
 import { ValueChip } from "../ui/ValueChip";
 import { ValueLedger } from "../ui/ValueLedger";
+import { Example, Section } from "./Catalogue";
 import styles from "./DesignPage.module.css";
+import { OverlaySections } from "./OverlaySections";
 import { SAMPLE_EVIDENCE, SAMPLE_PAGE_URL, SAMPLE_REGIONS } from "./samplePage";
 
 const VARIANTS: [ButtonVariant, MessageKey][] = [
@@ -47,24 +48,6 @@ const VARIANTS: [ButtonVariant, MessageKey][] = [
 const DOC_TYPES = ["commercial_invoice", "packing_list", "cmr", "bill_of_lading", "atr"];
 const DOC_STATES: DocumentState[] = ["processing", "ready", "failed", "excluded"];
 const SEVERITIES: Severity[] = ["blocker", "decision", "check", "info"];
-
-function Example({ caption, children, hover }: { caption: string; children: ReactNode; hover?: boolean }) {
-  return (
-    <figure className={styles.example}>
-      <div className={hover ? "design-force-hover" : undefined}>{children}</div>
-      <figcaption className={styles.caption}>{caption}</figcaption>
-    </figure>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className={styles.section}>
-      <h2 className={styles.sectionTitle}>{title}</h2>
-      <div className={styles.examples}>{children}</div>
-    </section>
-  );
-}
 
 export function DesignPage() {
   const t = useT();
@@ -202,6 +185,9 @@ export function DesignPage() {
         <Example caption={t("design.state.selected")}>
           <SummaryTile label={t("tile.customsOffice")} value="BG002002" sub="" selected />
         </Example>
+        <Example caption={t("design.state.loading")}>
+          <SummaryTile label={t("tile.parties")} value="" sub="" loading />
+        </Example>
       </Section>
 
       <Section title={t("design.section.documentChips")}>
@@ -287,6 +273,17 @@ export function DesignPage() {
         <div className={styles.wide}>
           <GoodsTable columns={[{ key: "description", label: t("field.line.description") }]} rows={[]} empty={t("workspace.empty")} />
         </div>
+        <div className={styles.wide}>
+          <GoodsTable
+            columns={[
+              { key: "description", label: t("field.line.description") },
+              { key: "net", label: t("field.line.net_mass_kg"), numeric: true },
+            ]}
+            rows={[]}
+            empty={t("workspace.empty")}
+            loadingRows={2}
+          />
+        </div>
       </Section>
 
       <Section title={t("design.section.listRow")}>
@@ -301,6 +298,7 @@ export function DesignPage() {
           <DocumentViewer
             source={{ url: SAMPLE_PAGE_URL, page: 1, polygon: SAMPLE_EVIDENCE }}
             label={t("viewer.label", { document: t("document.type.commercial_invoice"), page: 1 })}
+            onExpand={() => {}}
           />
         </div>
         <div className={styles.viewer}>
@@ -336,6 +334,8 @@ export function DesignPage() {
           <Button variant="primary">{t("export.dialog.xml")}</Button>
         </Dialog>
       </Section>
+
+      <OverlaySections />
 
       <Section title={t("design.section.suggestionList")}>
         <div className={styles.inspectorWidth}>

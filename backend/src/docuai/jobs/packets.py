@@ -52,12 +52,23 @@ class PacketNotFoundError(LookupError):
     pass
 
 
+class FileSummary(BaseModel):
+    """A file dropped into the packet, and how far reading it got (the workspace progress)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sha256: str
+    filename: str
+    status: str  # "ok" (stored, not read yet), "read" or "unreadable"
+
+
 class PacketView(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     packet: PacketSummary
     state: DraftState
     preparation: Preparation
+    files: tuple[FileSummary, ...] = ()
 
 
 class CommandRequest(BaseModel):
@@ -155,7 +166,15 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
         ),
         on,
     )
+    files = await db.scalars(
+        select(File)
+        .where(File.company_id == company_id, File.packet_id == packet_id)
+        .order_by(File.created_at, File.filename)
+    )
     return PacketView(
+        files=tuple(
+            FileSummary(sha256=f.sha256, filename=f.filename, status=f.status) for f in files
+        ),
         packet=PacketSummary(
             packet_id=packet.id,
             name=packet.name,

@@ -12,6 +12,16 @@
   color: var(--color-body);
 }
 
+.wide {
+  width: min(var(--size-dialog-wide), calc(100vw - var(--space-8)));
+  height: calc(100vh - var(--space-12));
+}
+
+.wide .body {
+  height: calc(100% - var(--size-topbar));
+  max-height: none;
+}
+
 .dialog::backdrop {
   background: var(--color-backdrop);
 }

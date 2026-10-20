@@ -1,0 +1,75 @@
+/* DESIGN.md §6 FileProgress: the files of a packet being read. */
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.summary {
+  margin: 0;
+  color: var(--color-ink);
+  font: var(--text-base);
+  font-weight: 600;
+}
+
+.files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-card-max), 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font: var(--text-sm);
+}
+
+.icon {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.read .icon {
+  color: var(--status-ok-fg);
+}
+
+.unreadable .icon {
+  color: var(--status-error-fg);
+}
+
+.name {
+  overflow: hidden;
+  color: var(--color-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

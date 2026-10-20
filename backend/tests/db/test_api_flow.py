@@ -150,6 +150,7 @@ async def test_upload_process_view_and_edit(
     header = view["state"]["draft"]["header"]
     assert Decimal(header["invoice_total"]["value"]) == Decimal("18240.00")
     assert view["packet"]["status"] == "ready"
+    assert [(f["filename"], f["status"]) for f in view["files"]] == [("invoice.pdf", "read")]
 
     trace = (await client.get(f"/api/debug/packets/{packet_id}")).json()  # the admin's view
     assert [p["number"] for p in trace["pages"]] == [1]

@@ -1,3 +1,4 @@
+import { ChevronDown, FileText } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useCommand, useMeta, usePacket, usePacketEvents, type PacketView } from "../api/packets";
@@ -5,16 +6,19 @@ import { formatMoney } from "../format";
 import { isMessageKey, useLocale, useT } from "../i18n/i18n";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
-import { DocumentChip } from "../ui/DocumentChip";
+import { DocumentDialog } from "../ui/DocumentDialog";
+import { DocumentList, type DocumentListItem } from "../ui/DocumentList";
+import { FileProgress, type FileProgressState } from "../ui/FileProgress";
 import { GoodsTable, type GoodsColumn } from "../ui/GoodsTable";
+import { Popover } from "../ui/Popover";
 import { needsInput } from "../ui/status";
 import { SummaryTile } from "../ui/SummaryTile";
 import { ValueChip } from "../ui/ValueChip";
-import { AttentionPane } from "./AttentionPane";
+import { AttentionPane, type EditedField } from "./AttentionPane";
 import { ExportDialog } from "./ExportDialog";
 import { displayStatus, formatField, isMono, openFindings, specIndex, type DraftField } from "./fields";
 import { InspectorPane, type Selection } from "./InspectorPane";
-import { useProvenance } from "./provenance";
+import { useDocumentLabel, useProvenance } from "./provenance";
 import { queueActions } from "./queueActions";
 import { useQueueShortcuts } from "./queueShortcuts";
 import { dutyAmount, dutyBasis, dutyOf } from "./value";
@@ -72,6 +76,9 @@ export function WorkspacePage() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const [editRequest, setEditRequest] = useState(0);
+  const [documentsOpen, setDocumentsOpen] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
+  const documentLabel = useDocumentLabel();
   const open = openFindings(packet.data?.state.findings ?? []);
   // Blockers are packet-level and rare: a banner, not a card in the queue (DESIGN.md §4).
   const blocker = open.find((finding) => finding.severity === "blocker");
@@ -98,8 +105,49 @@ export function WorkspacePage() {
   const lineSpecs = specIndex(meta.data.line_fields);
   const currency = draft.header.invoice_currency?.value ?? null;
   const processing = view.packet.status === "processing";
+  const files = view.files ?? [];
+  const fileState = (status: string): FileProgressState =>
+    status === "unreadable" ? "unreadable" : status === "read" || !processing ? "read" : "reading";
+  const filenames = new Map(files.map((file) => [file.sha256, file.filename]));
+  const shaOf = (documentId: string) => documentId.split(":")[0] ?? "";
+  const lineSources = new Set(draft.lines.map((line) => line.source_document_id));
+  const documentItems: DocumentListItem[] = documents.map((document) => {
+    const [first, last] = pagesOf(document.document_id);
+    const role = document.upstream_of
+      ? t("workspace.documents.role.upstream")
+      : lineSources.has(document.document_id)
+        ? t("workspace.documents.role.lines")
+        : undefined;
+    return {
+      id: document.document_id,
+      docType: document.doc_type,
+      firstPage: first,
+      lastPage: last,
+      state: document.excluded ? "excluded" : "ready",
+      filename: filenames.get(shaOf(document.document_id)) ?? "",
+      ...(role ? { role } : {}),
+    };
+  });
+  const openedDocument = documents.find((document) => document.document_id === opened);
   const text = (key: string, params?: Record<string, string>) =>
     isMessageKey(key) ? t(key, params) : key;
+  const describe = (target: string): EditedField => {
+    const place = selectionOf(target);
+    const name = place && place.kind !== "finding" ? place.field : target;
+    const field =
+      place?.kind === "header"
+        ? draft.header[place.field]
+        : place?.kind === "line"
+          ? draft.lines.find((line) => line.line_key === place.lineKey)?.fields[place.field]
+          : undefined;
+    const value = field?.value;
+    const hintKey = `workspace.editor.hint.${name}`;
+    return {
+      label: text(`field.${place?.kind === "line" ? "line" : "header"}.${name}`),
+      value: value === null || value === undefined ? null : String(value),
+      ...(isMessageKey(hintKey) ? { hint: t(hintKey) } : {}),
+    };
+  };
 
   const chip = (field: DraftField | undefined, sel: FieldSelection) => {
     const spec = sel.kind === "header" ? headerSpecs.get(sel.field) : lineSpecs.get(sel.field);
@@ -158,27 +206,37 @@ export function WorkspacePage() {
         </Link>
         <span className={styles.packetName}>{view.packet.name}</span>
         <div className={styles.documents}>
-          {documents.map((document) => {
-            const [first, last] = pagesOf(document.document_id);
-            return (
-              <DocumentChip
-                key={document.document_id}
-                docType={document.doc_type}
-                firstPage={first}
-                lastPage={last}
-                state={document.excluded ? "excluded" : "ready"}
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={FileText}
+            aria-expanded={documentsOpen}
+            onClick={() => setDocumentsOpen((shown) => !shown)}
+          >
+            {t("workspace.documents.button", { count: documents.length })}
+            <ChevronDown aria-hidden size={16} />
+          </Button>
+          {documentsOpen && (
+            <Popover label={t("workspace.documents.title")} wide onClose={() => setDocumentsOpen(false)}>
+              <DocumentList
+                items={documentItems}
                 docTypes={meta.data.document_types.map((d) => d.doc_type)}
-                onChangeType={(docType) =>
+                openLabel={t("workspace.documents.open")}
+                onChangeType={(id, docType) =>
                   command.mutate({
                     kind: "SetDocumentType",
-                    target: `documents[${document.document_id}].type`,
+                    target: `documents[${id}].type`,
                     doc_type: docType,
-                    before: document.doc_type,
+                    before: documents.find((d) => d.document_id === id)?.doc_type ?? null,
                   })
                 }
+                onOpen={(id) => {
+                  setOpened(id);
+                  setDocumentsOpen(false);
+                }}
               />
-            );
-          })}
+            </Popover>
+          )}
         </div>
         <span className={styles.counts}>
           {t("workspace.status.counts", {
@@ -211,10 +269,24 @@ export function WorkspacePage() {
         onToggleHelp={() => setHelpOpen((shown) => !shown)}
         onSelect={(findingId) => setSelection({ kind: "finding", findingId, field: "" })}
         onCommand={(request) => command.mutate(request)}
+        describe={describe}
       />
 
       <section className={styles.draft} aria-label={view.packet.name}>
         {processing && <Banner kind="info">{t("workspace.processing")}</Banner>}
+        {processing && files.length > 0 && (
+          <FileProgress
+            summary={t("workspace.files.summary", {
+              read: files.filter((file) => fileState(file.status) !== "reading").length,
+              total: files.length,
+            })}
+            files={files.map((file) => ({
+              name: file.filename,
+              state: fileState(file.status),
+              note: t(`workspace.files.${fileState(file.status)}`),
+            }))}
+          />
+        )}
         {blocker && (
           <Banner kind="blocker">
             {text(`${blocker.message_key}.title`)}. {text(`${blocker.message_key}.body`, blocker.params ?? {})}
@@ -238,12 +310,18 @@ export function WorkspacePage() {
                 }
                 attention={values.some((field) => field !== undefined && needsInput(displayStatus(field)))}
                 selected={selection?.kind === "header" && (fields as readonly string[]).includes(selection.field)}
+                loading={processing && values.every((field) => !field?.value)}
                 onOpen={() => setSelection({ kind: "header", field: first })}
               />
             );
           })}
         </div>
-        <GoodsTable columns={columns} rows={rows} empty={t("workspace.empty")} />
+        <GoodsTable
+          columns={columns}
+          rows={rows}
+          empty={t("workspace.empty")}
+          loadingRows={processing ? 3 : 0}
+        />
       </section>
 
       <InspectorPane
@@ -253,6 +331,22 @@ export function WorkspacePage() {
         editRequest={editRequest}
         onCommand={(request) => command.mutate(request)}
       />
+
+      {openedDocument && (
+        <DocumentDialog
+          title={[documentLabel(openedDocument.doc_type), filenames.get(shaOf(openedDocument.document_id))]
+            .filter(Boolean)
+            .join(" · ")}
+          label={documentLabel(openedDocument.doc_type)}
+          source={{
+            url: `/api/packets/${encodeURIComponent(packetId)}/files/${shaOf(openedDocument.document_id)}`,
+            page: pagesOf(openedDocument.document_id)[0],
+            polygon: [],
+          }}
+          open
+          onClose={() => setOpened(null)}
+        />
+      )}
 
       <footer className={styles.footer}>{t("app.footer.notAFiling")}</footer>
     </div>

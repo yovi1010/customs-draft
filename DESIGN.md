@@ -15,7 +15,7 @@ This is how the app looks, reads and behaves. Read it before you build or change
 1. **Calm screen for an expert.** The UI is dense, aligned and quiet. Users process many packets a day, so efficiency beats friendliness.
 2. **Colour means something, or it isn't there.** Neutral slate everywhere. Colour is for status and the one primary action. If everything is amber, nothing is.
 3. **Every value shows where it came from.** A provenance line ("from invoice p2", "suggestion · 82%", "edited by you") goes under every value that matters.
-4. **One thing selected, one place to look.** Selecting a field, finding or document shows it in the inspector. There are no modals in the core flow.
+4. **One thing selected, one place to look.** Selecting a field, finding or document shows it in the inspector. The core flow has two pop-ups only (decided 2026-10-20): entering a value from a finding opens a Popover on its card, and a document page can be read large in the DocumentDialog. Everything else stays in the panes.
 5. **Never move content under the user.** Live updates fill in around the user. They never change the field the user is editing, and they never shift the row under the cursor.
 6. **Keyboard first, mouse friendly.** Everything a broker repeats can be done without the mouse.
 
@@ -127,7 +127,7 @@ This is the most important table in the document. Every screen uses the same map
 - **Inbox:** one column, max width 1200px. The whole window is the drop target: dragging files in shows a full-window overlay, "Drop to create a packet".
 - **Workspace:** a CSS grid, with each pane scrolling on its own. The page itself never scrolls.
   ```
-  [ packet bar 48px: name · document chips · status counts · Export ]
+  [ packet bar 48px: name · Documents (n) ▾ · status counts · Export ]
   [ attention 300px | draft minmax(0,1fr) | inspector 440px (resizable 360–720, remembered) ]
   [ footer 40px: "Unsigned local draft · not a filing" · Saving… / Saved ]
   ```
@@ -149,12 +149,12 @@ This is the most important table in the document. Every screen uses the same map
 All components live in `frontend/src/ui/`. Each one appears on `/design` in every state listed here.
 
 - **Button.**
-  - Variants: `primary` (one per view; in the workspace it's Export), `secondary`, `ghost`, `danger-ghost`.
+  - Variants: `primary` (one per view; in the workspace it's Export, in a Popover or Dialog its own confirming action), `secondary`, `ghost`, `danger-ghost`.
   - Heights: 28px (sm), 32px (md).
   - Icon-only buttons must have an `aria-label`. Icons come from `lucide-react`; don't mix in another icon set.
 - **Ghost input** (cell and inspector editing).
   - It looks like plain text until hover (`--color-surface-hover`) or focus (white, with a 2px focus ring).
-  - **Saves on blur or Enter. Esc reverts.** There are no Save buttons anywhere.
+  - **Saves on blur or Enter. Esc reverts.** It has no Save button (the ValueEditor, a form in a Popover, does).
   - An invalid value shows a red ring, and the message appears in the inspector.
 - **TextField.** A labelled form input, for forms such as login and, later, settings. In-place editing in the draft uses the ghost input instead.
   - The label sits above the input. Height 32px, `--color-border-strong` border, a 2px focus ring.
@@ -171,14 +171,21 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - Content: an uppercase label with "›", a value line (`--text-base`, 600, ellipsis), and a sub-line (`--text-sm`, muted).
   - The attention variant adds the amber bar.
   - Clicking it opens the header group in the inspector.
+  - Loading (documents still being read, nothing known yet): two skeleton lines instead of the value and sub-line, no amber bar.
 - **DocumentChip.**
   - Content: a document-type icon, the type label and the page range, with a dropdown to change the type.
   - States: processing (inline spinner), ready, failed (error ring, "couldn't read"), excluded (muted, struck through).
+  - Shown in the DocumentList, not in the packet bar (one row per document does not fit there once a packet has more than a few).
+- **DocumentList.** The packet's documents, in a wide Popover opened by the packet bar's "Documents (n) ▾" button (secondary, sm).
+  - One row per document: its DocumentChip; under it, muted `--text-xs`, the file it was cut from and its role in the draft ("goods lines from here", "earlier purchase · not used"); on the right a secondary "Open" button with an eye icon, which shows the document in the DocumentDialog.
+  - Rows are separated by `--color-border` hairlines; the list scrolls inside the Popover.
+- **FileProgress.** While a packet is being read, under the info banner: a summary line (`--text-base`, 600: "3 of 11 files read") and one row per file in a grid of columns at least `--size-card-max` wide: an icon (spinning loader while reading, check in `--status-ok-fg` when read, warning in `--status-error-fg` when unreadable), the file name (ellipsis) and a muted note ("reading…"). The spinner stops under `prefers-reduced-motion`. It disappears when reading is done.
 - **FindingCard.**
   - A severity icon.
   - A title: one line, at most 8 words.
   - A body: what each source says, and which value the draft used and why.
-  - Up to 3 actions, the first being the recommended one.
+  - Up to 3 actions, the first being the recommended one. Every action is a `secondary` sm button, so none reads as plain text.
+  - "Enter value" opens the ValueEditor in a Popover stretched to the card's width, under its actions; the field is selected in the inspector at the same time, so its sources stay visible.
   - States: default, selected, resolved (collapses to one line with "Undo").
   - Keyboard focus (Tab, or `J`/`K` in the queue) rings the whole card with the focus ring, not just its header. On the focused card, `Enter` keeps the draft's value (§9).
 - **PreparationSummary.** "How this draft was prepared" (ARCHITECTURE.md §5.6), the first thing in the attention pane; the PDF export prints the same content on page 1.
@@ -189,7 +196,7 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - A surface card with `--shadow-card`: a title, a close button (×), then one row per shortcut: keys on the left as `Kbd` chips, what they do on the right (`--text-sm`).
   - **Kbd:** one key, mono `--text-xs` on `--color-canvas`, with a `--color-border-strong` border that is thicker at the bottom. The inspector shows `1`–`3` as Kbd chips next to the first three candidates, so the shortcut is visible where it acts.
   - Not a modal: it sits in the pane and does not trap focus; `Esc` or `?` closes it.
-- **GoodsTable.** The draft's goods table (§5): a sticky header on `--color-canvas`, cells holding ValueChips, numeric columns right-aligned, rows 48px. It scrolls inside its own border; an empty table shows one muted line ("No goods lines yet").
+- **GoodsTable.** The draft's goods table (§5): a sticky header on `--color-canvas`, cells holding ValueChips, numeric columns right-aligned, rows 48px. It scrolls inside its own border; an empty table shows one muted line ("No goods lines yet"), or, while documents are being read, three rows of skeleton blocks.
 - **ListRow.** One row in a list of things to open (the Inbox's packets): title, muted metadata (date), and a status label. "Needs attention" uses the attention colours as a pill; other statuses are muted text. The whole row is one link.
 - **Inspector.** Top to bottom:
   1. a header (field label, EUCDM DE number in muted text, status);
@@ -212,12 +219,17 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - When sources disagree, one tab per candidate source (in the inspector, above the viewer).
   - Images use the same overlay.
   - The printed value is shown as text above the page ("Printed: 1.226,00"), and a value without a position says so instead of highlighting nothing silently.
+  - In the inspector it has an "Open large" secondary button in its toolbar, and a click on the page (cursor `zoom-in`) does the same: the page opens in the DocumentDialog.
   - **Regions (debug view only).** The viewer can draw many layout lines over the page shown, outlined by OCR confidence: `--color-region-exact` (text layer), `-high` (≥ 0.9), `-medium` (≥ 0.7) and `-low`; the selected one in `--color-region-selected`, thicker. Clicking a region selects it; the same lines are listed next to the viewer as buttons, so the keyboard reaches them too.
 - **Banner.** Two kinds: info ("Recalculating…") and blocker. At most one on screen.
-- **Skeleton.** Static blocks the same size as the final content. No shimmer and no spinners in tables.
-- **Dialog.** Used only for Export and for destructive confirmations (removing a line, excluding a document).
+- **Skeleton.** Static blocks the same size as the final content, in `--color-border`: ValueChips, SummaryTiles and GoodsTable rows while documents are read. No shimmer and no spinners in tables; the FileProgress carries the spinners.
+- **Dialog.** Used only for Export, for destructive confirmations (removing a line, excluding a document) and, wide, for the DocumentDialog.
   - A native `<dialog>` shown modally: focus stays inside, Escape and the close button (×, top right) close it, and the page dims behind it (`--color-backdrop`).
   - Surface card, `--radius-card`, `--shadow-overlay`, at most 560px wide; the body scrolls, the title bar stays.
+  - Wide: at most `--size-dialog-wide` (1100px) and the window's height less 48px.
+- **DocumentDialog.** A document page read large, in the middle of the screen: the wide Dialog titled with the document type and file name, the DocumentViewer filling it (page navigation, zoom, the evidence highlighted when opened from a value). Escape or × closes it.
+- **Popover.** A small panel anchored under the element it belongs to: `--color-surface`, `--radius-card`, `--shadow-overlay`, padding 12px; width `--size-card-max`, `--size-popover-wide` (480px) for the DocumentList, or the anchor's width (stretch). Not modal: the rest of the page stays usable; Escape or a click outside closes it.
+- **ValueEditor.** One field's value, in a Popover: a TextField labelled with the field's name, an optional muted hint saying what is expected ("A package kind code, e.g. PX pallets…"), then a primary Save (disabled until the value changes) and a ghost Cancel. Enter saves, Escape cancels.
   - **Export dialog:** PDF and Excel downloads always; the LRN, pre-filled with one proposed for the packet (date, "DAI", packet id) and editable; BG415A XML when it is complete and valid, otherwise each missing value with "Go to field" (it selects the field in the workspace); the company's MISV settings, editable by an admin.
 - **Toast.** Only for events that happen in the background, such as "Export ready". "Saved" lives in the footer.
 - **EmptyState.** Inbox: "Drop a packet to start". One line of explanation, no illustrations. It may carry one action ("Choose files").

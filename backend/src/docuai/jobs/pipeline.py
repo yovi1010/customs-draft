@@ -140,8 +140,17 @@ async def run_packet(
     deps: PipelineDeps,
     commands: Sequence[Command] = (),
     reference_date: date | None = None,
+    on_file_read: Callable[[str, bool], Awaitable[None]] | None = None,
 ) -> PacketRun:
-    runs = await asyncio.gather(*(_run_file(name, data, deps) for name, data in files))
+    """``on_file_read(name, readable)`` is called as each file is read (progress, §5.2)."""
+
+    async def run_one(name: str, data: bytes) -> _FileRun:
+        run = await _run_file(name, data, deps)
+        if on_file_read is not None:
+            await on_file_read(name, not run.unreadable)
+        return run
+
+    runs = await asyncio.gather(*(run_one(name, data) for name, data in files))
     unreadable = tuple(name for (name, _), run in zip(files, runs, strict=True) if run.unreadable)
     documents = tuple(d for run in runs for d in run.documents)
     observations = tuple(o for run in runs for o in run.observations)

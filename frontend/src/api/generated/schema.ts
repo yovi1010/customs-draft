@@ -746,6 +746,18 @@ export interface components {
          */
         FieldStatus: "auto" | "check" | "decision" | "edited" | "missing";
         FieldValue: string;
+        /**
+         * FileSummary
+         * @description A file dropped into the packet, and how far reading it got (the workspace progress).
+         */
+        FileSummary: {
+            /** Filename */
+            filename: string;
+            /** Sha256 */
+            sha256: string;
+            /** Status */
+            status: string;
+        };
         /** Finding */
         Finding: {
             /**
@@ -1021,6 +1033,11 @@ export interface components {
         };
         /** PacketView */
         PacketView: {
+            /**
+             * Files
+             * @default []
+             */
+            files: components["schemas"]["FileSummary"][];
             packet: components["schemas"]["PacketSummary"];
             preparation: components["schemas"]["Preparation"];
             state: components["schemas"]["DraftState"];

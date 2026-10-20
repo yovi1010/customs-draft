@@ -1,0 +1,35 @@
+/* DESIGN.md §6 Popover: a surface card with the overlay shadow, under its anchor. */
+.popover {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--space-1));
+  width: min(var(--size-card-max), calc(100vw - var(--space-8)));
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-body);
+}
+
+.start {
+  left: 0;
+}
+
+.end {
+  right: 0;
+}
+
+.stretch {
+  right: 0;
+  left: 0;
+  width: auto;
+}
+
+.wide {
+  width: min(var(--size-popover-wide), calc(100vw - var(--space-8)));
+}
+
+.inline {
+  position: static;
+}

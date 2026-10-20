@@ -1,15 +1,23 @@
 import { Keyboard } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CommandRequest } from "../api/packets";
 import { isMessageKey, useT } from "../i18n/i18n";
 import { Button } from "../ui/Button";
 import { FindingCard, type FindingAction } from "../ui/FindingCard";
+import { Popover } from "../ui/Popover";
+import { ValueEditor } from "../ui/ValueEditor";
 import { ShortcutList } from "../ui/ShortcutList";
 import type { Finding } from "./fields";
 import { PreparationPanel, type Preparation } from "./PreparationPanel";
 import styles from "./WorkspacePage.module.css";
 
-/** Findings by impact (DESIGN.md §5). An action is a command template; "Enter value" selects the field. */
+/** What the value editor of a finding's target shows: the field's name, value and hint. */
+export type EditedField = { label: string; value: string | null; hint?: string };
+
+/**
+ * Findings by impact (DESIGN.md §5). An action is a command template; "Enter value" selects
+ * the field and opens the value editor in a Popover on the card.
+ */
 export function AttentionPane({
   findings,
   preparation,
@@ -19,6 +27,7 @@ export function AttentionPane({
   onToggleHelp,
   onSelect,
   onCommand,
+  describe,
 }: {
   findings: readonly Finding[];
   preparation: Preparation;
@@ -29,11 +38,14 @@ export function AttentionPane({
   onToggleHelp: () => void;
   onSelect: (findingId: string) => void;
   onCommand: (request: CommandRequest) => void;
+  /** The field a target ("header.x", "lines[key].x") points at. */
+  describe: (target: string) => EditedField;
 }) {
   const t = useT();
   const text = (key: string, params?: Record<string, string>) =>
     isMessageKey(key) ? t(key, params) : key;
   const headers = useRef(new Map<string, HTMLButtonElement>());
+  const [editing, setEditing] = useState<{ findingId: string; target: string } | null>(null);
 
   useEffect(() => {
     if (focusRequest && selectedId) headers.current.get(selectedId)?.focus();
@@ -73,16 +85,21 @@ export function AttentionPane({
       {findings.map((finding) => {
         const actions: FindingAction[] = finding.actions.map((action) => ({
           label: text(action.label_key),
-          onClick: () =>
-            action.kind === "SetValue"
-              ? onSelect(finding.finding_id)
-              : onCommand({
+          onClick: () => {
+            if (action.kind === "SetValue") {
+              onSelect(finding.finding_id);
+              setEditing({ findingId: finding.finding_id, target: action.target });
+              return;
+            }
+            onCommand({
                   kind: action.kind,
                   target: action.target,
                   ...action.payload,
                   ...(action.kind === "AcceptFinding" ? { finding_id: finding.finding_id } : {}),
-                }),
+                });
+          },
         }));
+        const edited = editing?.findingId === finding.finding_id ? describe(editing.target) : null;
         return (
           <FindingCard
             key={finding.finding_id}
@@ -96,6 +113,29 @@ export function AttentionPane({
               if (node) headers.current.set(finding.finding_id, node);
               else headers.current.delete(finding.finding_id);
             }}
+            popover={
+              editing && edited ? (
+                <Popover label={edited.label} align="stretch" onClose={() => setEditing(null)}>
+                  <ValueEditor
+                    label={edited.label}
+                    {...(edited.hint ? { hint: edited.hint } : {})}
+                    value={edited.value ?? ""}
+                    saveLabel={t("workspace.inspector.save")}
+                    cancelLabel={t("workspace.editor.cancel")}
+                    onCancel={() => setEditing(null)}
+                    onSave={(value) => {
+                      onCommand({
+                        kind: "SetValue",
+                        target: editing.target,
+                        value,
+                        before: edited.value,
+                      });
+                      setEditing(null);
+                    }}
+                  />
+                </Popover>
+              ) : null
+            }
           />
         );
       })}

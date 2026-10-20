@@ -10,10 +10,13 @@ export function GoodsTable({
   columns,
   rows,
   empty,
+  loadingRows = 0,
 }: {
   columns: readonly GoodsColumn[];
   rows: readonly GoodsRow[];
   empty: string;
+  /** While documents are read and no line exists yet: this many skeleton rows. */
+  loadingRows?: number;
 }) {
   return (
     <div className={styles.scroller}>
@@ -28,7 +31,17 @@ export function GoodsTable({
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
+          {rows.length === 0 && loadingRows > 0 ? (
+            Array.from({ length: loadingRows }, (_, index) => (
+              <tr key={`loading-${index}`} aria-busy="true">
+                {columns.map((column) => (
+                  <td key={column.key}>
+                    <span className={styles.skeleton} />
+                  </td>
+                ))}
+              </tr>
+            ))
+          ) : rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className={styles.empty}>
                 {empty}

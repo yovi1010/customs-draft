@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n/i18n";
 import { Button } from "./Button";
@@ -32,11 +32,17 @@ export function DocumentViewer({
   label,
   regions = [],
   onSelectRegion,
+  onExpand,
+  fill = false,
 }: {
   source: ViewerSource;
   label: string;
   regions?: readonly ViewerRegion[];
   onSelectRegion?: (id: string) => void;
+  /** Open the page large (DocumentDialog): a toolbar button, and a click on the page. */
+  onExpand?: () => void;
+  /** Fill the parent's height (inside the DocumentDialog) instead of a fixed frame. */
+  fill?: boolean;
 }) {
   const t = useT();
   const [file, setFile] = useState<LoadedFile | null>(null);
@@ -102,7 +108,7 @@ export function DocumentViewer({
   if (failed) return <p className={styles.note}>{t("viewer.failed")}</p>;
 
   return (
-    <figure className={styles.viewer} aria-label={label} aria-busy={!ready}>
+    <figure className={cx(styles.viewer, fill && styles.fill)} aria-label={label} aria-busy={!ready}>
       <div className={styles.toolbar}>
         <Button
           size="sm"
@@ -138,8 +144,17 @@ export function DocumentViewer({
           disabled={zoom === ZOOMS.length - 1}
           onClick={() => setZoom(zoom + 1)}
         />
+        {onExpand && (
+          <Button size="sm" variant="secondary" icon={Maximize2} onClick={onExpand}>
+            {t("viewer.expand")}
+          </Button>
+        )}
       </div>
-      <div ref={scroller} className={styles.scroller}>
+      <div
+        ref={scroller}
+        className={cx(styles.scroller, onExpand && styles.expandable)}
+        onClick={onExpand}
+      >
         <div className={cx(styles.page, styles[ZOOMS[zoom] ?? "zoom100"])}>
           {file?.kind === "image" ? (
             <img className={styles.image} src={file.url} alt={label} />

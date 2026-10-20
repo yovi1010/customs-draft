@@ -1,5 +1,5 @@
 import { CircleAlert, CircleDot, Info, OctagonAlert, type LucideIcon } from "lucide-react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { useT } from "../i18n/i18n";
 import { Button } from "./Button";
 import { cx } from "./cx";
@@ -24,6 +24,8 @@ export type FindingCardProps = {
   onUndo?: () => void;
   /** The header button, so keyboard navigation (J/K) can move focus to the card. */
   headerRef?: Ref<HTMLButtonElement>;
+  /** A Popover anchored to the card, e.g. the value editor of "Enter value". */
+  popover?: ReactNode;
 };
 
 const ICONS: Record<Severity, LucideIcon> = {
@@ -43,6 +45,7 @@ export function FindingCard({
   onSelect,
   onUndo,
   headerRef,
+  popover,
 }: FindingCardProps) {
   const t = useT();
   const Icon = ICONS[severity];
@@ -77,18 +80,15 @@ export function FindingCard({
       <p className={styles.body}>{body}</p>
       {actions.length > 0 && (
         <div className={styles.actions}>
-          {actions.slice(0, 3).map((action, index) => (
-            <Button
-              key={action.label}
-              size="sm"
-              variant={index === 0 ? "secondary" : "ghost"}
-              onClick={action.onClick}
-            >
+          {actions.slice(0, 3).map((action) => (
+            // Every action is a bordered button, so it reads as one (not as text).
+            <Button key={action.label} size="sm" variant="secondary" onClick={action.onClick}>
               {action.label}
             </Button>
           ))}
         </div>
       )}
+      {popover}
     </article>
   );
 }

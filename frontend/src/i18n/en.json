@@ -414,5 +414,21 @@
   "design.section.preparation": "PreparationSummary",
   "design.section.shortcuts": "ShortcutList",
   "design.state.collapsed": "Collapsed",
-  "design.state.expanded": "Expanded"
+  "design.state.expanded": "Expanded",
+  "workspace.editor.cancel": "Cancel",
+  "workspace.editor.hint.packages_kind": "A package kind code, e.g. PX pallets, BG bags, JB big bags, CT cartons, DR drums, PK packages.",
+  "viewer.expand": "Open large",
+  "workspace.documents.button": "{count, plural, one {# document} other {# documents}}",
+  "workspace.documents.title": "Documents",
+  "workspace.documents.open": "Open",
+  "workspace.documents.role.lines": "goods lines from here",
+  "workspace.documents.role.upstream": "earlier purchase · not used",
+  "workspace.files.summary": "{read} of {total} files read",
+  "workspace.files.reading": "reading…",
+  "workspace.files.read": "read",
+  "workspace.files.unreadable": "couldn't read",
+  "design.section.popover": "Popover",
+  "design.popover.valueEditor": "Value editor (Enter value)",
+  "design.popover.documentList": "Document list",
+  "design.section.fileProgress": "File progress"
 }

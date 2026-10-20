@@ -414,5 +414,21 @@
   "design.section.preparation": "PreparationSummary",
   "design.section.shortcuts": "ShortcutList",
   "design.state.collapsed": "Свит",
-  "design.state.expanded": "Разгънат"
+  "design.state.expanded": "Разгънат",
+  "workspace.editor.cancel": "Отказ",
+  "workspace.editor.hint.packages_kind": "Код на вида опаковка, напр. PX палети, BG чували, JB биг бегове, CT кашони, DR бъчви, PK пакети.",
+  "viewer.expand": "Отвори в голям размер",
+  "workspace.documents.button": "{count, plural, one {# документ} other {# документа}}",
+  "workspace.documents.title": "Документи",
+  "workspace.documents.open": "Отвори",
+  "workspace.documents.role.lines": "стоковите редове са от тук",
+  "workspace.documents.role.upstream": "предходна покупка · не се използва",
+  "workspace.files.summary": "Прочетени {read} от {total} файла",
+  "workspace.files.reading": "чете се…",
+  "workspace.files.read": "прочетен",
+  "workspace.files.unreadable": "не може да се прочете",
+  "design.section.popover": "Изскачащ панел",
+  "design.popover.valueEditor": "Въвеждане на стойност",
+  "design.popover.documentList": "Списък с документи",
+  "design.section.fileProgress": "Напредък по файловете"
 }

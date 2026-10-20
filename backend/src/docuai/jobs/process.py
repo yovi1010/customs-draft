@@ -2,7 +2,10 @@
 
 Only facts are saved (documents, observations); the draft is projected on read. The
 packet status follows the result: ready, or needs_attention when blockers or decisions are open.
+Each file is marked read (or unreadable) as soon as it is, so the workspace shows progress.
 """
+
+import asyncio
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -33,7 +36,19 @@ async def process_packet(
         select(Packet).where(Packet.company_id == company_id, Packet.id == packet_id)
     )
     on = packet.created_at.date() if packet is not None else None  # the date the view uses
-    run = await run_packet(contents, deps, reference_date=on)
+    lock = asyncio.Lock()  # files finish concurrently; the session takes one write at a time
+
+    async def file_read(name: str, readable: bool) -> None:
+        async with lock:
+            await db.execute(
+                update(File)
+                .where(File.company_id == company_id, File.id == file_ids[name])
+                .values(status="read" if readable else "unreadable")
+            )
+            await notify(db, company_id=company_id, packet_id=packet_id, event="draft.updated")
+            await db.commit()
+
+    run = await run_packet(contents, deps, reference_date=on, on_file_read=file_read)
     await save_documents(
         db,
         company_id=company_id,

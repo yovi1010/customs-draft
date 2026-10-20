@@ -31,6 +31,19 @@
   background: var(--color-canvas);
 }
 
+.fill {
+  height: 100%;
+}
+
+.fill .scroller {
+  flex: 1;
+  max-height: none;
+}
+
+.expandable {
+  cursor: zoom-in;
+}
+
 .page {
   position: relative;
 }

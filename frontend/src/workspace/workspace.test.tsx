@@ -300,3 +300,52 @@ test("? shows the shortcut list and Escape hides it", async () => {
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByRole("region", { name: "Keyboard shortcuts" })).not.toBeInTheDocument();
 });
+
+test("Enter value opens an editor on the card that sends SetValue", async () => {
+  const posted = stub();
+  renderWorkspace();
+  fireEvent.click(await screen.findByRole("button", { name: "Enter value" }));
+  const popover = screen.getByRole("dialog", { name: "Invoice total" });
+  const input = within(popover).getByLabelText("Invoice total");
+  expect(input).toHaveValue("2000.00");
+  fireEvent.change(input, { target: { value: "1999.00" } });
+  fireEvent.click(within(popover).getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toEqual({ kind: "SetValue", target: "header.invoice_total", value: "1999.00", before: "2000.00" });
+  expect(screen.queryByRole("dialog", { name: "Invoice total" })).not.toBeInTheDocument();
+});
+
+test("the document list names each document's role and opens it large", async () => {
+  stub();
+  renderWorkspace();
+  fireEvent.click(await screen.findByRole("button", { name: /1 document/ }));
+  const list = screen.getByRole("dialog", { name: "Documents" });
+  expect(within(list).getByText(/goods lines from here/)).toBeInTheDocument();
+  fireEvent.click(within(list).getByRole("button", { name: "Open" }));
+  const large = await screen.findByRole("dialog", { name: "Invoice" });
+  expect(within(large).getByRole("figure", { name: "Invoice" })).toBeInTheDocument();
+});
+
+test("while files are read, each shows its progress", async () => {
+  const processing = {
+    ...VIEW,
+    packet: { ...VIEW.packet, status: "processing" },
+    files: [
+      { sha256: SHA, filename: "invoice.pdf", status: "read" },
+      { sha256: "b".repeat(64), filename: "cmr.pdf", status: "ok" },
+    ],
+  };
+  stub();
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+    if (path === "/api/auth/me") return json({ username: "broker", role: "admin", locale: "en" });
+    if (path === "/api/meta") return json(META);
+    if (path === "/api/packets/pkt-1") return json(processing);
+    return new Response(null, { status: 404 });
+  });  // prettier-ignore
+  renderWorkspace();
+  expect(await screen.findByText("1 of 2 files read")).toBeInTheDocument();
+  expect(screen.getByText("cmr.pdf")).toBeInTheDocument();
+  expect(screen.getByText("reading…")).toBeInTheDocument();
+});

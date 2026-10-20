@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useT } from "../i18n/i18n";
 import { Button } from "./Button";
+import { cx } from "./cx";
 import styles from "./Dialog.module.css";
 
 /**
@@ -15,12 +16,15 @@ export function Dialog({
   onClose,
   children,
   inline = false,
+  wide = false,
 }: {
   title: string;
   open: boolean;
   onClose: () => void;
   children: ReactNode;
   inline?: boolean;
+  /** Most of the window, for reading a document page (DESIGN.md §6 DocumentDialog). */
+  wide?: boolean;
 }) {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
@@ -38,7 +42,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={inline ? styles.inline : styles.dialog}
+      className={cx(inline ? styles.inline : styles.dialog, wide && styles.wide)}
       aria-labelledby="dialog-title"
       open={inline ? true : undefined}
       onCancel={(event) => {
