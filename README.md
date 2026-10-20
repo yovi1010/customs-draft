@@ -45,6 +45,7 @@ When several documents give the same field, one table decides ([precedence.yaml]
 | Value, currency, Incoterm, parties, row amounts, quantities, descriptions | commercial invoice → proforma |
 | Origin | EUR.1 → EUR-MED → origin declaration → certificate of origin → invoice (only these types) |
 | Country of dispatch | CMR → B/L → waybills → invoice |
+| Commodity code | invoice → proforma → transit declaration → export declaration → packing list → certificates → transport documents; *fill only*: a lower-ranked document's code fills a row whose invoice prints none, but never contests a printed one |
 
 If lower-ranked documents disagree with the chosen value, the field is marked *decision* and every source's value is shown, so the user can pick another with one click. A chosen value read with less than 0.80 confidence is marked *check*.
 
@@ -70,7 +71,7 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 
 ### HS / TARIC codes
 
-1. **A printed code wins.** The code the invoice prints for the row is used as printed.
+1. **A printed code wins.** The code the invoice prints for the row is used as printed. When the invoice prints none, a code printed for the same goods on a supporting document (a transit declaration's item, a certificate's goods entry) fills it: the document's goods entries are matched to the invoice lines like packing list rows ([matching.py](backend/src/docuai/draft/matching.py)).
 2. **TARIC check on the declaration date** (EU TARIC web service, [reference/completion.py](backend/src/docuai/reference/completion.py)):
    - a 10-digit code that TARIC knows and that is declarable: *valid*;
    - a 6- or 8-digit code with exactly one declarable 10-digit code under it: *completed* to that code, with lineage;

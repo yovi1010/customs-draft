@@ -34,6 +34,15 @@ groups:
     fields: [row.origin]
     only_listed: true
 
+  commodity_code:
+    # A code printed on the invoice row wins outright; a supporting document's code for the
+    # matched goods entry fills a row that prints none (never a disagreement with it).
+    order: [commercial_invoice, proforma_invoice, transit_declaration, export_declaration,
+            packing_list, certificate_of_origin, eur1, eur_med, atr, cmr, bill_of_lading,
+            sea_waybill, air_waybill, rail_waybill]
+    fields: [row.commodity_code]
+    fill_only: true
+
   transport:
     order: [cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill, commercial_invoice,
             proforma_invoice]

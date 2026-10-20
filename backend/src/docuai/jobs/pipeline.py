@@ -52,7 +52,7 @@ type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionR
 EXTRACTORS: dict[str, Extractor] = {
     "extract_invoice.v2": extract_invoice,
     "extract_packing_list.v1": extract_packing_list,
-    "extract_key_fields.v1": extract_key_fields,
+    "extract_key_fields.v2": extract_key_fields,
     "extract_transport.v2": extract_transport,
     "extract_services.v1": extract_services,
 }

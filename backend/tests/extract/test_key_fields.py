@@ -19,6 +19,7 @@ LINES = [
     "Country of Origin Belgium",  # p1L3
     "Invoice CI-TR-24-127-2",  # p1L4
     "PVC INOVYN 267RC 22840 KGS",  # p1L5
+    "HS CODE 3904 10 00",  # p1L6
 ]
 
 
@@ -75,9 +76,27 @@ async def test_key_fields_and_a_document_wide_origin(tmp_path: Path) -> None:
     assert "row.origin" not in found
 
 
-async def test_listed_goods_take_the_origin_per_row(tmp_path: Path) -> None:
-    goods = [{"lines": ["p1L5"], "description": {"value": "PVC INOVYN 267RC", "line": "p1L5"},
-              "origin": None}]  # fmt: skip
+async def test_listed_goods_with_their_own_origin_take_the_document_origin_per_row(
+    tmp_path: Path,
+) -> None:
+    goods = [
+        {"lines": ["p1L5"], "description": {"value": "PVC INOVYN 267RC", "line": "p1L5"},
+         "origin": None, "commodity_code": None},
+        {"lines": ["p1L5"], "description": {"value": "PVC INOVYN 267RC", "line": "p1L5"},
+         "origin": {"value": "Belgium", "line": "p1L3"}, "commodity_code": None},
+    ]  # fmt: skip
     found = await extract(tmp_path, answer(goods))
-    assert found["row.origin"] == ["Belgium"]  # the document's origin, with lineage
+    assert found["row.origin"] == ["Belgium", "Belgium"]  # one printed, one by lineage
     assert "document.origin" not in found
+
+
+async def test_goods_listed_for_their_code_keep_the_document_wide_origin(
+    tmp_path: Path,
+) -> None:
+    code = {"value": "3904 10 00", "line": "p1L6"}
+    goods = [{"lines": ["p1L5"], "description": {"value": "PVC INOVYN 267RC", "line": "p1L5"},
+              "origin": None, "commodity_code": code}]  # fmt: skip
+    found = await extract(tmp_path, answer(goods))
+    assert found["document.origin"] == ["Belgium"]
+    assert found["row.commodity_code"] == ["3904 10 00"]
+    assert "row.origin" not in found

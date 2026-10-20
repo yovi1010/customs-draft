@@ -29,6 +29,7 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | What | Why |
 |---|---|
 | **Try the app** (steps in the conversation of 2026-10-18): sign in, drop the files of one corpus packet, watch it fill, open a line's value, open the export and the debug view (`/debug/packets/<id>`). | Claude can't sign in: reading the local test password is blocked. |
+| **Re-record the supporting documents' reading** (branch `supporting-commodity-codes`: `uv run poe corpus --live`, then `--synthetic --live`) | `extract_key_fields.v2` also reads each goods entry's commodity code, so every tier-2 document is read again: Mistral Large (the decided extract model; credits were out until about 2026-10-26), a few dollars. Until then that branch can't pass the corpus check and isn't merged. |
 | **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
 
 ## Final step: before release (decided 2026-10-18 to do last)
@@ -58,7 +59,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 
 | What | Where |
 |---|---|
-| **A printed 6-digit code that isn't extracted** (`de-hdpe-granules-road-2024` prints 390120): the line goes to the HS suggester, which reads "HDPE PIPE … CRP100" as plastic pipe (3917). Extracting the printed code fixes it; a stronger HS model may too. | extraction, `hs/suggest.py` |
+| **Commodity codes on supporting documents: built, not yet recorded** (branch `supporting-commodity-codes`, 2026-10-20). The de-hdpe invoice prints no code; its transit declaration prints 39012090 for the same goods, which the line now takes. Needs the live re-recording of the supporting documents' reading (`extract_key_fields.v2`) before it can be merged; until then the corpus replay misses those readings. | `extract/key_fields.py`, `draft/precedence.yaml` |
 | **Package kind as a supplier's own code** (the Mexico packet prints "SS6" for a super sack): no global mapping, by design; the user picks it in the app, and company memory (M4) will remember it. | `core/units.py`, company memory |
 | **Origin statements printed on invoices** are not detected, so their preference isn't applied. | extraction |
 | **TARIC bulk nomenclature (optional):** would allow offline code completion; the public web service is asked code by code instead. | `reference/completion.py` |

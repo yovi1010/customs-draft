@@ -11,6 +11,9 @@ class KeyFieldsGoods(Answer):
     lines: list[str] = Field(description="Short ids of every line this goods entry spans.")
     description: Cited
     origin: Cited | None = Field(description="Country of origin printed for these goods.")
+    commodity_code: Cited | None = Field(
+        description="HS, CN or TARIC code printed for these goods, as printed."
+    )
 
 
 class KeyFieldsExtraction(Answer):
