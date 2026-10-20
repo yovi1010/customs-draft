@@ -160,12 +160,18 @@ class Document(Base):
 
 
 class ObservationRow(Base):
-    """An immutable fact; ``payload`` is the full facts.Observation model as JSON."""
+    """An immutable fact; ``payload`` is the full facts.Observation model as JSON.
+
+    The id is content-addressed, so the same document dropped in two packets gives the same
+    ids: the key includes the packet, and each packet keeps its own facts (migration 0008).
+    """
 
     __tablename__ = "observations"
     id: Mapped[str] = mapped_column(String(40), primary_key=True)  # observation_id
     company_id: Mapped[str] = mapped_column(ForeignKey("companies.id"), primary_key=True)
-    packet_id: Mapped[str] = _packet()
+    packet_id: Mapped[str] = mapped_column(
+        ForeignKey("packets.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
     document_id: Mapped[str] = mapped_column(String(100), index=True)
     field_key: Mapped[str] = mapped_column(String(80))
     row_id: Mapped[str | None] = mapped_column(String(60))
