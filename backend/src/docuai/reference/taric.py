@@ -1,10 +1,11 @@
-"""The EU TARIC web service (SOAP, public): goods descriptions and measures by date.
+"""The EU TARIC (public): the goods nomenclature and the measures, by date.
 
-Two operations exist: goodsDescrForWs (does a code exist, is it declarable, its text)
-and goodsMeasForWs (the measures for a code, origin and date). Calls go through the
+The nomenclature comes from the chapter trees the TARIC consultation site publishes (one
+file per chapter and date, reference/nomenclature.py); the measures come from the SOAP web
+service's goodsMeasForWs (the measures for a code, origin and date). Calls go through the
 recorder like every provider call, so tests and corpus replays never touch the network
-and a repeated lookup is a cache hit. The service rejects requests without SOAP headers,
-so they are always sent.
+and a repeated lookup is a cache hit. The SOAP service rejects requests without SOAP
+headers, so they are always sent.
 """
 
 import asyncio
@@ -17,9 +18,14 @@ from pydantic import JsonValue
 
 from docuai.core.recording import Recorder, RecordingMode, recorded_call
 from docuai.core.retry import ProviderError, RetryPolicy, with_retries
-from docuai.draft.taric import GoodsCode, Measure
+from docuai.draft.taric import Measure
+from docuai.reference.nomenclature import ChapterTree, NomenclatureFormatError, chapter_tree
 
 URL = "https://ec.europa.eu/taxation_customs/dds2/taric/services/goods"
+TREE_URL = (
+    "https://ec.europa.eu/taxation_customs/dds2/taric/nomenclaturetree/"
+    "nomenclaturetree_en_{date}_{chapter}_en.js"
+)
 NAMESPACE = "http://goodsNomenclatureForWS.ws.taric.dds.s/"
 HEADERS = {
     "Content-Type": "text/xml;charset=UTF-8",
@@ -48,30 +54,51 @@ class TaricClient:
         recorder: Recorder,
         mode: RecordingMode,
         url: str = URL,
+        tree_url: str = TREE_URL,
         retry: RetryPolicy | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._recorder = recorder
         self._mode = mode
         self._url = url
+        self._tree_url = tree_url
         self._retry = retry or RetryPolicy(call_timeout_s=30)
         self._transport = transport
         self._gate = asyncio.Semaphore(LIVE_CALLS)
+        self._trees: dict[tuple[str, date], ChapterTree] = {}
 
-    async def describe(self, code: str, on: date) -> GoodsCode | None:
-        """The code's description and declarability; None when TARIC doesn't know it."""
-        body = (
-            f"<goo:goodsDescrForWs><goo:goodsCode>{code}</goo:goodsCode>"
-            f"<goo:languageCode>en</goo:languageCode>"
-            f"<goo:referenceDate>{on.isoformat()}</goo:referenceDate></goo:goodsDescrForWs>"
+    async def chapter(self, chapter: str, on: date) -> ChapterTree:
+        """The chapter's nomenclature on that date (one download, cached like every call)."""
+        key = (chapter, on)
+        if key not in self._trees:
+            self._trees[key] = await self._chapter(chapter, on)
+        return self._trees[key]
+
+    async def _chapter(self, chapter: str, on: date) -> ChapterTree:
+        request: JsonValue = {"op": "nomenclature", "chapter": chapter, "date": on.isoformat()}
+
+        async def live() -> JsonValue:
+            url = self._tree_url.format(date=on.strftime("%Y%m%d"), chapter=chapter)
+            async with self._gate, httpx.AsyncClient(transport=self._transport) as client:
+                response = await with_retries(
+                    self._retry,
+                    lambda: client.get(
+                        url, headers={"User-Agent": HEADERS["User-Agent"]},
+                        timeout=self._retry.call_timeout_s,
+                    ),
+                )  # fmt: skip
+            return {"script": response.text}
+
+        stored = await recorded_call(
+            self._recorder, self._mode, kind="taric", request=request, call=live
         )
-        root = await self._call({"op": "describe", "code": code, "date": on.isoformat()}, body)
-        data = root.find(".//data")
-        description = data.findtext("description") if data is not None else None
-        if data is None or description is None:
-            return None
-        declarable = (data.findtext("declarable") or "").strip() == "true"
-        return GoodsCode(code=code, description=description.strip(), declarable=declarable)
+        script = stored.get("script") if isinstance(stored, dict) else None
+        if not isinstance(script, str):
+            raise ProviderError("TARIC chapter recording has no script")
+        try:
+            return chapter_tree(script, chapter, on.isoformat())
+        except NomenclatureFormatError as error:
+            raise ProviderError(f"TARIC chapter {chapter}: {error}") from error
 
     async def measures(self, code: str, origin: str, on: date) -> tuple[Measure, ...]:
         body = (

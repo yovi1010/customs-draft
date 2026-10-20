@@ -316,3 +316,40 @@ meaning, sampling). No case lost an exact sample. The corpus report is unchanged
 
 **Decision:** keep every-ending probes for 6-digit codes and round probes for headings,
 until the nomenclature is imported in bulk.
+
+## 2026-10-20: TARIC nomenclature from the published chapter trees
+
+**Change.** Code completion and the HS suggester's code lists no longer probe the TARIC
+web service code by code. The TARIC consultation site publishes the whole nomenclature
+of a chapter on a date as one file (`nomenclaturetree_en_<YYYYMMDD>_<chapter>_en.js`, two
+array literals); `reference/nomenclature.py` reads it as data, and `completion.py` lists a
+code's declarable children from it. One download per chapter and date replaces up to
+~100 probes; past dates are served (checked for 2010, 2020 and 2024). A code under a
+TARIC grouping heading carries that heading in its text.
+
+**What the probes missed.** Codes whose endings aren't round when round ones exist:
+- `3904 10 00` had four declarable codes on 2024-03-15 (`…15` and `…25` for aircraft
+  granules, `…80` and `…85` for the rest; the web service confirms `3904100015` on that
+  date). The probes found only `3904100080` and "completed" the be-pvc lines to it,
+  which matched the filed declaration by luck. The line now offers the four (HS-02).
+- `3802 90 00` had `…11` and `…19` (diatomaceous earth) besides `…90`.
+
+**Measured** (replay, no live calls; the HS model's answers whose input changed are
+missing until re-recorded):
+
+| | Before | After |
+|---|---|---|
+| Corpus field accuracy | 0.917 | 0.917 |
+| Commodity codes exact (corpus) | 9/11 | 6/11 |
+| BG415A complete and valid | 6/7 | 3/7 |
+| HS evaluation set, answered / exact | 174 / 159 | 74 recorded / 67 |
+
+The corpus drop: both be-pvc packets now show HS-02 (a person picks one of four codes)
+instead of a code completed by luck, and tr-expanded-perlite's HS choice call has new
+input (the fuller 3802 list) and isn't recorded yet. On the HS set, 100 of 174 answers
+need re-recording for the same reason.
+
+**Next:** re-record the HS calls (`uv run poe corpus --live`, `uv run poe hs-eval --live`;
+Claude Haiku 5.5, about 1.2M input tokens for the HS set) and compare with 159/174. A
+follow-up worth measuring: let the suggester rank a printed code's HS-02 candidates, so
+be-pvc gets `3904100080` proposed (for checking) instead of a bare list.

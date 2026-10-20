@@ -29,6 +29,7 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | What | Why |
 |---|---|
 | **Try the app** (steps in the conversation of 2026-10-18): sign in, drop the files of one corpus packet, watch it fill, open a line's value, open the export and the debug view (`/debug/packets/<id>`). | Claude can't sign in: reading the local test password is blocked. |
+| **Re-record the HS answers** after the TARIC nomenclature change (`uv run poe corpus --live`, `uv run poe hs-eval --live --samples 3`) | The HS suggester now sees every declarable code (docs/decisions/bakeoff-m1.md, 2026-10-20), so its recorded answers no longer match: 1 corpus call and 100 of 174 HS-set answers. Claude Haiku 5.5, about $1–2. Until then the corpus shows 6/11 exact codes instead of 9/11. |
 | **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
 
 ## Final step: before release (decided 2026-10-18 to do last)
@@ -61,7 +62,6 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 | **A printed 6-digit code that isn't extracted** (`de-hdpe-granules-road-2024` prints 390120): the line goes to the HS suggester, which reads "HDPE PIPE … CRP100" as plastic pipe (3917). Extracting the printed code fixes it; a stronger HS model may too. | extraction, `hs/suggest.py` |
 | **Package kind as a supplier's own code** (the Mexico packet prints "SS6" for a super sack): no global mapping, by design; the user picks it in the app, and company memory (M4) will remember it. | `core/units.py`, company memory |
 | **Origin statements printed on invoices** are not detected, so their preference isn't applied. | extraction |
-| **TARIC bulk nomenclature (optional):** would allow offline code completion; the public web service is asked code by code instead. | `reference/completion.py` |
 
 ## Housekeeping
 

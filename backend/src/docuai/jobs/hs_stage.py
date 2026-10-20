@@ -2,7 +2,7 @@
 
 A line is classified when it has no commodity code, or TARIC doesn't know its code or it
 isn't declarable (HS-01). A code with several completions (HS-02) already offers its
-candidates. Declarable codes come from the TARIC web service (reference/completion.py),
+candidates. Declarable codes come from the TARIC nomenclature (reference/completion.py),
 the knowledge from hs_passages (jobs/hs_knowledge.py). A suggestion that can't be made
 (provider down, no recording) is left out; the line keeps its gap.
 """
@@ -27,7 +27,7 @@ UNKNOWN = ("invalid", "not_found")
 
 
 class TaricDeclarable:
-    """``DeclarableCodes`` (hs/suggest.py) from the TARIC web service."""
+    """``DeclarableCodes`` (hs/suggest.py) from the TARIC nomenclature."""
 
     def __init__(self, client: TaricClient) -> None:
         self._client = client
@@ -36,12 +36,7 @@ class TaricDeclarable:
         if len(code) == 4:
             return await heading_codes(self._client, code, on)
         lookup = await lookup_code(self._client, code, on)
-        if lookup.candidates:
-            return tuple(c for c in lookup.candidates if c.declarable)
-        if lookup.code is None:
-            return ()
-        described = await self._client.describe(lookup.code, on)
-        return (described,) if described is not None and described.declarable else ()
+        return tuple(c for c in lookup.candidates if c.declarable)
 
 
 def goods_to_classify(

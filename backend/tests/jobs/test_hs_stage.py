@@ -52,11 +52,11 @@ async def test_declarable_codes_under_a_subheading_come_from_taric() -> None:
         TaricClient(recorder=FileRecorder(RECORDINGS), mode=RecordingMode.REPLAY)
     )
     codes = await declarable.under("390410", ON)
-    assert [c.code for c in codes] == ["3904100080"]
+    assert [c.code for c in codes] == ["3904100015", "3904100025", "3904100080", "3904100085"]
     assert all(c.declarable and c.description for c in codes)
 
 
-async def test_declarable_codes_under_a_heading_come_from_its_probed_subheadings() -> None:
+async def test_declarable_codes_under_a_heading_come_from_the_nomenclature() -> None:
     declarable = TaricDeclarable(
         TaricClient(recorder=FileRecorder(RECORDINGS), mode=RecordingMode.REPLAY)
     )
