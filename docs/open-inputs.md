@@ -29,7 +29,6 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | What | Why |
 |---|---|
 | **Try the app** (steps in the conversation of 2026-10-18): sign in, drop the files of one corpus packet, watch it fill, open a line's value, open the export and the debug view (`/debug/packets/<id>`). | Claude can't sign in: reading the local test password is blocked. |
-| **Re-record the supporting documents' reading** (branch `supporting-commodity-codes`: `uv run poe corpus --live`, then `--synthetic --live`) | `extract_key_fields.v2` also reads each goods entry's commodity code, so every tier-2 document is read again: Mistral Large (the decided extract model; credits were out until about 2026-10-26), a few dollars. Until then that branch can't pass the corpus check and isn't merged. |
 | **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
 
 ## Final step: before release (decided 2026-10-18 to do last)
@@ -59,7 +58,6 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 
 | What | Where |
 |---|---|
-| **Commodity codes on supporting documents: built, not yet recorded** (branch `supporting-commodity-codes`, 2026-10-20). The de-hdpe invoice prints no code; its transit declaration prints 39012090 for the same goods, which the line now takes. Needs the live re-recording of the supporting documents' reading (`extract_key_fields.v2`) before it can be merged; until then the corpus replay misses those readings. | `extract/key_fields.py`, `draft/precedence.yaml` |
 | **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
 | **The commercial invoice (N380) is never written to the BG415A document list**: the export lists supporting documents with a number, and invoices weren't one (spotted 2026-10-20; the invoice now reports its number, but is still kept off the list). | `export/declaration.py`, `draft/supporting.py` |
 
