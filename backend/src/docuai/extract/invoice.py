@@ -22,7 +22,7 @@ from docuai.llm.interface import GenerationParams, TextPart
 from docuai.llm.prompts import load_prompt
 from docuai.llm.schema import schema_hash, strict_schema
 
-PROMPT = "extract_invoice.v2"
+PROMPT = "extract_invoice.v3"
 EXTRACTOR = "extract_invoice"
 PARAMS = GenerationParams(max_output_tokens=32000)
 
@@ -94,6 +94,10 @@ async def extract_invoice(
     )  # fmt: skip
     for key, read in HEADER_FIELDS:
         builder.add(key, read(answer.header))
+    # The invoice's own reference: it is the reference of an origin statement printed on it.
+    builder.add("document.number", answer.header.invoice_number)
+    builder.add("document.date", answer.header.invoice_date)
+    builder.add("document.origin_statement", answer.header.origin_statement)
     defaults = builder.defaults(len(answer.rows), _row_defaults(answer.header))
     for row in answer.rows:
         lines = [*row.lines, row.description.line]

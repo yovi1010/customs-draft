@@ -316,3 +316,102 @@ meaning, sampling). No case lost an exact sample. The corpus report is unchanged
 
 **Decision:** keep every-ending probes for 6-digit codes and round probes for headings,
 until the nomenclature is imported in bulk.
+
+## 2026-10-20: TARIC nomenclature from the published chapter trees
+
+**Change.** Code completion and the HS suggester's code lists no longer probe the TARIC
+web service code by code. The TARIC consultation site publishes the whole nomenclature
+of a chapter on a date as one file (`nomenclaturetree_en_<YYYYMMDD>_<chapter>_en.js`, two
+array literals); `reference/nomenclature.py` reads it as data, and `completion.py` lists a
+code's declarable children from it. One download per chapter and date replaces up to
+~100 probes; past dates are served (checked for 2010, 2020 and 2024). A code under a
+TARIC grouping heading carries that heading in its text.
+
+**What the probes missed.** Codes whose endings aren't round when round ones exist:
+- `3904 10 00` had four declarable codes on 2024-03-15 (`…15` and `…25` for aircraft
+  granules, `…80` and `…85` for the rest; the web service confirms `3904100015` on that
+  date). The probes found only `3904100080` and "completed" the be-pvc lines to it,
+  which matched the filed declaration by luck. The line now offers the four (HS-02).
+- `3802 90 00` had `…11` and `…19` (diatomaceous earth) besides `…90`.
+
+**Measured** (replay, no live calls; the HS model's answers whose input changed are
+missing until re-recorded):
+
+| | Before | After |
+|---|---|---|
+| Corpus field accuracy | 0.917 | 0.917 |
+| Commodity codes exact (corpus) | 9/11 | 6/11 |
+| BG415A complete and valid | 6/7 | 3/7 |
+| HS evaluation set, answered / exact | 174 / 159 | 74 recorded / 67 |
+
+The corpus drop: both be-pvc packets now show HS-02 (a person picks one of four codes)
+instead of a code completed by luck, and tr-expanded-perlite's HS choice call has new
+input (the fuller 3802 list) and isn't recorded yet. On the HS set, 100 of 174 answers
+need re-recording for the same reason.
+
+**Ranking HS-02 completions.** A printed 6/8-digit code with several declarable
+completions now goes to the suggester with the printed code as its only candidate: no
+candidates call, the model ranks the completions (at most 3 kept, with TARIC's text and
+reasoning) and the first fills the line for checking; the printed code stays its source.
+
+**Re-recorded** (Claude Haiku 5.5, Mistral and OpenAI keys blanked so only HS calls ran):
+
+| | Before (probes) | After (tree + ranking) |
+|---|---|---|
+| Corpus field accuracy | 0.917 | 0.917 |
+| Commodity codes exact (corpus) | 9/11 | 9/11 (be-pvc: `3904100080` ranked first, for checking) |
+| BG415A complete and valid | 6/7 | 6/7 |
+| HS set exact 10 / 6 digits / top 3 | 159 / 163 / 162 of 174 | 156 / 161 / 162 of 174 |
+
+- **Urea (case set v4).** The case expected `3102 10 12`, set from the web service, which
+  shows that code with its group heading ("urea containing more than 45 % N"). Its own line
+  is "in aqueous solution, 31,8-33,2 % urea"; granular 46 % N urea is `3102 10 19`
+  ("Other" under the same heading). The case now expects `3102 10 19` (verify with a
+  broker), so the old 3/3 were not right answers: counted fairly, before was 156 too. The
+  model now answers `3102 10 90` (urea not over 45 % N): still a miss.
+- **Gains** the tree was expected to bring: beer in cans gets `2203 00 09`/`01` from their
+  own texts (3/3), and the office chair reaches `9401 39` (2/3; never before).
+- **Losses:** sunflower oil 2 -> 1 (sampling), urea as above.
+
+**Decision:** switch to the chapter trees and HS-02 ranking (merged 2026-10-20).
+
+## `extract_invoice.v3`: one code printed for all the goods (2026-10-19)
+
+The Mexico invoice prints `HS Code: 39031100` once, below its five rows. Strict models
+(Claude Haiku 5.5, gpt-5.5) left the rows without a code; mistral-large copied it.
+v3 tells the model to put such a code on every goods row, citing the line it is printed on.
+
+A header field (`commodity_code`, or a list) was tried first and refused by Anthropic:
+the invoice schema is at the size limit of its structured-output grammar ("The compiled
+grammar is too large"). So v3 changes only the prompt; see `extract/schemas/invoice.py`.
+
+| Extract | Fields | Commodity codes exact | BG415A complete |
+|---|---|---|---|
+| claude-haiku-5-5, v2 (+ HS suggester) | 0.862 | – | – |
+| claude-haiku-5-5, v3 (+ HS suggester) | 0.862 | **10/11** | 4/7 |
+| mistral-large, v2 (+ HS suggester, current) | **0.917** | **10/11** | **6/7** |
+
+Haiku's remaining gap is the Mexico packing list ("16 SS6": a supplier's own package code,
+read as a quantity; no global mapping by design) and three single fields.
+
+**Not merged yet:** mistral-large has no v3 recordings, so the corpus gate can't score v3
+on the decided models until Mistral credits return. Then: `uv run poe corpus-record`,
+compare with the v2 baseline, and merge.
+
+## 2026-10-20: extract_invoice.v3 recorded with Mistral Large
+
+v3 joins two changes: a code printed once for all the goods goes on every row (above),
+and the exporter's origin statement plus the invoice's own number and date (an origin
+declaration, N864, for the duty estimate, ORG-02 and DOC-02). Recorded with the decided
+models (segment mistral-medium, extract mistral-large; OpenAI blanked).
+
+| | v2 | v3 |
+|---|---|---|
+| Corpus field accuracy | 0.917 | 0.917 |
+| Commodity codes exact | 9/11 | 9/11 |
+| BG415A complete and valid | 6/7 | 6/7 |
+| Synthetic field accuracy / BG415A | 0.996 / 19 of 20 | 0.996 / 19 of 20 |
+
+No development invoice prints an origin statement, so that part is covered by unit
+tests only. **Decision:** switch to v3 (merged 2026-10-20). The schema is now over
+Anthropic's grammar limit (`extract/schemas/invoice.py`).

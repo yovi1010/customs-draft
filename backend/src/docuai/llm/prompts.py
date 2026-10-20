@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict
 class Prompt(BaseModel):
     model_config = ConfigDict(frozen=True)
 
-    name: str  # e.g. "extract_invoice.v2"
+    name: str  # e.g. "extract_invoice.v3"
     text: str
     sha256: str
 

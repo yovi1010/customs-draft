@@ -49,6 +49,8 @@ When several documents give the same field, one table decides ([precedence.yaml]
 
 If lower-ranked documents disagree with the chosen value, the field is marked *decision* and every source's value is shown, so the user can pick another with one click. A chosen value read with less than 0.80 confidence is marked *check*.
 
+**Company memory: package kinds** ([draft/memory.py](backend/src/docuai/draft/memory.py)). A package kind the unit tables don't know, such as a supplier's own code ("SS6" for a super sack), gives no value and raises PKG-02. When a user then sets the kind, the company remembers each unknown term the packet's documents print (compared folded: case and spacing, never fuzzily). On later packets of the same company, a document printing that term gets the remembered code as an ordinary candidate, so precedence and disagreements work as usual; the value is always marked *check* and the inspector says it was remembered. Memory is per company, append-only (the last choice for a term wins) and outlives the 4-day packet retention.
+
 ### Goods lines and masses
 
 - **Goods lines** come from the rows of the invoice (or the proforma when there is no invoice). Rows of other documents (packing lists, later bills of lading) are matched to them by article number, description similarity and equal net mass. Several matched rows (lots, containers) are summed per document type.
@@ -66,13 +68,14 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 - **An A.TR is never a proof of origin.** It proves that the goods are in free circulation in the EU–Turkey customs union, which gives a duty exemption, but it says nothing about where the goods were made.
 - **Disagreement.** When the proof of origin and the invoice give different countries, the proof wins, the line is marked *decision* and ORG-01 explains it.
 - **Preference** (duty estimate only, [duty.yaml](backend/src/docuai/draft/duty.yaml)): the EU–Turkey preference (TARIC measure type 106) applies only with an A.TR in the packet; a tariff preference (142) only with an EUR.1, EUR-MED or origin declaration. Otherwise the third-country duty (103) is used.
+- **Origin statement on the invoice** ([supporting.py](backend/src/docuai/draft/supporting.py)). An exporter's statement on preferential origin printed on the invoice (an invoice declaration) counts as an origin declaration (N864) with the invoice's number and date: it proves a tariff preference for the duty estimate, ORG-02 and the TARIC conditions, and goes onto the declaration's document list. The invoice itself is not listed there.
 - **Preference without proof (ORG-02, check).** A line's preference code (EUCDM 14 11) of 2xx or 3xx needs an EUR.1, EUR-MED or origin declaration in the packet; 100 (no preference) and 4xx (customs union, proven by an A.TR) don't. ORG-02 also fires if the duty estimate ever used a tariff preference without its proof.
 - *Verify:* whether the filed origin should be the country (DE, BE) or "EU" for EU-origin goods coming back through Turkey; the preference code lists. The preference is not written to the BG415A XML yet.
 
 ### HS / TARIC codes
 
 1. **A printed code wins.** The code the invoice prints for the row is used as printed. When the invoice prints none, a code printed for the same goods on a supporting document (a transit declaration's item, a certificate's goods entry) fills it: the document's goods entries are matched to the invoice lines like packing list rows ([matching.py](backend/src/docuai/draft/matching.py)).
-2. **TARIC check on the declaration date** (EU TARIC web service, [reference/completion.py](backend/src/docuai/reference/completion.py)):
+2. **TARIC check on the declaration date** (the chapter's TARIC nomenclature on that date, [reference/completion.py](backend/src/docuai/reference/completion.py), [reference/nomenclature.py](backend/src/docuai/reference/nomenclature.py)):
    - a 10-digit code that TARIC knows and that is declarable: *valid*;
    - a 6- or 8-digit code with exactly one declarable 10-digit code under it: *completed* to that code, with lineage;
    - several declarable codes under it: the line is marked *decision* and the candidates are offered (HS-02);
@@ -80,11 +83,12 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 3. **Suggestion when no valid code exists** ([hs/suggest.py](backend/src/docuai/hs/suggest.py)). A fixed workflow, not a free agent:
    1. search the customs knowledge (EU section and chapter notes, CN explanatory notes, WCO explanatory notes, BTI rulings) by words and by meaning (multilingual vectors, so English descriptions also find German and French rulings);
    2. the model names up to 3 candidate headings, citing the passages;
-   3. code asks TARIC which 10-digit codes are declarable under them on the date; a candidate with none (an outdated or invented code) is widened 8 → 6 → 4 digits. Because the web service answers one code at a time, the codes under a candidate are found by trying its possible endings (every ending for a 6-digit code); the clean alternative, importing the TARIC nomenclature in bulk, is still open;
+   3. code lists the 10-digit codes declarable under them on the date, from the chapter's TARIC nomenclature (one download per chapter and date, so every code is found, including endings such as `2203 00 01` or `3904 10 00 15`); a code under a TARIC grouping heading carries that heading in its text ("Soda flux calcinated diatomaceous earth: Other"), so two codes that both read "Other" stay apart; a candidate with no declarable code (an outdated or invented code) is widened 8 → 6 → 4 digits;
    4. the model ranks up to 3 of those codes, citing passages and saying what would make another code apply;
    5. code keeps only codes TARIC offered and citations to passages that were shown.
 
-   The first code fills the line with status *check* and source "suggestion"; the inspector shows all three with reasoning and sources, and "Use this" switches. Measured on 58 goods lines, 3 attempts each: the exact 10-digit code in 159 of 174 attempts (91%) ([bakeoff-m1.md](docs/decisions/bakeoff-m1.md)).
+   The first code fills the line with status *check* and source "suggestion"; the inspector shows all three with reasoning and sources, and "Use this" switches. Measured on 58 goods lines, 3 attempts each: the exact 10-digit code in 156 of 174 attempts (90%), the right 6 digits in 161 ([bakeoff-m1.md](docs/decisions/bakeoff-m1.md)).
+   - **A printed code with several completions** (HS-02, e.g. 3904 10 00 with four TARIC codes) skips the search: the model only ranks its completions, the first fills the line for checking, and the inspector shows at most three with their TARIC texts.
 4. **Measures.** For each code and origin, TARIC's measures on the date give the duty rates and the supplementary unit.
 
 ### Customs value (UCC Art. 70 and 71)

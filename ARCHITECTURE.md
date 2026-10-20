@@ -466,7 +466,7 @@ On the corpus it is measured now as precision: the share of raised rules (per pa
   3. Code checks that the substring is really in the cited line and attaches its polygon.
   4. If the check fails, the value is kept but its confidence is lowered and a `check` finding is raised.
   5. Tables cite row ids.
-- **Prompts are versioned files** (`llm/prompts/extract_invoice.v2.md`). `extractor_version` = hash(prompt + schema + model). Prompts never mention specific past packets or suppliers.
+- **Prompts are versioned files** (`llm/prompts/extract_invoice.v3.md`). `extractor_version` = hash(prompt + schema + model). Prompts never mention specific past packets or suppliers.
 - **Record and replay.** At the provider interface, every call is keyed by (model, prompt hash, schema hash, input hash), and the response is stored. Tests and CI run in replay mode. Determinism comes from caching and replay, not from `temperature=0`.
 
 ### 10.1 Agentic where it pays, workflow everywhere else
@@ -503,7 +503,7 @@ It does not come from letting a model decide the process. A fixed workflow gives
 | packet documents | the whole document in context, with line ids (no retrieval) |
 | CN nomenclature, section/chapter notes, explanatory notes, BTI, classification regulations | RAG, cited by id: Postgres full-text search plus meaning search over multilingual vectors (pgvector, HNSW), merged by reciprocal rank (`jobs/hs_knowledge.py`). Vectors come from a local model (`hs_embedding_model`, paraphrase-multilingual-MiniLM-L12-v2 through fastembed), filled by `poe hs-embed`. |
 | TARIC measures, duty rates, supplementary units, exchange rates, code lists | exact lookups (API or synced tables), never RAG |
-| company memory | exact lookup (supplier + article), then similarity on the description |
+| company memory | exact lookup (supplier + article), then similarity on the description. Built so far: package kinds, a printed term folded and looked up exactly (`draft/memory.py`, table `company_memory`, passed to `project()` as `ProjectionInputs.memory`) |
 
 ### 10.2 Trace and error attribution
 
@@ -744,6 +744,7 @@ The plan is to build them under `reference/codelists/`. Each list is a versioned
 | HS section and chapter legal notes | inside `customs_hierarchy.json` | part of the nomenclature (published in the CN regulation) | index |
 | CN explanatory notes | loaded by `classification/context.py` | free (EU Official Journal) | index |
 | WCO HS explanatory notes | `customs_hierarchy.json` (9.8 MB, parsed from a PDF by `data/hs_notes/parsers.py`; the text has encoding damage) | **WCO copyright; commercial use generally needs a licence** | **Demo and evaluation only** (decided 2026-10-18: the copy was given to us without a licence). Indexed with the other sources, re-parsed with the encoding fixed, and tagged `licence: wco` so citations name it. The corpus is scored once with and once without it, to measure whether it improves HS suggestions. If it does, a licence is bought before any customer uses it; if not, it is deleted. |
+| TARIC goods nomenclature | not in the old repo | European Commission, TARIC consultation (`ec.europa.eu/taxation_customs/dds2/taric`): reuse allowed with acknowledgement of the source under the Commission's reuse policy (Decision 2011/833/EU), "© European Union" | One published chapter tree per chapter and date, read as data (never run) and recorded like every call (`reference/nomenclature.py`, `TaricClient.chapter`). Lists a code's declarable children and their texts for completion (HS-01/HS-02) and for the HS suggester (decided 2026-10-20). |
 | Supplementary units (measure 109) | not in the old repo | UK Trade Tariff (XI), public sector information under the Open Government Licence v3.0: free, commercial use allowed with attribution ("Contains public sector information licensed under the Open Government Licence v3.0") | Read per code and date (`reference/supplementary.py`), because the EU TARIC web service doesn't return measure 109. Measure conditions (the documents they require) come from the same service (`reference/conditions.py`), because the EU web service returns none. Replace with EU TARIC bulk data when available (decided 2026-10-18). |
 
 Each knowledge source is registered with its licence, and can be turned off in config without code changes (`DOCUAI_HS_SOURCES_OFF`). Citations always name their source. The HS agent still works with the WCO notes switched off, using legal notes, CN notes and BTI, though with somewhat weaker reasoning.
