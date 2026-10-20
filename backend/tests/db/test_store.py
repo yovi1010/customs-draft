@@ -81,3 +81,25 @@ async def test_saved_facts_and_commands_project_like_in_memory(db: AsyncSession)
     assert draft(loaded.observations, loaded.commands) == draft(facts, commands)
     assert [p.packet_id for p in await list_packets(db, admin.company_id)] == [packet_id]
     assert await list_packets(db, "cmp-other") == ()
+
+
+async def test_the_same_files_in_a_second_packet_keep_their_own_facts(db: AsyncSession) -> None:
+    """Facts are content-addressed, but per packet: dropping the same documents again (a
+    new packet for a re-sent shipment) must not leave the new packet without facts."""
+    admin = await create_company_with_admin(db, company_name="A", username="b", password="x" * 12)
+    facts = [obs("pl", "header.gross_mass_kg", "1.226,00"), obs("pl", "header.incoterm", "FCA")]
+    packets = []
+    for name in ("first", "second"):
+        packet_id = await create_packet(
+            db, company_id=admin.company_id, user_id=admin.user_id, name=name
+        )
+        await save_observations(
+            db, company_id=admin.company_id, packet_id=packet_id, observations=facts
+        )
+        packets.append(packet_id)
+    await db.commit()
+    for packet_id in packets:
+        loaded = await load_projection_data(db, admin.company_id, packet_id)
+        assert sorted(o.field_key for o in loaded.observations) == [
+            "header.gross_mass_kg", "header.incoterm"
+        ]  # fmt: skip
