@@ -9,7 +9,7 @@
 #   web service on `date`) or a filed declaration in a corpus packet. Never a holder name.
 # - Corpus lines are the development packets only; holdout packets stay unseen.
 # - Bump `version` when a case changes; add cases at the end.
-version: 3
+version: 4
 cases:
   # ---- from the development corpus (filed codes)
   - id: corpus-pvc-267rd
@@ -163,9 +163,9 @@ cases:
   - id: urea-fertilizer
     description: UREA 46% N granular, fertilizer grade, bulk
     origin: EG
-    code: "3102101200"
+    code: "3102101900"
     date: 2026-10-01
-    source: CN 3102 10 12 (urea, more than 45 % N); TARIC 2026-10-01 (v3; v2 had 3102 10 90)
+    source: TARIC 2026-10-01 nomenclature tree, 3102 10 1x "urea containing more than 45 % N", "Other" (not an aqueous solution); verify with a broker (v4; v3 had 3102 10 12, whose own line is "in aqueous solution, 31,8-33,2 % urea", while the web service shows only its group heading; v2 had 3102 10 90)
   - id: ibuprofen-tablets
     description: Ibuprofen 400 mg film-coated tablets, 20 tabs/box (retail)
     origin: IN

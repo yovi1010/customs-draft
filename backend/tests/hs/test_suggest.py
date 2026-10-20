@@ -159,3 +159,18 @@ async def test_a_line_offers_a_bounded_number_of_codes(tmp_path: Path) -> None:
         "8471000100 Other",
     ]
     assert suggestion.codes == ()
+
+
+async def test_a_printed_code_with_several_completions_has_them_ranked_only(
+    tmp_path: Path,
+) -> None:
+    goods = GOODS.model_copy(update={"printed": "38029000"})
+    choose: list[dict[str, object]] = [{"code": "3802900090", "reasoning": "", "sources": []}]
+    provider = Scripted(choose)
+    client = LlmClient(provider, FileRecorder(tmp_path), RecordingMode.LIVE)
+    suggestion, traces = await suggest_codes(
+        goods, knowledge=Knowledge(), declarable=Declarable(), client=client, model="m", on=ON
+    )
+    assert len(traces) == 1  # no candidates step: the printed code is the candidate
+    assert [r.schema_name for r in provider.requests] == ["HsChoice"]
+    assert [c.code for c in suggestion.codes] == ["3802900090"]

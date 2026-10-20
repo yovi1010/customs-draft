@@ -5,7 +5,7 @@ from builders import doc, obs, set_value
 from docuai.checks.catalogue import load_tolerances
 from docuai.draft.commands import Command
 from docuai.draft.hs import HsSuggestion, SuggestedCode
-from docuai.draft.model import ChosenBy, DraftState, FieldStatus
+from docuai.draft.model import ChosenBy, DraftField, DraftState, FieldStatus
 from docuai.draft.precedence import load_precedence
 from docuai.draft.taric import CodeLookup, GoodsCode
 from docuai.facts.observations import Observation
@@ -127,3 +127,41 @@ def test_a_line_without_a_code_takes_the_first_suggestion_and_an_entry_wins() ->
     )
     assert entered.draft.lines[0].fields["commodity_code"].value == "6806100000"
     assert entered.draft.hs_suggestions == (suggestion,)  # still offered as alternatives
+
+
+def test_ranked_completions_of_a_printed_code_fill_it_for_checking() -> None:
+    lookup = CodeLookup(
+        printed="39041000",
+        reference_date=ON,
+        status="ambiguous",
+        candidates=tuple(goods(f"39041000{n}") for n in ("15", "25", "80", "85")),
+    )
+    key = run("39041000", (lookup,)).draft.lines[0].line_key
+
+    def ranked(*codes: str) -> HsSuggestion:
+        return HsSuggestion(
+            line_key=key,
+            suggester_version="v",
+            codes=tuple(
+                SuggestedCode(code=c, description="d", reasoning="r", sources=(), support=0)
+                for c in codes
+            ),
+        )
+
+    def field_with(suggestion: HsSuggestion) -> DraftField:
+        state = project(
+            ProjectionInputs(
+                documents=(INV,), observations=facts("39041000"), commands=(),
+                precedence=load_precedence(), tolerances=load_tolerances(),
+                code_lookups=(lookup,), hs_suggestions=(suggestion,),
+            )
+        )  # fmt: skip
+        return state.draft.lines[0].fields["commodity_code"]
+
+    field = field_with(ranked("3904100080", "3904100085"))
+    assert (field.value, field.status, field.decision.chosen_by) == (
+        "3904100080", FieldStatus.CHECK, ChosenBy.SUGGESTION,
+    )  # fmt: skip
+    assert field.decision.candidates[0].value == "39041000"
+    # A suggestion that leaves the printed code is never put in its place.
+    assert field_with(ranked("3916100090")).value == "39041000"

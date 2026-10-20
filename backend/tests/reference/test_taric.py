@@ -30,7 +30,8 @@ class CountingRecorder:
 @pytest.mark.parametrize(
     ("printed", "status", "code"),
     [
-        ("390410", "completed", "3904100080"),  # HS6: its CN8, then the TARIC subdivision
+        ("390410", "ambiguous", None),  # 2026: four TARIC subdivisions, two of them not round
+        ("390320", "completed", "3903200000"),  # HS6 with one CN8 and no subdivision
         ("3903 11 00", "completed", "3903110000"),  # CN8 without subdivision: "00"
         ("68062090", "completed", "6806209000"),
         ("8481808190", "valid", "8481808190"),
@@ -47,8 +48,13 @@ async def test_printed_codes_are_checked_and_completed(
 
 async def test_an_invalid_code_offers_its_declarable_subdivisions() -> None:
     lookup = await lookup_code(CLIENT, "3904100000", ON)
-    assert [c.code for c in lookup.candidates] == ["3904100080"]
-    assert lookup.candidates[0].description
+    assert [c.code for c in lookup.candidates] == [
+        "3904100015", "3904100025", "3904100080", "3904100085"
+    ]  # fmt: skip
+    assert lookup.candidates[0].description == (
+        "In the form of granules, for use in certain types of aircraft: "
+        "Suspension polyvinylchloride (\u2018S-PVC\u2019), not mixed with any other substance"
+    )
 
 
 @pytest.mark.parametrize(
@@ -65,24 +71,30 @@ async def test_a_subheading_finds_codes_with_endings_that_are_not_round(
     assert (lookup.status, [c.code for c in lookup.candidates]) == ("ambiguous", codes)
 
 
-async def test_a_heading_with_only_its_own_subheading_reaches_its_cn_codes() -> None:
-    codes = [c.code for c in await heading_codes(CLIENT, "2203", ON)]
-    assert codes == ["2203000100", "2203000900", "2203001000"]  # 2203 00, every ending
+async def test_a_heading_lists_its_declarable_codes() -> None:
+    assert [c.code for c in await heading_codes(CLIENT, "2203", ON)] == [
+        "2203000100", "2203000900", "2203001000"
+    ]  # fmt: skip
+    assert [c.code for c in await heading_codes(CLIENT, "6806", ON)] == [
+        "6806100000", "6806201000", "6806209000", "6806900000"
+    ]  # fmt: skip
 
 
-async def test_a_headings_subheadings_are_probed_with_round_endings() -> None:
-    codes = [c.code for c in await heading_codes(CLIENT, "6806", ON)]
-    assert codes == ["6806100000", "6806201000", "6806209000", "6806900000"]
-
-
-async def test_every_ending_is_probed_once_for_the_asked_code_only() -> None:
+async def test_one_download_per_chapter_and_date() -> None:
     recorder = CountingRecorder()
     client = TaricClient(recorder=recorder, mode=RecordingMode.REPLAY)
     await lookup_code(client, "151211", ON)
-    assert recorder.calls == 99 + 3  # "01".."99" under 1512 11, then each CN8's own code
+    assert recorder.calls == 1
     recorder.calls = 0
     await lookup_code(client, "3904100000", ON)
-    assert recorder.calls == 1 + 1 + 9  # the code, its CN8, round subdivisions (80 found)
+    assert recorder.calls == 1
+
+
+async def test_codes_outside_the_chapters_are_not_asked_for() -> None:
+    recorder = CountingRecorder()
+    client = TaricClient(recorder=recorder, mode=RecordingMode.REPLAY)
+    lookup = await lookup_code(client, "7700000000", ON)
+    assert (lookup.status, recorder.calls) == ("not_found", 0)
 
 
 async def test_measures_carry_duty_rates() -> None:
@@ -95,4 +107,4 @@ async def test_measures_carry_duty_rates() -> None:
 
 async def test_an_unrecorded_lookup_is_never_a_silent_live_call() -> None:
     with pytest.raises(RecordingMissingError):
-        await CLIENT.describe("9999999999", ON)
+        await CLIENT.chapter("39", date(2001, 1, 1))
