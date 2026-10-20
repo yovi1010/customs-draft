@@ -212,6 +212,19 @@ export function DesignPage() {
         <Example caption={t("design.state.selected")}>
           <FindingCard severity="decision" title={t("workspace.finding.CMD-02.title")} body={t("workspace.finding.CMD-02.body", { before: formatMass("1226", locale), now: formatMass("1230", locale) })} actions={[{ label: t("workspace.action.use_document_value"), onClick: () => {} }, keep]} selected />
         </Example>
+        <Example caption={t("provenance.sourcesDisagree", { count: 3 })}>
+          <FindingCard
+            severity="decision"
+            title={t("workspace.finding.MASS-01.title")}
+            body={t("workspace.finding.MASS-01.body")}
+            sources={[
+              { label: t("document.type.packing_list"), value: formatMass("3570", locale) },
+              { label: t("document.type.cmr"), value: formatMass("3927", locale) },
+              { label: t("document.type.commercial_invoice"), value: formatMass("3570", locale) },
+            ]}
+            actions={[keep, enter]}
+          />
+        </Example>
         <Example caption={t("workspace.finding.resolved")}>
           <FindingCard severity="decision" title={t("workspace.finding.VAL-01.title")} body="" resolved onUndo={() => {}} />
         </Example>

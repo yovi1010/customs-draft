@@ -95,10 +95,68 @@
   font: var(--text-base);
 }
 
+/* Two lines, then "More" (DESIGN.md §6 FindingCard). */
+.clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.more {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-action);
+  font: var(--text-sm);
+  cursor: pointer;
+}
+
+.more:hover {
+  color: var(--color-action-hover);
+}
+
+.sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.sourceLabel {
+  color: var(--color-muted);
+}
+
+.selected .sourceLabel {
+  color: var(--color-body);
+}
+
+.sourceValue {
+  color: var(--color-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* The first action is the recommended one: it reads in the action colour. */
+.actions > :first-child {
+  border-color: var(--color-action-border);
+  color: var(--color-action);
 }
 
 .resolved {

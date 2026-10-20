@@ -349,3 +349,30 @@ test("while files are read, each shows its progress", async () => {
   expect(screen.getByText("cmr.pdf")).toBeInTheDocument();
   expect(screen.getByText("reading…")).toBeInTheDocument();
 });
+
+test("a disagreement lists each document's reading, and field names show as labels", async () => {
+  const view = structuredClone(VIEW) as PacketView;
+  view.state.findings = [{
+    finding_id: "MASS-01:header.gross_mass_kg", rule_id: "MASS-01", severity: "decision",
+    targets: ["header.gross_mass_kg"], observation_ids: [], message_key: "workspace.finding.MASS-01",
+    params: { values: "packing_list: 1226.00, commercial_invoice: 1230.00" }, actions: [],
+    impact: "0.50", accepted: false,
+  }, {
+    finding_id: "PTY-01:header.invoice_total", rule_id: "PTY-01", severity: "check",
+    targets: ["header.invoice_total"], observation_ids: [], message_key: "workspace.finding.PTY-01",
+    params: { field: "invoice_total", value: "" }, actions: [], impact: "0", accepted: false,
+  }];  // prettier-ignore
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    const body = path === "/api/auth/me" ? { username: "b", role: "admin", locale: "en" }
+      : path === "/api/meta" ? META : view;  // prettier-ignore
+    return new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+  });
+  renderWorkspace();
+  const card = (await screen.findByRole("button", { name: /Gross mass differs/ })).closest("article") as HTMLElement;
+  expect(within(card).getByText("Packing list")).toBeInTheDocument();
+  expect(within(card).getByText("1,226 kg")).toBeInTheDocument();
+  expect(within(card).queryByText(/packing_list/)).toBeNull();
+  expect(screen.getByText(/^Invoice total: /)).toBeInTheDocument();
+  expect(screen.queryByText(/invoice_total/)).toBeNull();
+});

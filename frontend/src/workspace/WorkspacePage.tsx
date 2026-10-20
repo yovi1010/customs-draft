@@ -153,8 +153,18 @@ export function WorkspacePage() {
     const value = field?.value;
     const hintKey = `workspace.editor.hint.${name}`;
     const kind = (place?.kind === "line" ? lineSpecs : headerSpecs).get(name)?.kind;
+    const candidates = field?.decision.candidates ?? [];
+    const differ = new Set(candidates.map((candidate) => candidate.value)).size > 1;
     return {
       ...(kind ? { kind } : {}),
+      ...(differ
+        ? {
+            sources: candidates.map((candidate) => ({
+              label: documentLabel(candidate.doc_type),
+              value: formatField(kind, candidate.value, locale, currency) ?? "—",
+            })),
+          }
+        : {}),
       label: text(`field.${place?.kind === "line" ? "line" : "header"}.${name}`),
       value: value === null || value === undefined ? null : String(value),
       ...(isMessageKey(hintKey) ? { hint: t(hintKey) } : {}),

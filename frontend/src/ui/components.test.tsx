@@ -88,6 +88,26 @@ describe("FindingCard", () => {
     expect(useCmr).toHaveBeenCalledOnce();
   });
 
+  test("sources stand in for the body, which stays under More", () => {
+    renderWithI18n(
+      <FindingCard
+        severity="decision"
+        title="Gross mass differs"
+        body="The documents give different gross masses."
+        sources={[
+          { label: "Packing list", value: "3 570 kg" },
+          { label: "CMR", value: "3 927 kg" },
+        ]}
+      />,
+    );
+    expect(screen.getByText("CMR")).toBeInTheDocument();
+    expect(screen.getByText("3 927 kg")).toBeInTheDocument();
+    expect(screen.queryByText("The documents give different gross masses.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    expect(screen.getByText("The documents give different gross masses.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Less" })).toHaveAttribute("aria-expanded", "true");
+  });
+
   test("resolved collapses to one line with Undo", () => {
     const onUndo = vi.fn();
     renderWithI18n(

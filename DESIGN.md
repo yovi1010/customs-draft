@@ -188,8 +188,10 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
 - **FindingCard.**
   - A severity icon.
   - A title: one line, at most 8 words.
-  - A body: what each source says, and which value the draft used and why.
-  - Up to 3 actions, the first being the recommended one. Every action is a `secondary` sm button, so none reads as plain text.
+  - A body: what each source says, and which value the draft used and why. At most two lines; a longer body is cut with a "More" link (`--text-sm`, action colour) that opens it in place.
+  - **Sources.** When the finding's field has two or more different values, the card lists them instead of the body: one row per document, its type label muted on the left, the value formatted through `format.ts` on the right (600, tabular). The body moves under "More". Disagreements are never written as `packing_list: 3570` in prose.
+  - **No internal names.** A `field` parameter is shown as the field's label ("Invoice total"), never its key.
+  - Up to 3 actions, the first being the recommended one. Every action is a `secondary` sm button, so none reads as plain text; the recommended one has the action colour (text and `--color-action-border`). They share a row when they fit and wrap when they don't.
   - "Enter value" opens the ValueEditor in a Popover stretched to the card's width, under its actions; the field is selected in the inspector at the same time, so its sources stay visible.
   - States: default, selected, resolved (collapses to one line with "Undo").
   - Keyboard focus (Tab, or `J`/`K` in the queue) rings the whole card with the focus ring, not just its header. On the focused card, `Enter` keeps the draft's value (§9).
