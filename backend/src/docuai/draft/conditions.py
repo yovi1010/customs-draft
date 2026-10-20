@@ -103,21 +103,28 @@ def _meet(
     supporting: Mapping[str, SupportingDocument],
     rules: ConditionRules,
 ) -> tuple[ItemDocument, ...]:
-    """The packet documents meeting every code of the option, or () when one is absent."""
+    """The packet documents meeting every code of the option, or () when one is absent.
+    A supporting entry counts too: an origin statement printed on an invoice is an origin
+    declaration although the document itself is the invoice (draft/supporting.py)."""
     if option.unchecked or not option.documents:
         return ()
     matched = []
     for code in option.documents:
         types = rules.documents.get(code, ())
         document = next((d for d in usable if d.doc_type in types), None)
-        if document is None:
-            return ()
-        info = supporting.get(document.document_id)
+        if document is not None:
+            info = supporting.get(document.document_id)
+            document_id, doc_type = document.document_id, document.doc_type
+        else:
+            info = next((s for s in supporting.values() if s.doc_type in types), None)
+            if info is None:
+                return ()
+            document_id, doc_type = info.document_id, info.doc_type
         matched.append(
             ItemDocument(
                 code=code,
-                document_id=document.document_id,
-                doc_type=document.doc_type,
+                document_id=document_id,
+                doc_type=doc_type,
                 number=info.number if info is not None else None,
                 date=info.date if info is not None else None,
             )

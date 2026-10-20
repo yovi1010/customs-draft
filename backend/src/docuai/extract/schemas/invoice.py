@@ -21,6 +21,9 @@ class InvoiceHeader(Answer):
     country_of_origin: Cited | None = Field(description="Origin stated for all goods, if any.")
     seller_name: Cited | None
     buyer_name: Cited | None
+    origin_statement: Cited | None = Field(
+        description="First line of the exporter's statement on preferential origin, if any."
+    )
 
 
 class InvoiceRow(Answer):

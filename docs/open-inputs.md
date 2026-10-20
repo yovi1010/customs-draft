@@ -29,6 +29,7 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | What | Why |
 |---|---|
 | **Try the app** (steps in the conversation of 2026-10-18): sign in, drop the files of one corpus packet, watch it fill, open a line's value, open the export and the debug view (`/debug/packets/<id>`). | Claude can't sign in: reading the local test password is blocked. |
+| **Re-record the invoice reading** (branch `invoice-origin-statements`: `uv run poe corpus --live`, then `--synthetic --live`) | `extract_invoice.v3` also reads an origin statement, so every invoice is read again: Mistral Large, a few dollars. Until then that branch can't pass the corpus check and isn't merged. |
 | **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
 
 ## Final step: before release (decided 2026-10-18 to do last)
@@ -40,7 +41,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 | **Company export profile:** the identifiers the Bulgarian customs system (MISV) needs on a real submission: sender and recipient codes, the customs office where the declaration is lodged, the declarant's EORI. Until then the XML is a test draft and lists them as missing. | export dialog, company settings |
 | **LRN numbering:** the declarant's own reference for each declaration (up to 22 characters, unique). Until a format is chosen, the export proposes one per packet (date, "DAI", packet id, e.g. `261018DAI3F2A9C41B7`), editable in the dialog. | export dialog |
 | **INVOICELINE/InvDest:** what the flag means; until then the optional INVOICELINE element (item price) is not written. | BG415A XSD, `INVOICELINE` |
-| **Document codes** marked "verify": rail consignment note N720, certificate of origin N861 or N864. | `backend/src/docuai/export/codes.yaml` |
+| **Document codes** marked "verify": rail consignment note N720, certificate of origin N861 or N864, an origin statement printed on the invoice as N864 referenced by the invoice number. | `backend/src/docuai/export/codes.yaml` |
 | **Valuation rules:** the addition code AK for freight to the EU border; freight spread by gross mass; the statistical value equal to the customs value; the customs rate from the ECB on the penultimate Wednesday of the month before. | `draft/valuation.yaml`, `reference/rates.py` |
 | **Service invoices: where each kind of cost goes** (docs/decisions/service-invoices.md). Costs after entry (port and terminal charges at arrival, storage, inspection, documentation, transport inside the EU, customs agency fees) go only into the VAT base; costs up to the EU border into the customs value; duties paid on the buyer's behalf and "other" into neither. To confirm: handling at the port of entry is after entry; customs agency fees belong in the VAT base; a service already charged with Bulgarian VAT stays out of the VAT base (this is what the filed tr-soap-noodles-sea declaration did); and why the mx-expandable-polystyrene declaration left its 0 % VAT port charges out of the VAT base. | `draft/services.yaml` |
 | **Freight across the EU border:** a road freight invoice for Turkey to Haskovo, Devnya or Varna covers the whole route, and only the part up to the border belongs in the customs value. The draft adds the whole amount (as the filed declarations did) and raises SVC-01. Should the split by distance (Art. 138 of Regulation 2015/2447) be offered, and from which distances? | `draft/services.py`, SVC-01 |
@@ -60,7 +61,8 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 |---|---|
 | **A printed 6-digit code that isn't extracted** (`de-hdpe-granules-road-2024` prints 390120): the line goes to the HS suggester, which reads "HDPE PIPE … CRP100" as plastic pipe (3917). Extracting the printed code fixes it; a stronger HS model may too. | extraction, `hs/suggest.py` |
 | **Package kind as a supplier's own code** (the Mexico packet prints "SS6" for a super sack): no global mapping, by design; the user picks it in the app, and company memory (M4) will remember it. | `core/units.py`, company memory |
-| **Origin statements printed on invoices** are not detected, so their preference isn't applied. | extraction |
+| **Origin statements printed on invoices: built, not yet recorded** (branch `invoice-origin-statements`, 2026-10-20). The invoice reading (`extract_invoice.v3`) reports the statement; it then counts as an origin declaration (N864, invoice number and date). Needs the live re-recording of every invoice reading before it can be merged. | `extract/invoice.py`, `draft/supporting.py` |
+| **The commercial invoice (N380) is never written to the BG415A document list**: the export lists supporting documents with a number, and invoices weren't one (spotted 2026-10-20; the invoice now reports its number on the `invoice-origin-statements` branch, but is still kept off the list). | `export/declaration.py`, `draft/supporting.py` |
 | **TARIC bulk nomenclature (optional):** would allow offline code completion; the public web service is asked code by code instead. | `reference/completion.py` |
 
 ## Housekeeping

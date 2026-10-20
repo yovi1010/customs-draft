@@ -123,7 +123,7 @@ DOCUMENT_KEYS = frozenset(
     {
         "document.number", "document.date", "document.issuer", "document.origin",
         "document.invoice_ref", "document.amount", "document.currency", "document.shipper",
-        "document.consignee", "document.vat_rate",
+        "document.consignee", "document.vat_rate", "document.origin_statement",
     }
 )  # fmt: skip
 

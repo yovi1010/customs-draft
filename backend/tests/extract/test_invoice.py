@@ -28,6 +28,7 @@ LINES = [
     "Total gross weight 1,226 t",  # p1L6
     "Total 48.320,00 EUR",  # p1L7
     "Quantity (t) Description Amount",  # p1L8: a column heading with the unit
+    "The exporter of the products covered by this document declares",  # p1L9
 ]
 
 
@@ -58,6 +59,7 @@ ANSWER = {
         "country_of_origin": {"value": "TR", "line": "p1L3"},
         "seller_name": None,
         "buyer_name": None,
+        "origin_statement": None,
     },
     "rows": [
         row("p1L4", "Ball valve DN50", "240", "18.240,00"),
@@ -259,6 +261,28 @@ async def test_adjustments_are_observed_as_printed(tmp_path: Path) -> None:
     result = await extract_invoice(document, client, model="test-model")
     found = [o for o in result.observations if o.field_key == "adjustment.deduction"]
     assert [(o.raw_value, o.row_id is not None) for o in found] == [("48.320,00", True)]
+
+
+async def test_an_origin_statement_is_observed_with_the_invoice_reference(
+    tmp_path: Path,
+) -> None:
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    statement = {"value": "The exporter of the products covered by this", "line": "p1L9"}
+    header = ANSWER["header"] | {"origin_statement": statement}  # type: ignore[operator]
+    client = LlmClient(
+        Scripted(ANSWER | {"header": header}), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE
+    )
+    result = await extract_invoice(document, client, model="test-model")
+    found = {o.field_key: o.raw_value for o in result.observations}
+    assert found["document.origin_statement"] == statement["value"]
+    assert found["document.number"] == "2024-118"
 
 
 async def test_same_document_gives_same_observations_and_row_ids(tmp_path: Path) -> None:

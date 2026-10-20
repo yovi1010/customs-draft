@@ -228,3 +228,30 @@ def test_lines_of_one_item_share_one_finding() -> None:
     assert len(state.draft.document_requirements) == 2
     (finding,) = findings(state, "DOC-02")
     assert finding.params["required"] == "measure 410: N851"
+
+
+STATEMENT = (
+    obs("inv", "document.number", "2024-118"),
+    obs("inv", "document.date", "2026-10-01"),
+    obs("inv", "document.origin_statement", "The exporter of the products covered by this"),
+)
+
+
+def test_an_origin_statement_on_the_invoice_proves_the_preference() -> None:
+    state = run(facts=(*FACTS, *STATEMENT), commands=(set_value("c1", PREFERENCE, "300", None),))
+    assert findings(state, "ORG-02") == []
+    (declaration,) = state.draft.supporting_documents
+    assert (declaration.doc_type, declaration.number, declaration.date) == (
+        "origin_declaration", "2024-118", "2026-10-01"
+    )  # fmt: skip
+
+
+def test_an_invoice_without_a_statement_is_no_supporting_document() -> None:
+    state = run(facts=(*FACTS, *STATEMENT[:2]))
+    assert state.draft.supporting_documents == ()
+
+
+def test_an_origin_statement_meets_a_condition_asking_for_an_origin_declaration() -> None:
+    state = run(facts=(*FACTS, *STATEMENT), sets=(conditions(condition("142", ("N864",))),))
+    (requirement,) = state.draft.document_requirements
+    assert [(d.code, d.number) for d in requirement.met_by] == [("N864", "2024-118")]

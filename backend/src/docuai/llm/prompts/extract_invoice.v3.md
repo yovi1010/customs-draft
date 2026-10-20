@@ -27,3 +27,8 @@ Rules:
    printed. Subtotals, totals, taxes and amounts already in a goods row are not adjustments.
 8. `decimal_separator`: the character the document uses before decimals in amounts
    (`,` in 1.226,50 and `.` in 1,226.50), or null if you cannot tell from the document.
+9. `origin_statement`: the exporter's statement on preferential origin when the invoice
+   prints one (an origin declaration, statement on origin or invoice declaration, e.g.
+   "The exporter of the products covered by this document ... declares that ... these
+   products are of ... preferential origin", in any language). Give its first line as
+   printed. A plain "country of origin" entry is not a statement; use null then.
