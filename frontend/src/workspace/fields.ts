@@ -5,7 +5,9 @@ import {
   formatCountry,
   formatMass,
   formatMoney,
+  formatEditable,
   formatNumber,
+  parseEditable,
   type Locale,
 } from "../format";
 import type { FieldDisplayStatus } from "../ui/status";
@@ -44,6 +46,19 @@ export function formatField(
     default:
       return value;
   }
+}
+
+const NUMERIC_KINDS: ReadonlySet<ValueKind | undefined> = new Set(["amount", "mass", "quantity", "count"]);
+
+/** A value as the editor shows it: numbers in the locale's format, everything else as stored. */
+export function toEditable(kind: ValueKind | undefined, value: string | null | undefined, locale: Locale): string {
+  if (value === null || value === undefined) return "";
+  return NUMERIC_KINDS.has(kind) ? formatEditable(value, locale) : value;
+}
+
+/** What the user typed, back in the stored form (numbers with a dot, no grouping). */
+export function fromEditable(kind: ValueKind | undefined, text: string, locale: Locale): string {
+  return NUMERIC_KINDS.has(kind) ? parseEditable(text, locale) : text.trim();
 }
 
 /** Codes (CN/TARIC, EORI, …) are shown in the mono font. */

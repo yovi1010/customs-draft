@@ -46,6 +46,36 @@ export function formatNumber(value: Numeric, locale: Locale, maxFractionDigits =
   return formatDecimal(value, locale, { maximumFractionDigits: maxFractionDigits });
 }
 
+/**
+ * A stored decimal as the user edits it: grouped and with the locale's decimal mark, but
+ * no unit, and keeping the value's own decimals (29800.00 -> 29 800,00 in bg).
+ */
+export function formatEditable(value: string, locale: Locale): string {
+  if (!isNumeric(value)) return value;
+  const fraction = value.split(".")[1]?.length ?? 0;
+  return formatDecimal(value, locale, {
+    minimumFractionDigits: fraction,
+    maximumFractionDigits: fraction,
+  });
+}
+
+/**
+ * What the user typed back to a stored decimal: "29 800,00" (bg) or "29,800.00" (en) ->
+ * "29800.00". A dot is also taken as the decimal mark in bg. Anything that is not a
+ * plain number comes back trimmed but otherwise unchanged, for the server to judge.
+ */
+export function parseEditable(text: string, locale: Locale): string {
+  const trimmed = text.trim();
+  let digits = "";
+  for (const char of trimmed) {
+    if ((char >= "0" && char <= "9") || char === "-") digits += char;
+    else if (char === (locale === "bg" ? "," : ".") || (locale === "bg" && char === ".")) digits += ".";
+    else if (char.trim() === "" || (locale === "en" && char === ",")) continue;
+    else return trimmed;
+  }
+  return isNumeric(digits) ? digits : trimmed;
+}
+
 /** 48 320,00 EUR (bg) · 48,320.00 EUR (en): two decimals, ISO code after the amount. */
 export function formatMoney(amount: Numeric, currency: string, locale: Locale): string {
   const number = formatDecimal(amount, locale, {

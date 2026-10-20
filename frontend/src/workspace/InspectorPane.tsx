@@ -7,7 +7,7 @@ import { StatusDot } from "../ui/StatusDot";
 import { SuggestionList } from "../ui/SuggestionList";
 import { TextField } from "../ui/TextField";
 import { ValueLedger } from "../ui/ValueLedger";
-import { displayStatus, formatField, specIndex, type DraftField } from "./fields";
+import { displayStatus, formatField, fromEditable, specIndex, toEditable, type DraftField } from "./fields";
 import { parseTarget, useDocumentLabel } from "./provenance";
 import { SourcePanel } from "./SourcePanel";
 import { suggestionItems } from "./suggestions";
@@ -142,7 +142,8 @@ function FieldDetail({
   const t = useT();
   const { locale } = useLocale();
   const documentLabel = useDocumentLabel();
-  const [draftValue, setDraftValue] = useState(field?.value ?? "");
+  const shown = toEditable(kind, field?.value, locale);
+  const [draftValue, setDraftValue] = useState(shown);
   const labelKey = `field.${scope}.${name}`;
   const status = field ? displayStatus(field) : "missing";
   const before = field?.value ?? null;
@@ -151,7 +152,7 @@ function FieldDetail({
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    onCommand({ kind: "SetValue", target: path, value: draftValue, before });
+    onCommand({ kind: "SetValue", target: path, value: fromEditable(kind, draftValue, locale), before });
   };
 
   return (
@@ -172,7 +173,7 @@ function FieldDetail({
           value={draftValue}
           onChange={(event) => setDraftValue(event.target.value)}
         />
-        <Button type="submit" size="sm" disabled={draftValue === (field?.value ?? "")}>
+        <Button type="submit" size="sm" disabled={draftValue === shown}>
           {t("workspace.inspector.save")}
         </Button>
       </form>

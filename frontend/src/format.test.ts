@@ -4,6 +4,7 @@ import {
   formatCommodityCode,
   formatCountry,
   formatDate,
+  formatEditable,
   formatMass,
   formatMoney,
   formatNumber,
@@ -11,6 +12,7 @@ import {
   formatQuantity,
   NBSP,
   NNBSP,
+  parseEditable,
   THIN_SPACE,
 } from "./format";
 
@@ -97,5 +99,36 @@ describe("codes, dates, countries", () => {
     expect(formatCountry("tr")).toBe("TR");
     expect(countryName("TR", "en")).toBe("Türkiye");
     expect(countryName("DE", "bg")).toBe("Германия");
+  });
+});
+
+describe("editing numbers", () => {
+  test.each([
+    ["29800.00", "bg", "29_800,00"],
+    ["29800.00", "en", "29,800.00"],
+    ["1226.5", "bg", "1_226,5"],
+    ["240", "en", "240"],
+    ["n/a", "bg", "n/a"],
+  ] as const)("formatEditable(%s, %s)", (value, locale, expected) => {
+    expect(formatEditable(value, locale)).toBe(s(expected));
+  });
+
+  test.each([
+    ["29_800,00", "bg", "29800.00"],
+    ["29 800,00", "bg", "29800.00"],
+    ["29800.5", "bg", "29800.5"],
+    ["29,800.00", "en", "29800.00"],
+    [" 1999.00 ", "en", "1999.00"],
+    ["-12,5", "bg", "-12.5"],
+    ["12 kg", "en", "12 kg"],
+    ["1.234,56", "bg", "1.234,56"],
+  ] as const)("parseEditable(%s, %s)", (text, locale, expected) => {
+    expect(parseEditable(s(text), locale)).toBe(expected);
+  });
+
+  test("a formatted value parses back to itself", () => {
+    for (const locale of ["bg", "en"] as const) {
+      expect(parseEditable(formatEditable("1234567.890", locale), locale)).toBe("1234567.890");
+    }
   });
 });

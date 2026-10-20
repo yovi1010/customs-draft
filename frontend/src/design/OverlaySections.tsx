@@ -1,5 +1,6 @@
 /** /design: the Popover (value editor, document list) and the FileProgress (DESIGN.md §6). */
-import { useT } from "../i18n/i18n";
+import { formatEditable } from "../format";
+import { useLocale, useT } from "../i18n/i18n";
 import { DocumentList } from "../ui/DocumentList";
 import { FileProgress } from "../ui/FileProgress";
 import { Popover } from "../ui/Popover";
@@ -11,6 +12,7 @@ const DOC_TYPES = ["commercial_invoice", "packing_list", "cmr", "bill_of_lading"
 
 export function OverlaySections() {
   const t = useT();
+  const { locale } = useLocale();
   return (
     <>
       <Section title={t("design.section.popover")}>
@@ -20,6 +22,19 @@ export function OverlaySections() {
               label={t("field.header.packages_kind")}
               hint={t("workspace.editor.hint.packages_kind")}
               value=""
+              saveLabel={t("workspace.inspector.save")}
+              cancelLabel={t("workspace.editor.cancel")}
+              autoFocus={false}
+              onSave={() => {}}
+              onCancel={() => {}}
+            />
+          </Popover>
+        </Example>
+        <Example caption={t("design.popover.valueEditorNumber")}>
+          <Popover label={t("field.header.invoice_total")} inline onClose={() => {}}>
+            <ValueEditor
+              label={t("field.header.invoice_total")}
+              value={formatEditable("29800.00", locale)}
               saveLabel={t("workspace.inspector.save")}
               cancelLabel={t("workspace.editor.cancel")}
               autoFocus={false}

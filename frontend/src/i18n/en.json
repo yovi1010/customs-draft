@@ -429,6 +429,7 @@
   "workspace.files.unreadable": "couldn't read",
   "design.section.popover": "Popover",
   "design.popover.valueEditor": "Value editor (Enter value)",
+  "design.popover.valueEditorNumber": "Value editor · a number in the locale's format",
   "design.popover.documentList": "Document list",
   "design.section.fileProgress": "File progress"
 }

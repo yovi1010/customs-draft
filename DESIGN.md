@@ -251,6 +251,7 @@ The format follows the UI locale. The default is **bg**; **en** is also supporte
 | Date | `01.10.2026` | `1 Oct 2026` | trailing literals such as bg ` г.` are dropped; exports use ISO 8601 |
 | Country | `TR` | `TR` | ISO-2 code, full name on hover |
 | Percent | `2,2%` | `2.2%` | as `Intl` formats it for the locale (no space in bg) |
+| Number being edited | `29 800,00` | `29,800.00` | amount, mass, quantity and count fields in an editor: grouped, the stored decimals, no unit (`formatEditable`). On save, `parseEditable` turns it back into `29800.00`; bg also takes a dot as the decimal mark. Codes and text are edited as stored. |
 
 **Never show raw enums, internal keys or IDs.** Every enum value has an i18n label, and a unit test checks that no enum value lacks one.
 

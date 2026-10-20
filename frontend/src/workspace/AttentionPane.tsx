@@ -1,18 +1,18 @@
 import { Keyboard } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CommandRequest } from "../api/packets";
-import { isMessageKey, useT } from "../i18n/i18n";
+import { isMessageKey, useLocale, useT } from "../i18n/i18n";
 import { Button } from "../ui/Button";
 import { FindingCard, type FindingAction } from "../ui/FindingCard";
 import { Popover } from "../ui/Popover";
 import { ValueEditor } from "../ui/ValueEditor";
 import { ShortcutList } from "../ui/ShortcutList";
-import type { Finding } from "./fields";
+import { fromEditable, toEditable, type Finding, type ValueKind } from "./fields";
 import { PreparationPanel, type Preparation } from "./PreparationPanel";
 import styles from "./WorkspacePage.module.css";
 
 /** What the value editor of a finding's target shows: the field's name, value and hint. */
-export type EditedField = { label: string; value: string | null; hint?: string };
+export type EditedField = { label: string; value: string | null; hint?: string; kind?: ValueKind };
 
 /**
  * Findings by impact (DESIGN.md §5). An action is a command template; "Enter value" selects
@@ -42,6 +42,7 @@ export function AttentionPane({
   describe: (target: string) => EditedField;
 }) {
   const t = useT();
+  const { locale } = useLocale();
   const text = (key: string, params?: Record<string, string>) =>
     isMessageKey(key) ? t(key, params) : key;
   const headers = useRef(new Map<string, HTMLButtonElement>());
@@ -119,7 +120,7 @@ export function AttentionPane({
                   <ValueEditor
                     label={edited.label}
                     {...(edited.hint ? { hint: edited.hint } : {})}
-                    value={edited.value ?? ""}
+                    value={toEditable(edited.kind, edited.value, locale)}
                     saveLabel={t("workspace.inspector.save")}
                     cancelLabel={t("workspace.editor.cancel")}
                     onCancel={() => setEditing(null)}
@@ -127,7 +128,7 @@ export function AttentionPane({
                       onCommand({
                         kind: "SetValue",
                         target: editing.target,
-                        value,
+                        value: fromEditable(edited.kind, value, locale),
                         before: edited.value,
                       });
                       setEditing(null);

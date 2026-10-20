@@ -307,7 +307,7 @@ test("Enter value opens an editor on the card that sends SetValue", async () => 
   fireEvent.click(await screen.findByRole("button", { name: "Enter value" }));
   const popover = screen.getByRole("dialog", { name: "Invoice total" });
   const input = within(popover).getByLabelText("Invoice total");
-  expect(input).toHaveValue("2000.00");
+  expect(input).toHaveValue("2,000.00");
   fireEvent.change(input, { target: { value: "1999.00" } });
   fireEvent.click(within(popover).getByRole("button", { name: "Save" }));
   await waitFor(() => expect(posted).toHaveLength(1));

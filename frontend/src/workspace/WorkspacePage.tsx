@@ -142,7 +142,9 @@ export function WorkspacePage() {
           : undefined;
     const value = field?.value;
     const hintKey = `workspace.editor.hint.${name}`;
+    const kind = (place?.kind === "line" ? lineSpecs : headerSpecs).get(name)?.kind;
     return {
+      ...(kind ? { kind } : {}),
       label: text(`field.${place?.kind === "line" ? "line" : "header"}.${name}`),
       value: value === null || value === undefined ? null : String(value),
       ...(isMessageKey(hintKey) ? { hint: t(hintKey) } : {}),

@@ -429,6 +429,7 @@
   "workspace.files.unreadable": "не може да се прочете",
   "design.section.popover": "Изскачащ панел",
   "design.popover.valueEditor": "Въвеждане на стойност",
+  "design.popover.valueEditorNumber": "Въвеждане на стойност · число във формата на езика",
   "design.popover.documentList": "Списък с документи",
   "design.section.fileProgress": "Напредък по файловете"
 }
