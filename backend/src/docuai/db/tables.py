@@ -3,10 +3,11 @@ hs_passages: public customs knowledge shared by every company (no tenant data in
 
 Tables mirror the domain: companies and users (accounts), packets and their files,
 pages and documents (ingest), observations (immutable facts), commands (append-only
-user decisions), stage_results (the stage cache), jobs (the queue) and llm_calls
-(record/replay and trace). The draft itself is never stored: it is a projection.
+user decisions), company_memory (append-only terms users mapped), stage_results (the
+stage cache), jobs (the queue) and llm_calls (record/replay and trace). The draft itself
+is never stored: it is a projection.
 
-Observations and commands are immutable at the database level too: a trigger in
+Observations, commands and company memory are immutable at the database level too: a trigger in
 the migration rejects UPDATE on them.
 """
 
@@ -189,6 +190,25 @@ class CommandRow(Base):
     __table_args__ = (
         CheckConstraint("actor like 'usr-%' or actor like 'system:%'", name="actor"),
         Index("ix_commands_packet_seq", "packet_id", "seq"),
+    )
+
+
+class CompanyMemoryRow(Base):
+    """A term a company's user mapped (draft/memory.py). Append-only; it outlives the packet
+    it was learned on, so the command is referenced by id, not by foreign key."""
+
+    __tablename__ = "company_memory"
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    company_id: Mapped[str] = _company()
+    kind: Mapped[str] = mapped_column(String(32))  # "package_kind"
+    printed: Mapped[str] = mapped_column(Text)  # folded term
+    value: Mapped[str] = mapped_column(String(40))
+    command_id: Mapped[str] = mapped_column(String(40))
+    actor: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = _now()
+    __table_args__ = (
+        CheckConstraint("actor like 'usr-%'", name="actor"),
+        Index("ix_company_memory_company_kind", "company_id", "kind", "seq"),
     )
 
 

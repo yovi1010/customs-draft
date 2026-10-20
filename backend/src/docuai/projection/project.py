@@ -31,6 +31,7 @@ from docuai.draft.duty import DutyRules, estimate_duty, load_duty_rules
 from docuai.draft.findings import Finding
 from docuai.draft.grouping import group_lines, grouping_enabled
 from docuai.draft.hs import HsSuggestion
+from docuai.draft.memory import CompanyMemory
 from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
 from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
@@ -72,6 +73,7 @@ class ProjectionInputs(BaseModel):
     hs_suggestions: tuple[HsSuggestion, ...] = ()  # codes for lines without one
     measure_conditions: tuple[ConditionSet, ...] = ()  # TARIC document conditions per code
     condition_rules: ConditionRules = Field(default_factory=load_condition_rules)
+    memory: CompanyMemory = CompanyMemory()  # the company's remembered terms (M4)
 
 
 def project(inputs: ProjectionInputs) -> DraftState:
@@ -83,7 +85,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
         if isinstance(c, SetDocumentType) and isinstance(path := c.path, DocumentPath)
     }
     documents = mark_upstream(documents, inputs.observations, typed)
-    slots = build_slots(inputs.observations, inputs.documents, documents)
+    slots = build_slots(inputs.observations, inputs.documents, documents, inputs.memory)
     machine = header_totals_from_lines(
         sum_partial_documents(machine_draft(slots, inputs.precedence))
     )
