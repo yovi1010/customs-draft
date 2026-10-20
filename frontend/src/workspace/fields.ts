@@ -80,3 +80,30 @@ export function openFindings(findings: readonly Finding[]): Finding[] {
         rank[a.severity] - rank[b.severity] || Number(b.impact) - Number(a.impact),
     );
 }
+
+/**
+ * The document most of a column's automatic values come from: it is named once in the
+ * column header, and cells repeat their source only when it differs (DESIGN.md §5).
+ * Null unless one document type supplies more than half of at least two such values.
+ */
+export function usualSource(fields: readonly (DraftField | undefined)[]): string | null {
+  const counts = new Map<string, number>();
+  let auto = 0;
+  for (const field of fields) {
+    const docType = field && displayStatus(field) === "auto" ? field.decision.candidates?.[0]?.doc_type : undefined;
+    if (!docType) continue;
+    auto += 1;
+    counts.set(docType, (counts.get(docType) ?? 0) + 1);
+  }
+  for (const [docType, count] of counts) {
+    if (auto >= 2 && count * 2 > auto) return docType;
+  }
+  return null;
+}
+
+/** An automatic value from the column's usual document: its source line would repeat the header. */
+export function fromUsualSource(field: DraftField | undefined, usual: string | null): boolean {
+  return Boolean(
+    usual && field && displayStatus(field) === "auto" && field.decision.candidates?.[0]?.doc_type === usual,
+  );
+}

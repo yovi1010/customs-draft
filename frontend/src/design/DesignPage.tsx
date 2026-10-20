@@ -52,6 +52,8 @@ const SEVERITIES: Severity[] = ["blocker", "decision", "check", "info"];
 export function DesignPage() {
   const t = useT();
   const { locale, setLocale } = useLocale();
+  // The goods table names a column's usual source once, in its header (DESIGN.md §5).
+  const usualPackingList = t("provenance.fromDocumentType", { document: t("document.type.packing_list") });
   const fromPackingList = t("provenance.fromDocument", {
     document: t("document.type.packing_list"),
     page: 2,
@@ -251,16 +253,25 @@ export function DesignPage() {
         <div className={styles.wide}>
           <GoodsTable
             columns={[
-              { key: "description", label: t("field.line.description") },
-              { key: "net", label: t("field.line.net_mass_kg"), numeric: true },
+              { key: "description", label: t("field.line.description"), note: usualPackingList },
+              { key: "net", label: t("field.line.net_mass_kg"), numeric: true, note: usualPackingList },
               { key: "taric", label: t("field.line.commodity_code") },
               { key: "value", label: t("field.line.amount"), numeric: true },
             ]}
             rows={[
               {
+                key: "2",
+                cells: {
+                  description: <ValueChip value="Gate valve DN80" provenance="" title={usualPackingList} status="auto" />,
+                  net: <ValueChip value={formatMass("2250", locale)} provenance="" title={usualPackingList} status="auto" align="end" />,
+                  taric: <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />,
+                  value: <ValueChip value={formatMoney("30080", "EUR", locale)} provenance={t("provenance.fromDocumentType", { document: t("document.type.commercial_invoice") })} status="auto" align="end" />,
+                },
+              },
+              {
                 key: "1",
                 cells: {
-                  description: <ValueChip value="Ball valve DN50" provenance={fromPackingList} status="auto" />,
+                  description: <ValueChip value="Ball valve DN50" provenance="" title={usualPackingList} status="auto" />,
                   net: <ValueChip value={formatMass("980.5", locale)} provenance={t("provenance.sourcesDisagree", { count: 2 })} status="decision" align="end" />,
                   taric: <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />,
                   value: <ValueChip value={formatMoney("18240", "EUR", locale)} provenance={t("provenance.editedByYou")} status="edited" align="end" />,

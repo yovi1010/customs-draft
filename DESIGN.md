@@ -14,7 +14,7 @@ This is how the app looks, reads and behaves. Read it before you build or change
 
 1. **Calm screen for an expert.** The UI is dense, aligned and quiet. Users process many packets a day, so efficiency beats friendliness.
 2. **Colour means something, or it isn't there.** Neutral slate everywhere. Colour is for status and the one primary action. If everything is amber, nothing is.
-3. **Every value shows where it came from.** A provenance line ("from invoice p2", "suggestion · 82%", "edited by you") goes under every value that matters.
+3. **Every value shows where it came from.** A provenance line ("from invoice p2", "suggestion · 82%", "edited by you") goes under every value that matters. It says something new or it moves: in the goods table, the source most of a column comes from is named once, in the column header (§5).
 4. **One thing selected, one place to look.** Selecting a field, finding or document shows it in the inspector. The core flow has two pop-ups only (decided 2026-10-20): entering a value from a finding opens a Popover on its card, and a document page can be read large in the DocumentDialog. Everything else stays in the panes.
 5. **Never move content under the user.** Live updates fill in around the user. They never change the field the user is editing, and they never shift the row under the cursor.
 6. **Keyboard first, mouse friendly.** Everything a broker repeats can be done without the mouse.
@@ -144,6 +144,7 @@ This is the most important table in the document. Every screen uses the same map
   - Header labels wrap rather than clip (bottom-aligned), so a long label such as "Мито (прогноза)" stays readable.
   - Row height is 48px (two-line chips). Compact mode is 36px, with the provenance line shown on hover.
   - Horizontal scroll happens inside the table only.
+  - **Usual source in the header.** When one document type supplies more than half of a column's automatic values (at least two), the header names it under the label ("from packing list", muted `--text-xs`). Automatic cells from that document drop their provenance line; it stays on hover (`title`) and in the inspector. Every other cell keeps its line: another document, a suggestion, an edit, or anything that needs input. (`usualSource` in `workspace/fields.ts`.)
 
 ## 6. Components
 

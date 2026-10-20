@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { cx } from "./cx";
 import styles from "./GoodsTable.module.css";
 
-export type GoodsColumn = { key: string; label: string; numeric?: boolean };
+/** `note`: a muted line under the label, e.g. the column's usual source ("from packing list"). */
+export type GoodsColumn = { key: string; label: string; numeric?: boolean; note?: string };
 export type GoodsRow = { key: string; cells: Record<string, ReactNode> };
 
 /** The draft's goods table (DESIGN.md §5): sticky header, numbers right-aligned, scrolls inside. */
@@ -26,6 +27,7 @@ export function GoodsTable({
             {columns.map((column) => (
               <th key={column.key} scope="col" className={cx(column.numeric && styles.numeric)}>
                 {column.label}
+                {column.note && <span className={styles.note}>{column.note}</span>}
               </th>
             ))}
           </tr>

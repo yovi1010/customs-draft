@@ -1,5 +1,13 @@
 import { NBSP, NNBSP, THIN_SPACE } from "../format";
-import { displayStatus, formatField, openFindings, type DraftField, type Finding } from "./fields";
+import {
+  displayStatus,
+  formatField,
+  fromUsualSource,
+  openFindings,
+  usualSource,
+  type DraftField,
+  type Finding,
+} from "./fields";
 
 const field = (status: DraftField["status"], findingIds: string[] = []): DraftField => ({
   value: "1",
@@ -33,4 +41,28 @@ test("open findings are ordered by severity, then impact", () => {
     finding("d", "decision", "900", true),
   ]);
   expect(ordered.map((f) => f.finding_id)).toEqual(["c", "b", "a"]);
+});
+
+test("a column's usual source is the document behind most of its automatic values", () => {
+  const from = (docType: string, status: DraftField["status"] = "auto"): DraftField => ({
+    value: "1",
+    status,
+    decision: {
+      candidates: [
+        { doc_type: docType, document_id: "d", value: "1", observation_ids: ["o"], confidence: "0.9", remembered: false },
+      ],
+      chosen_by: "rule",
+      finding_ids: [],
+    },
+  });
+  const lines = [from("packing_list"), from("packing_list"), from("commercial_invoice"), undefined];
+  expect(usualSource(lines)).toBe("packing_list");
+  expect(fromUsualSource(lines[0], "packing_list")).toBe(true);
+  expect(fromUsualSource(lines[2], "packing_list")).toBe(false);
+  // A value that needs a look keeps its own line, whatever its source.
+  expect(fromUsualSource(from("packing_list", "check"), "packing_list")).toBe(false);
+  // No majority, or a single value: nothing moves to the header.
+  expect(usualSource([from("cmr"), from("packing_list")])).toBeNull();
+  expect(usualSource([from("cmr")])).toBeNull();
+  expect(usualSource([from("cmr", "missing"), from("cmr", "edited")])).toBeNull();
 });

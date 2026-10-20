@@ -16,7 +16,16 @@ import { SummaryTile } from "../ui/SummaryTile";
 import { ValueChip } from "../ui/ValueChip";
 import { AttentionPane, type EditedField } from "./AttentionPane";
 import { ExportDialog } from "./ExportDialog";
-import { displayStatus, formatField, isMono, openFindings, specIndex, type DraftField } from "./fields";
+import {
+  displayStatus,
+  formatField,
+  fromUsualSource,
+  isMono,
+  openFindings,
+  specIndex,
+  usualSource,
+  type DraftField,
+} from "./fields";
 import { InspectorPane, type Selection } from "./InspectorPane";
 import { useDocumentLabel, useProvenance } from "./provenance";
 import { queueActions } from "./queueActions";
@@ -151,13 +160,18 @@ export function WorkspacePage() {
     };
   };
 
+  const usual = new Map(
+    LINE_COLUMNS.map(([key]) => [key, usualSource(draft.lines.map((line) => line.fields[key]))]),
+  );
   const chip = (field: DraftField | undefined, sel: FieldSelection, numeric = false) => {
     const spec = sel.kind === "header" ? headerSpecs.get(sel.field) : lineSpecs.get(sel.field);
     const shown = field ?? MISSING;
+    const repeats = fromUsualSource(field, usual.get(sel.field as (typeof LINE_COLUMNS)[number][0]) ?? null);
     return (
       <ValueChip
         value={formatField(spec?.kind, shown.value, locale, currency)}
-        provenance={provenance(shown)}
+        provenance={repeats ? "" : provenance(shown)}
+        {...(repeats ? { title: provenance(shown) } : {})}
         status={displayStatus(shown)}
         mono={isMono(spec?.kind)}
         align={numeric ? "end" : "start"}
@@ -185,7 +199,11 @@ export function WorkspacePage() {
 
   const columns: GoodsColumn[] = [
     { key: "line", label: t("workspace.table.line"), numeric: true },
-    ...LINE_COLUMNS.map(([key, label, numeric]) => ({ key, label: t(label), numeric })),
+    ...LINE_COLUMNS.map(([key, label, numeric]) => {
+      const source = usual.get(key);
+      const note = source ? t("provenance.fromDocumentType", { document: documentLabel(source) }) : undefined;
+      return { key, label: t(label), numeric, ...(note ? { note } : {}) };
+    }),
     { key: "duty", label: t("workspace.table.duty"), numeric: true },
   ];
   const rows = draft.lines.map((line, index) => ({

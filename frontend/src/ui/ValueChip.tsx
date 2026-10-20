@@ -6,8 +6,12 @@ import styles from "./ValueChip.module.css";
 export type ValueChipProps = {
   /** Already formatted through format.ts; null shows an em dash. */
   value: string | null;
-  /** "from invoice p1", "suggestion · 82%", "edited by you" … (already translated). */
+  /**
+   * "from invoice p1", "suggestion · 82%", "edited by you" … (already translated). Empty
+   * when the column header already names the source; `title` then keeps it on hover.
+   */
   provenance: string;
+  title?: string;
   status: FieldDisplayStatus;
   /** Codes (CN/TARIC, EORI, LRN, document numbers) use the mono font. */
   mono?: boolean;
@@ -27,6 +31,7 @@ export function ValueChip({
   align = "start",
   selected = false,
   loading = false,
+  title,
   onSelect,
 }: ValueChipProps) {
   if (loading) {
@@ -47,12 +52,13 @@ export function ValueChip({
         selected && styles.selected,
       )}
       aria-pressed={selected}
+      title={title}
       onClick={onSelect}
     >
       <StatusDot status={status} />
       <span className={styles.text}>
         <span className={cx(styles.value, mono && styles.mono)}>{value ?? "—"}</span>
-        <span className={styles.provenance}>{provenance}</span>
+        {provenance && <span className={styles.provenance}>{provenance}</span>}
       </span>
     </button>
   );

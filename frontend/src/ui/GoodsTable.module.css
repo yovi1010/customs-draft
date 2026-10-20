@@ -36,6 +36,12 @@
   border-bottom: 0;
 }
 
+.note {
+  display: block;
+  color: var(--color-muted);
+  font: var(--text-xs);
+}
+
 .numeric,
 .table th.numeric {
   text-align: right;
