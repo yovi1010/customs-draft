@@ -349,7 +349,28 @@ instead of a code completed by luck, and tr-expanded-perlite's HS choice call ha
 input (the fuller 3802 list) and isn't recorded yet. On the HS set, 100 of 174 answers
 need re-recording for the same reason.
 
-**Next:** re-record the HS calls (`uv run poe corpus --live`, `uv run poe hs-eval --live`;
-Claude Haiku 5.5, about 1.2M input tokens for the HS set) and compare with 159/174. A
-follow-up worth measuring: let the suggester rank a printed code's HS-02 candidates, so
-be-pvc gets `3904100080` proposed (for checking) instead of a bare list.
+**Ranking HS-02 completions.** A printed 6/8-digit code with several declarable
+completions now goes to the suggester with the printed code as its only candidate: no
+candidates call, the model ranks the completions (at most 3 kept, with TARIC's text and
+reasoning) and the first fills the line for checking; the printed code stays its source.
+
+**Re-recorded** (Claude Haiku 5.5, Mistral and OpenAI keys blanked so only HS calls ran):
+
+| | Before (probes) | After (tree + ranking) |
+|---|---|---|
+| Corpus field accuracy | 0.917 | 0.917 |
+| Commodity codes exact (corpus) | 9/11 | 9/11 (be-pvc: `3904100080` ranked first, for checking) |
+| BG415A complete and valid | 6/7 | 6/7 |
+| HS set exact 10 / 6 digits / top 3 | 159 / 163 / 162 of 174 | 156 / 161 / 162 of 174 |
+
+- **Urea (case set v4).** The case expected `3102 10 12`, set from the web service, which
+  shows that code with its group heading ("urea containing more than 45 % N"). Its own line
+  is "in aqueous solution, 31,8-33,2 % urea"; granular 46 % N urea is `3102 10 19`
+  ("Other" under the same heading). The case now expects `3102 10 19` (verify with a
+  broker), so the old 3/3 were not right answers: counted fairly, before was 156 too. The
+  model now answers `3102 10 90` (urea not over 45 % N): still a miss.
+- **Gains** the tree was expected to bring: beer in cans gets `2203 00 09`/`01` from their
+  own texts (3/3), and the office chair reaches `9401 39` (2/3; never before).
+- **Losses:** sunflower oil 2 -> 1 (sampling), urea as above.
+
+**Decision:** switch to the chapter trees and HS-02 ranking (merged 2026-10-20).

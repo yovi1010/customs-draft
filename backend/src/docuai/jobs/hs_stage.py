@@ -1,8 +1,9 @@
 """The hs_suggest stage (ARCHITECTURE.md §8, §10.1): which lines get suggestions, and the wiring.
 
 A line is classified when it has no commodity code, or TARIC doesn't know its code or it
-isn't declarable (HS-01). A code with several completions (HS-02) already offers its
-candidates. Declarable codes come from the TARIC nomenclature (reference/completion.py),
+isn't declarable (HS-01). A code with several completions (HS-02) has its completions
+ranked, so the user checks the best one and sees at most three. Declarable codes come
+from the TARIC nomenclature (reference/completion.py),
 the knowledge from hs_passages (jobs/hs_knowledge.py). A suggestion that can't be made
 (provider down, no recording) is left out; the line keeps its gap.
 """
@@ -51,7 +52,7 @@ def goods_to_classify(
         code = "".join(ch for ch in str(code_field.value if code_field else "") if ch.isdigit())
         if description is None or not isinstance(description.value, str):
             continue
-        if code and status.get(code) not in UNKNOWN:
+        if code and status.get(code) not in (*UNKNOWN, "ambiguous"):
             continue
         found.append(
             GoodsToClassify(
@@ -60,6 +61,7 @@ def goods_to_classify(
                 origin=origin.value
                 if origin is not None and isinstance(origin.value, str)
                 else None,
+                printed=code if status.get(code) == "ambiguous" else None,
             )
         )
     return tuple(found)

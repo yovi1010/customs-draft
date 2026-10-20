@@ -64,3 +64,12 @@ async def test_declarable_codes_under_a_heading_come_from_the_nomenclature() -> 
     assert "6806209000" in codes
     assert codes == sorted(codes)
     assert len(codes) == len(set(codes))
+
+
+def test_a_printed_code_with_several_completions_is_ranked() -> None:
+    lookups = (CodeLookup(printed="8481808190", reference_date=ON.isoformat(), status="ambiguous"),)
+    goods = goods_to_classify(STATE, lookups)
+    assert [(g.description, g.printed) for g in goods] == [
+        ("Expanded perlite", None),
+        ("Ball valve", "8481808190"),
+    ]  # "Unknown" has no TARIC answer here, so it isn't classified

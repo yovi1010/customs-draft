@@ -195,22 +195,31 @@ def _digits(value: str | Decimal | None) -> str:
 def fill_suggested_codes(
     draft: ImportDeclarationDraft, suggestions: Sequence[HsSuggestion]
 ) -> ImportDeclarationDraft:
-    """A line without a commodity code takes the first HS suggestion, for checking.
+    """A line without a commodity code takes the first HS suggestion, for checking; so does
+    a line whose printed code is incomplete, when every suggestion continues it (its
+    completions ranked, HS-02). The printed code stays the field's candidate.
 
     The suggestions stay on the draft, so the inspector can offer the alternatives.
     """
-    first = {s.line_key: s.codes[0] for s in suggestions if s.codes}
+    by_line = {s.line_key: s.codes for s in suggestions if s.codes}
     lines = []
     for line in draft.lines:
         field = line.fields.get("commodity_code")
-        best = first.get(line.line_key)
-        if best is None or (field is not None and field.value is not None):
+        codes = by_line.get(line.line_key)
+        printed = _digits(field.value) if field is not None else ""
+        ranks_printed = 0 < len(printed) < 10 and all(
+            c.code.startswith(printed) for c in codes or ()
+        )
+        if codes is None or (printed and not ranks_printed):
             lines.append(line)
             continue
+        candidates = field.decision.candidates if field is not None else ()
         suggested = DraftField(
-            value=best.code,
+            value=codes[0].code,
             status=FieldStatus.CHECK,
-            decision=FieldDecision(chosen_by=ChosenBy.SUGGESTION, rule=SUGGESTION_RULE),
+            decision=FieldDecision(
+                candidates=candidates, chosen_by=ChosenBy.SUGGESTION, rule=SUGGESTION_RULE
+            ),
         )
         lines.append(
             line.model_copy(update={"fields": {**line.fields, "commodity_code": suggested}})

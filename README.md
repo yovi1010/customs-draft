@@ -85,7 +85,8 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
    4. the model ranks up to 3 of those codes, citing passages and saying what would make another code apply;
    5. code keeps only codes TARIC offered and citations to passages that were shown.
 
-   The first code fills the line with status *check* and source "suggestion"; the inspector shows all three with reasoning and sources, and "Use this" switches. Measured on 58 goods lines, 3 attempts each: the exact 10-digit code in 159 of 174 attempts (91%) with the earlier code-by-code TARIC lookup; to be re-measured on the full nomenclature ([bakeoff-m1.md](docs/decisions/bakeoff-m1.md)).
+   The first code fills the line with status *check* and source "suggestion"; the inspector shows all three with reasoning and sources, and "Use this" switches. Measured on 58 goods lines, 3 attempts each: the exact 10-digit code in 156 of 174 attempts (90%), the right 6 digits in 161 ([bakeoff-m1.md](docs/decisions/bakeoff-m1.md)).
+   - **A printed code with several completions** (HS-02, e.g. 3904 10 00 with four TARIC codes) skips the search: the model only ranks its completions, the first fills the line for checking, and the inspector shows at most three with their TARIC texts.
 4. **Measures.** For each code and origin, TARIC's measures on the date give the duty rates and the supplementary unit.
 
 ### Customs value (UCC Art. 70 and 71)
