@@ -312,6 +312,7 @@ The format follows the UI locale. The default is **bg**; **en** is also supporte
 ## 10. Accessibility
 
 - **Contrast.** WCAG 2.2 AA for text and controls. Amber text uses `#92400E`, not the bar colour.
+  - `--color-muted` passes on surface and canvas (4.8:1, 4.6:1) but not on `--color-action-subtle` (4.4:1). Inside a selected item (chip, tile, finding card), muted text such as the provenance line uses `--color-body`.
 - **Focus ring.** Always visible on keyboard focus: 2px `--color-action`, with a 2px offset.
 - **Real elements.** Everything interactive is a real `button` or `a`. Grids use the ARIA grid pattern.
 - **Evidence has a text alternative.** The inspector shows the cited text line, not only the polygon.

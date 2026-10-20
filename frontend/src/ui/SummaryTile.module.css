@@ -53,6 +53,12 @@
   white-space: nowrap;
 }
 
+/* Muted text on color-action-subtle is 4.4:1, below AA: selected items use body text (DESIGN.md §10). */
+.selected .label,
+.selected .sub {
+  color: var(--color-body);
+}
+
 .skeletonValue,
 .skeletonSub {
   display: block;

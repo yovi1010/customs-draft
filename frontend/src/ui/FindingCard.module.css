@@ -78,6 +78,11 @@
   text-transform: uppercase;
 }
 
+/* Muted text on color-action-subtle is 4.4:1, below AA: selected items use body text (DESIGN.md §10). */
+.selected .severity {
+  color: var(--color-body);
+}
+
 .title {
   color: var(--color-ink);
   font: var(--text-base);

@@ -60,6 +60,11 @@
   white-space: nowrap;
 }
 
+/* Muted text on color-action-subtle is 4.4:1, below AA: selected items use body text (DESIGN.md §10). */
+.selected .provenance {
+  color: var(--color-body);
+}
+
 .loading {
   flex-direction: column;
   align-items: flex-start;
