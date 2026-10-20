@@ -105,6 +105,7 @@ This is the most important table in the document. Every screen uses the same map
 | check | amber ring | none | `suggested code · check it` · `remembered · check it` · `low confidence` |
 | decision | amber filled | amber 3px, on `--status-attention-bg` | `2 sources disagree` |
 | missing | amber filled | amber 3px, on `--status-attention-bg` | `Missing · required for XML` |
+| missing on every line | amber filled | none: the column header says it once ("● 5 missing", attention colours) | none (on hover) |
 | edited | blue filled | none | `edited by you` |
 | stale edit | blue ring | amber 3px | `edited by you · document now reads 12` |
 
@@ -117,6 +118,7 @@ This is the most important table in the document. Every screen uses the same map
 
 **Rules**
 - **Colour is never the only signal.** Every dot has text: the provenance line, or a label for screen readers.
+- **One amber surface per place, not one per cell.** When a field is missing on every line (two or more), the goods-table header carries the attention state and its cells keep only the dot (`flaggedInHeader`). SummaryTiles show the amber bar without the amber fill.
 - **The amber bar always means "needs your input"**, nothing else. The old app used a similar amber bar for "edited". Don't repeat that.
 - **The primary button and the action blue** are for actions. The edited dot is the only non-action use of blue, and it is small.
 
@@ -172,7 +174,7 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
 - **StatusDot.** 8px. Variants as in §4. Always paired with text.
 - **SummaryTile.**
   - Content: an uppercase label with "›", a value line (`--text-base`, 600, ellipsis), and a sub-line (`--text-sm`, muted).
-  - The attention variant adds the amber bar.
+  - The attention variant adds the amber bar, with no amber fill: at tile size the bar is enough, and five amber tiles would drown the one that matters.
   - Clicking it opens the header group in the inspector.
   - Loading (documents still being read, nothing known yet): two skeleton lines instead of the value and sub-line, no amber bar.
 - **DocumentChip.**

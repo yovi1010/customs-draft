@@ -42,6 +42,21 @@
   font: var(--text-xs);
 }
 
+.attention {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--status-attention-fg);
+  font-weight: 600;
+}
+
+.dot {
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: var(--radius-pill);
+  background: var(--status-attention-bar);
+}
+
 .numeric,
 .table th.numeric {
   text-align: right;

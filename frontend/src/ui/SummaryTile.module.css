@@ -19,9 +19,9 @@
   border-color: var(--color-action-border);
 }
 
+/* The bar alone carries "needs your input" on a tile; no amber fill (DESIGN.md §4). */
 .attention {
   border-left-color: var(--status-attention-bar);
-  background: var(--status-attention-bg);
 }
 
 .selected {

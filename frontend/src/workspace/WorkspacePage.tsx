@@ -21,6 +21,7 @@ import {
   formatField,
   fromUsualSource,
   isMono,
+  missingInEveryLine,
   openFindings,
   specIndex,
   usualSource,
@@ -163,15 +164,21 @@ export function WorkspacePage() {
   const usual = new Map(
     LINE_COLUMNS.map(([key]) => [key, usualSource(draft.lines.map((line) => line.fields[key]))]),
   );
+  const columnMissing = new Set(
+    LINE_COLUMNS.filter(([key]) => missingInEveryLine(draft.lines.map((line) => line.fields[key]))).map(([key]) => key),
+  );
   const chip = (field: DraftField | undefined, sel: FieldSelection, numeric = false) => {
     const spec = sel.kind === "header" ? headerSpecs.get(sel.field) : lineSpecs.get(sel.field);
     const shown = field ?? MISSING;
-    const repeats = fromUsualSource(field, usual.get(sel.field as (typeof LINE_COLUMNS)[number][0]) ?? null);
+    const column = sel.field as (typeof LINE_COLUMNS)[number][0];
+    const flagged = sel.kind === "line" && columnMissing.has(column);
+    const quiet = flagged || fromUsualSource(field, usual.get(column) ?? null);
     return (
       <ValueChip
         value={formatField(spec?.kind, shown.value, locale, currency)}
-        provenance={repeats ? "" : provenance(shown)}
-        {...(repeats ? { title: provenance(shown) } : {})}
+        provenance={quiet ? "" : provenance(shown)}
+        {...(quiet ? { title: provenance(shown) } : {})}
+        flaggedInHeader={flagged}
         status={displayStatus(shown)}
         mono={isMono(spec?.kind)}
         align={numeric ? "end" : "start"}
@@ -201,6 +208,10 @@ export function WorkspacePage() {
     { key: "line", label: t("workspace.table.line"), numeric: true },
     ...LINE_COLUMNS.map(([key, label, numeric]) => {
       const source = usual.get(key);
+      if (columnMissing.has(key)) {
+        const note = t("workspace.table.missingAll", { count: draft.lines.length });
+        return { key, label: t(label), numeric, note, attention: true };
+      }
       const note = source ? t("provenance.fromDocumentType", { document: documentLabel(source) }) : undefined;
       return { key, label: t(label), numeric, ...(note ? { note } : {}) };
     }),

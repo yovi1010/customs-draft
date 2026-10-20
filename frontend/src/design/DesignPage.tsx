@@ -256,6 +256,7 @@ export function DesignPage() {
               { key: "description", label: t("field.line.description"), note: usualPackingList },
               { key: "net", label: t("field.line.net_mass_kg"), numeric: true, note: usualPackingList },
               { key: "taric", label: t("field.line.commodity_code") },
+              { key: "origin", label: t("field.line.origin"), note: t("workspace.table.missingAll", { count: 2 }), attention: true },
               { key: "value", label: t("field.line.amount"), numeric: true },
             ]}
             rows={[
@@ -265,6 +266,7 @@ export function DesignPage() {
                   description: <ValueChip value="Gate valve DN80" provenance="" title={usualPackingList} status="auto" />,
                   net: <ValueChip value={formatMass("2250", locale)} provenance="" title={usualPackingList} status="auto" align="end" />,
                   taric: <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />,
+                  origin: <ValueChip value={null} provenance="" title={t("status.missing")} status="missing" flaggedInHeader />,
                   value: <ValueChip value={formatMoney("30080", "EUR", locale)} provenance={t("provenance.fromDocumentType", { document: t("document.type.commercial_invoice") })} status="auto" align="end" />,
                 },
               },
@@ -274,6 +276,7 @@ export function DesignPage() {
                   description: <ValueChip value="Ball valve DN50" provenance="" title={usualPackingList} status="auto" />,
                   net: <ValueChip value={formatMass("980.5", locale)} provenance={t("provenance.sourcesDisagree", { count: 2 })} status="decision" align="end" />,
                   taric: <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />,
+                  origin: <ValueChip value={null} provenance="" title={t("status.missing")} status="missing" flaggedInHeader />,
                   value: <ValueChip value={formatMoney("18240", "EUR", locale)} provenance={t("provenance.editedByYou")} status="edited" align="end" />,
                 },
               },

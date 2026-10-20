@@ -107,3 +107,8 @@ export function fromUsualSource(field: DraftField | undefined, usual: string | n
     usual && field && displayStatus(field) === "auto" && field.decision.candidates?.[0]?.doc_type === usual,
   );
 }
+
+/** Every line misses this field (two lines or more): the column header says so once (DESIGN.md §5). */
+export function missingInEveryLine(fields: readonly (DraftField | undefined)[]): boolean {
+  return fields.length >= 2 && fields.every((field) => !field || displayStatus(field) === "missing");
+}

@@ -2,8 +2,17 @@ import type { ReactNode } from "react";
 import { cx } from "./cx";
 import styles from "./GoodsTable.module.css";
 
-/** `note`: a muted line under the label, e.g. the column's usual source ("from packing list"). */
-export type GoodsColumn = { key: string; label: string; numeric?: boolean; note?: string };
+/**
+ * `note`: a line under the label, muted ("from packing list"), or with `attention` in the
+ * attention colours with a dot ("5 missing"), when the whole column needs input.
+ */
+export type GoodsColumn = {
+  key: string;
+  label: string;
+  numeric?: boolean;
+  note?: string;
+  attention?: boolean;
+};
 export type GoodsRow = { key: string; cells: Record<string, ReactNode> };
 
 /** The draft's goods table (DESIGN.md §5): sticky header, numbers right-aligned, scrolls inside. */
@@ -27,7 +36,12 @@ export function GoodsTable({
             {columns.map((column) => (
               <th key={column.key} scope="col" className={cx(column.numeric && styles.numeric)}>
                 {column.label}
-                {column.note && <span className={styles.note}>{column.note}</span>}
+                {column.note && (
+                  <span className={cx(styles.note, column.attention && styles.attention)}>
+                    {column.attention && <span aria-hidden className={styles.dot} />}
+                    {column.note}
+                  </span>
+                )}
               </th>
             ))}
           </tr>

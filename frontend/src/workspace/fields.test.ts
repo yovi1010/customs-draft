@@ -3,6 +3,7 @@ import {
   displayStatus,
   formatField,
   fromUsualSource,
+  missingInEveryLine,
   openFindings,
   usualSource,
   type DraftField,
@@ -65,4 +66,11 @@ test("a column's usual source is the document behind most of its automatic value
   expect(usualSource([from("cmr"), from("packing_list")])).toBeNull();
   expect(usualSource([from("cmr")])).toBeNull();
   expect(usualSource([from("cmr", "missing"), from("cmr", "edited")])).toBeNull();
+});
+
+test("a field missing on every line is flagged once, for the column", () => {
+  const missing: DraftField = { value: null, status: "missing", decision: { candidates: [], chosen_by: "no_source", finding_ids: [] } };
+  expect(missingInEveryLine([missing, undefined, missing])).toBe(true);
+  expect(missingInEveryLine([missing, { ...missing, value: "1", status: "auto" }])).toBe(false);
+  expect(missingInEveryLine([missing])).toBe(false);
 });

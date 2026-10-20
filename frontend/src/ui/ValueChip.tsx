@@ -12,6 +12,8 @@ export type ValueChipProps = {
    */
   provenance: string;
   title?: string;
+  /** The column header already says the whole column needs input: no bar, no fill. */
+  flaggedInHeader?: boolean;
   status: FieldDisplayStatus;
   /** Codes (CN/TARIC, EORI, LRN, document numbers) use the mono font. */
   mono?: boolean;
@@ -32,6 +34,7 @@ export function ValueChip({
   selected = false,
   loading = false,
   title,
+  flaggedInHeader = false,
   onSelect,
 }: ValueChipProps) {
   if (loading) {
@@ -47,7 +50,7 @@ export function ValueChip({
       type="button"
       className={cx(
         styles.chip,
-        needsInput(status) && styles.attention,
+        needsInput(status) && !flaggedInHeader && styles.attention,
         align === "end" && styles.end,
         selected && styles.selected,
       )}

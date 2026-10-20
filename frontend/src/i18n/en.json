@@ -143,6 +143,7 @@
   "field.line.preference": "Preference",
   "workspace.table.line": "Line",
   "workspace.table.duty": "Duty (est.)",
+  "workspace.table.missingAll": "{count, plural, one {# missing} other {# missing}}",
   "workspace.status.counts": "{decisions, plural, one {# decision} other {# decisions}} · {checks, plural, one {# check} other {# checks}}",
   "workspace.processing": "Reading the documents…",
   "workspace.empty": "No goods lines yet",

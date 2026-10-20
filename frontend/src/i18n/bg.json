@@ -143,6 +143,7 @@
   "field.line.preference": "Преференция",
   "workspace.table.line": "Ред",
   "workspace.table.duty": "Мито (прогноза)",
+  "workspace.table.missingAll": "{count, plural, one {# липсва} other {# липсват}}",
   "workspace.status.counts": "{decisions, plural, one {# решение} other {# решения}} · {checks, plural, one {# проверка} other {# проверки}}",
   "workspace.processing": "Документите се четат…",
   "workspace.empty": "Все още няма стокови редове",
