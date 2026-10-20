@@ -14,6 +14,25 @@ It is a helper for customs brokers and trade compliance officers, not a complian
 - [docs/decisions/](docs/decisions/): model, OCR and retrieval comparisons, with their numbers
 - [docs/open-inputs.md](docs/open-inputs.md): what still needs a person (broker checks, keys, decisions)
 
+## Running the app
+
+You need Docker Desktop running, and a `.env` file in the repository root with the provider keys (`MISTRAL_API_KEY`, `ANTHROPIC_API_KEY`; see `.env.example`). Leave the model settings out of `.env`: the defaults are the decided models (Mistral Medium splits and names the documents, Mistral Large reads them, Claude Haiku 5.5 reads service invoices and suggests HS codes).
+
+1. Start everything (database, API, worker, web) from the repository root:
+
+   ```bash
+   docker compose up --build -d
+   ```
+
+   The first build takes a few minutes. Database migrations run on their own.
+2. Open http://localhost:8080 and sign in. The local test account is `dev-admin`; its password is in `data/dev-admin-password.txt`. A new company and admin are made with `uv run python -m docuai.accounts.cli create-company --name "…" --admin <username>`.
+3. Drop a packet's files (PDF, JPG, PNG) on the Inbox. The draft fills in as documents are read (about a minute); open a value to see where it came from, then open the export.
+4. Stop with `docker compose down` (your data stays).
+
+Every document is read with live provider calls, which cost money (roughly a few cents per document). `uv run poe seed-cache` loads the corpus recordings, so dropping the corpus packets then costs nothing. To watch what happened to one packet, open `/debug/packets/<packet id>`. Logs: `docker compose logs -f worker`.
+
+For development without Docker for the app itself: `docker compose up -d db`, then `uv run poe api` and `uv run poe web` in two terminals (http://localhost:5173).
+
 Successor to `customs_automation`. That repo stays frozen as a read-only reference until this one passes it on the corpus (milestone M3).
 
 ## How DocuAI decides
