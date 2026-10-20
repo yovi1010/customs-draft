@@ -344,6 +344,8 @@
   "workspace.hs.sources": "Sources: {sources}",
   "workspace.hs.support": "{count, plural, =0 {No matching rulings found} one {# matching ruling} other {# matching rulings}}",
   "workspace.inspector.rule.suggestion": "Suggested from customs rulings and notes, because no document gives a valid code. Check it before you export.",
+  "workspace.inspector.rule.memory": "Remembered: your company chose this code before for “{printed}”, printed on the {document}. Check it.",
+  "provenance.remembered": "remembered · check it",
   "design.section.suggestionList": "SuggestionList",
   "tile.values.vatBase": "VAT base ≈ {amount}",
   "workspace.vat.title": "VAT base (estimate)",

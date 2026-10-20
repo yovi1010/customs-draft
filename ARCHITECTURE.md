@@ -503,7 +503,7 @@ It does not come from letting a model decide the process. A fixed workflow gives
 | packet documents | the whole document in context, with line ids (no retrieval) |
 | CN nomenclature, section/chapter notes, explanatory notes, BTI, classification regulations | RAG, cited by id: Postgres full-text search plus meaning search over multilingual vectors (pgvector, HNSW), merged by reciprocal rank (`jobs/hs_knowledge.py`). Vectors come from a local model (`hs_embedding_model`, paraphrase-multilingual-MiniLM-L12-v2 through fastembed), filled by `poe hs-embed`. |
 | TARIC measures, duty rates, supplementary units, exchange rates, code lists | exact lookups (API or synced tables), never RAG |
-| company memory | exact lookup (supplier + article), then similarity on the description |
+| company memory | exact lookup (supplier + article), then similarity on the description. Built so far: package kinds, a printed term folded and looked up exactly (`draft/memory.py`, table `company_memory`, passed to `project()` as `ProjectionInputs.memory`) |
 
 ### 10.2 Trace and error attribution
 
