@@ -5,6 +5,11 @@ declarant is never dropped silently (a missing EORI is an export gap before writ
 export country, importer and exporter are written, and texts are cut to the schema's
 lengths. The XML carries no duty values (ARCHITECTURE.md §11). Values per item are the
 statistical value and the customs valuation (method plus additions in the national currency).
+
+An incomplete declaration is written too. A missing value's element is left out, never
+written empty or with a placeholder: an empty element would read as a value and fail with a
+format error, while a left-out one gives MISV and the XSD a plain "element missing". A
+comment at the top lists what is missing, so the file says it is incomplete.
 """
 
 from decimal import Decimal
@@ -13,7 +18,7 @@ from zoneinfo import ZoneInfo
 from lxml import etree
 
 from docuai.core.ids import stable_sha256
-from docuai.export.declaration import Declaration, DocumentRef, Item
+from docuai.export.declaration import Declaration, DocumentRef, ExportGap, Item
 
 DRAFT_COMMENT = (
     "BG415A unsigned draft prepared by DocuAI for review; not submitted to MISV; not a filing."
@@ -21,12 +26,14 @@ DRAFT_COMMENT = (
 MESSAGE_TYPE = "BG415A"
 
 
-def write_bg415a(declaration: Declaration) -> bytes:
+def write_bg415a(declaration: Declaration, gaps: tuple[ExportGap, ...] = ()) -> bytes:
     root = etree.Element("BG415A")
     _message(root, declaration)
     _dechea(root, declaration)
     _cusdec(root, declaration)
     root.addprevious(etree.Comment(DRAFT_COMMENT))
+    if gaps:
+        root.addprevious(etree.Comment(_incomplete(gaps)))
     return etree.tostring(
         etree.ElementTree(root), encoding="UTF-8", xml_declaration=True, pretty_print=True
     )
@@ -34,7 +41,7 @@ def write_bg415a(declaration: Declaration) -> bytes:
 
 def _message(root: etree._Element, d: Declaration) -> None:
     profile = d.profile
-    reference = stable_sha256([d.lrn, d.prepared_at.isoformat()])[:14].upper()
+    reference = stable_sha256([d.lrn or "", d.prepared_at.isoformat()])[:14].upper()
     local = d.prepared_at.astimezone(ZoneInfo("Europe/Sofia")).replace(tzinfo=None)
     _text(root, "Sender", profile.sender, 35)
     _text(root, "SenderCode", profile.sender_code, 35)
@@ -123,6 +130,13 @@ def _item(shipment: etree._Element, item: Item) -> None:
     packaging = etree.SubElement(element, "PACKAGING")
     _text(packaging, "NumberOfPackages", None if item.packages is None else str(item.packages))
     _text(packaging, "TypeOfPackages", item.package_kind)
+
+
+def _incomplete(gaps: tuple[ExportGap, ...]) -> str:
+    """One line per gap: the element and where to fix it. "--" may not appear in a comment."""
+    lines = (f"  {g.element} {g.reason}: {g.target}".replace("--", "- -") for g in gaps)
+    header = f" INCOMPLETE: {len(gaps)} value(s) to fill before MISV accepts this file:"
+    return "\n".join((header, *lines, ""))
 
 
 def _transport_document(parent: etree._Element, document: DocumentRef) -> None:

@@ -689,8 +689,8 @@ export interface components {
             lrn: string;
             /** Open Findings */
             open_findings: number;
-            /** Xml Available */
-            xml_available: boolean;
+            /** Xml Complete */
+            xml_complete: boolean;
             /** Xsd Errors */
             xsd_errors: string[];
         };
@@ -1951,15 +1951,6 @@ export interface operations {
                 content: {
                     "application/pdf": unknown;
                     "application/xml": unknown;
-                };
-            };
-            /** @description XML not available: gaps or XSD errors */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExportReadiness"];
                 };
             };
             /** @description Validation Error */

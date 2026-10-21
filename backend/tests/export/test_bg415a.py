@@ -1,4 +1,5 @@
-"""BG415A export: a complete draft validates against the MISV 5.07 XSD; gaps are listed."""
+"""BG415A export: a complete draft validates against the MISV 5.07 XSD; an incomplete one is
+still written, with its gaps listed and its XSD errors reported."""
 
 from datetime import UTC, datetime
 
@@ -81,7 +82,6 @@ def state(facts: tuple[Observation, ...] = FACTS) -> DraftState:
 def test_a_complete_draft_is_valid_bg415a() -> None:
     declaration, gaps = build_declaration(state(), COMPANY, REQUEST)
     assert gaps == ()
-    assert declaration is not None
     xml = write_bg415a(declaration)
     assert validation_errors(xml) == ()
     root = etree.fromstring(xml)
@@ -101,13 +101,48 @@ def test_missing_values_are_gaps_with_where_to_fix_them() -> None:
     incomplete = tuple(
         o for o in FACTS if o.field_key != "row.commodity_code" or o.row_id != row("inv", 2)
     )
-    declaration, gaps = build_declaration(
+    _, gaps = build_declaration(
         state(incomplete), default_profile(), REQUEST.model_copy(update={"lrn": None})
     )
-    assert declaration is None
     targets = {g.target for g in gaps}
     assert {"export.lrn", "export.lodging_office", "header.declarant_eori"} <= targets
     assert f"lines[{row('inv', 2)}].commodity_code" in targets
+
+
+def test_an_incomplete_draft_still_exports_with_the_gaps_left_out() -> None:
+    no_code = tuple(
+        o for o in FACTS if o.field_key != "row.commodity_code" or o.row_id != row("inv", 2)
+    )
+    declaration, gaps = build_declaration(state(no_code), default_profile(), REQUEST)
+    xml = write_bg415a(declaration, gaps)
+    root = etree.fromstring(xml)
+    # Known values are written; missing ones are left out, never empty or a placeholder.
+    assert root.findtext("DECHEA/Lrn") == REQUEST.lrn
+    assert root.findtext("DECHEA/InvoiceCurrency") == "EUR"
+    assert root.find("Sender") is None
+    assert root.find("LODGINGOFFICE/CustOfficeCode") is None
+    assert root.find("DECLARANT/TIN") is None
+    second = root.findall("GOODSSHIPMENT/GOODITEM")[1]
+    assert second.find("Commodity/CommodityCode/harmonizedSystemSubheadingCode") is None
+    assert second.findtext("Commodity/GOODSMEASURE/GrossMassKg") == "2390"
+    assert b"<Sender></Sender>" not in xml
+    assert b"<Sender/>" not in xml
+    # The file says it is incomplete, and the XSD errors are reported, not raised.
+    assert f"INCOMPLETE: {len(gaps)} value(s)".encode() in xml
+    errors = validation_errors(xml)
+    assert errors
+    assert any("Sender" in error for error in errors)
+
+
+def test_a_missing_line_mass_is_left_out_not_written_as_zero() -> None:
+    no_mass = tuple(
+        o for o in FACTS if o.field_key != "row.gross_mass_kg" or o.row_id != row("inv", 1)
+    )
+    declaration, gaps = build_declaration(state(no_mass), COMPANY, REQUEST)
+    assert f"lines[{row('inv', 1)}].gross_mass_kg" in {g.target for g in gaps}
+    first = etree.fromstring(write_bg415a(declaration, gaps)).find("GOODSSHIPMENT/GOODITEM")
+    assert first is not None
+    assert first.find("Commodity/GOODSMEASURE/GrossMassKg") is None
 
 
 def test_a_wrong_format_is_a_gap_too() -> None:
@@ -143,7 +178,6 @@ def test_customs_value_is_written_per_item_and_validates() -> None:
     )
     declaration, gaps = build_declaration(valued, COMPANY, REQUEST)
     assert gaps == ()
-    assert declaration is not None
     xml = write_bg415a(declaration)
     assert validation_errors(xml) == ()
     first, second = etree.fromstring(xml).findall("GOODSSHIPMENT/GOODITEM")
@@ -191,7 +225,6 @@ def test_supplementary_units_are_written_and_a_missing_one_is_a_gap() -> None:
 
     declaration, gaps = build_declaration(with_units((*FACTS, *quantity)), COMPANY, REQUEST)
     assert gaps == ()
-    assert declaration is not None
     xml = write_bg415a(declaration)
     assert validation_errors(xml) == ()
     first = etree.fromstring(xml).find("GOODSSHIPMENT/GOODITEM")

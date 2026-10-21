@@ -237,7 +237,10 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - The printed value is shown as text above the page ("Printed: 1.226,00"), and a value without a position says so instead of highlighting nothing silently.
   - In the inspector it has an "Open large" secondary button in its toolbar, and a click on the page (cursor `zoom-in`) does the same: the page opens in the DocumentDialog.
   - **Regions (debug view only).** The viewer can draw many layout lines over the page shown, outlined by OCR confidence: `--color-region-exact` (text layer), `-high` (≥ 0.9), `-medium` (≥ 0.7) and `-low`; the selected one in `--color-region-selected`, thicker. Clicking a region selects it; the same lines are listed next to the viewer as buttons, so the keyboard reaches them too.
-- **Banner.** Two kinds: info ("Recalculating…") and blocker. At most one on screen.
+- **Banner.** Three kinds, at most one on screen:
+  - `info` ("Recalculating…"): `--color-action-subtle`, info icon;
+  - `attention` (needs your input, e.g. the Export dialog's incomplete XML): the amber bar on `--status-attention-bg`, `--status-attention-fg` text, a warning triangle; announced as a status, not an alert;
+  - `blocker`: the red bar on `--status-error-bg`, announced as an alert.
 - **Skeleton.** Static blocks the same size as the final content, in `--color-border`: ValueChips, SummaryTiles and GoodsTable rows while documents are read. No shimmer and no spinners in tables; the FileProgress carries the spinners.
 - **Dialog.** Used only for Export, for destructive confirmations (removing a line, excluding a document) and, wide, for the DocumentDialog.
   - A native `<dialog>` shown modally: focus stays inside, Escape and the close button (×, top right) close it, and the page dims behind it (`--color-backdrop`).
@@ -246,7 +249,14 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
 - **DocumentDialog.** A document page read large, in the middle of the screen: the wide Dialog titled with the document type and file name, the DocumentViewer filling it (page navigation, zoom, the evidence highlighted when opened from a value). Escape or × closes it.
 - **Popover.** A small panel anchored under the element it belongs to: `--color-surface`, `--radius-card`, `--shadow-overlay`, padding 12px; width `--size-card-max`, `--size-popover-wide` (480px) for the DocumentList, or the anchor's width (stretch). Not modal: the rest of the page stays usable; Escape or a click outside closes it.
 - **ValueEditor.** One field's value, in a Popover: a TextField labelled with the field's name, an optional muted hint saying what is expected ("A package kind code, e.g. PX pallets…"), then a primary Save (disabled until the value changes) and a ghost Cancel. Enter saves, Escape cancels.
-  - **Export dialog:** PDF and Excel downloads always; the LRN, pre-filled with one proposed for the packet (date, "DAI", packet id) and editable; BG415A XML when it is complete and valid, otherwise each missing value with "Go to field" (it selects the field in the workspace); the company's MISV settings, editable by an admin.
+  - **Export dialog:** PDF, Excel and BG415A XML downloads, always: the export is never a gate (decided 2026-10-21). Top to bottom:
+    1. PDF summary and Excel (secondary), and a muted line when findings are still open.
+    2. "BG415A XML": the LRN, pre-filled with one proposed for the packet (date, "DAI", packet id) and editable.
+    3. When values are missing: an amber `attention` Banner ("7 values are missing. You can download the XML now; MISV will reject it until they are filled in."), then the XML button as `secondary`, its label saying so ("BG415A XML · 7 values missing"), then the list of gaps, each "label · missing" with a ghost "Go to field" when it is a draft field (it selects the field in the workspace).
+    4. When nothing is missing but the XSD check fails: the `blocker` Banner (error colours mean "XML invalid", §3.2) and a secondary "BG415A XML · fails the schema check". The XSD errors that follow from missing values are not shown: the gap list says the same in the user's words.
+    5. When complete and valid: the XML button is the dialog's one `primary` action, labelled "BG415A XML".
+    6. The company's MISV settings, editable by an admin.
+  - The incomplete XML leaves each missing element out (never empty, never a placeholder) and starts with a comment listing what is missing, so the file says it is incomplete wherever it is opened.
 - **Toast.** Only for events that happen in the background, such as "Export ready". "Saved" lives in the footer.
 - **EmptyState.** Inbox: "Drop a packet to start". One line of explanation, no illustrations. It may carry one action ("Choose files").
 - **DropOverlay.** While files are dragged over the window: a full-window `--color-action-subtle` wash with a dashed `--color-action` panel saying "Drop to create a packet". It never intercepts clicks (`pointer-events: none`).

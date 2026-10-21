@@ -8,6 +8,7 @@ import {
   type CompanySettings,
   type ExportGap,
   type ExportKind,
+  type ExportReadiness,
 } from "../api/exports";
 import { useMe } from "../auth/useAuth";
 import { isMessageKey, useLocale, useT, type MessageKey } from "../i18n/i18n";
@@ -27,8 +28,9 @@ const SETTINGS = [
 ] as const satisfies readonly (keyof CompanySettings)[];
 
 /**
- * Export (ARCHITECTURE.md §5.3): PDF and Excel always; BG415A XML when it is complete and
- * valid, otherwise every gap with a way to fix it (a field in the draft, the LRN, or the
+ * Export (ARCHITECTURE.md §5.3): PDF, Excel and BG415A XML, always. An incomplete XML is
+ * never held back: its button says so, an amber note says MISV will reject it until the
+ * gaps are filled, and every gap has a way to fix it (a field in the draft, the LRN, or the
  * company's MISV settings, which an admin fills in here).
  */
 export function ExportDialog({
@@ -58,7 +60,6 @@ export function ExportDialog({
   const values = draft ?? settings.data ?? {};
 
   const download = (kind: ExportKind) => window.location.assign(exportUrl(packetId, kind, locale, lrn));
-  const gaps = readiness.data?.gaps ?? [];
   const text = (key: string) => (isMessageKey(key) ? t(key) : key);
   const label = (gap: ExportGap) => gapLabel(gap, lineKeys, text, t);
 
@@ -84,32 +85,13 @@ export function ExportDialog({
         maxLength={22}
         onChange={(event) => setTyped(event.target.value.trim())}
       />
-      {readiness.data?.xml_available ? (
-        <Button variant="primary" icon={Download} onClick={() => download("xml")}>
-          {t("export.dialog.xml")}
-        </Button>
-      ) : (
-        <>
-          <p className={styles.muted}>{t("export.dialog.xmlGaps", { count: gaps.length })}</p>
-          <ul className={styles.gaps}>
-            {gaps.map((gap) => (
-              <li key={`${gap.target}:${gap.element}`} className={styles.gap}>
-                <span>
-                  {label(gap)} · {text(`export.dialog.reason.${gap.reason}`)}
-                </span>
-                {fixable(gap.target) && (
-                  <Button size="sm" variant="ghost" onClick={() => onFix(gap.target)}>
-                    {t("export.dialog.fix")}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-          {(readiness.data?.xsd_errors.length ?? 0) > 0 && (
-            <Banner kind="blocker">{t("export.dialog.xsdErrors")}</Banner>
-          )}
-        </>
-      )}
+      <XmlExport
+        readiness={readiness.data}
+        label={label}
+        reason={(gap) => text(`export.dialog.reason.${gap.reason}`)}
+        onDownload={() => download("xml")}
+        onFix={onFix}
+      />
       <h3 className={styles.subtitle}>{t("export.dialog.company")}</h3>
       {!admin && <p className={styles.muted}>{t("export.dialog.adminOnly")}</p>}
       <form
@@ -135,6 +117,64 @@ export function ExportDialog({
         )}
       </form>
     </Dialog>
+  );
+}
+
+/**
+ * The XML download (DESIGN.md §6 Export dialog). Complete and valid: the dialog's primary
+ * action. Otherwise a secondary button whose label says what is wrong, after an amber note
+ * (gaps) or an error note (schema check failed with nothing missing), then the gap list.
+ */
+function XmlExport({
+  readiness,
+  label,
+  reason,
+  onDownload,
+  onFix,
+}: {
+  readiness: ExportReadiness | undefined;
+  label: (gap: ExportGap) => string;
+  reason: (gap: ExportGap) => string;
+  onDownload: () => void;
+  onFix: (target: string) => void;
+}) {
+  const t = useT();
+  const gaps = readiness?.gaps ?? [];
+  const invalid = gaps.length === 0 && (readiness?.xsd_errors.length ?? 0) > 0;
+  const complete = readiness?.xml_complete ?? false;
+  const button = complete || readiness === undefined
+    ? t("export.dialog.xml")
+    : invalid
+      ? t("export.dialog.xmlInvalid")
+      : t("export.dialog.xmlIncomplete", { count: gaps.length });
+  return (
+    <>
+      {gaps.length > 0 && (
+        <Banner kind="attention">{t("export.dialog.xmlNeedsInput", { count: gaps.length })}</Banner>
+      )}
+      {invalid && <Banner kind="blocker">{t("export.dialog.xsdErrors")}</Banner>}
+      <div className={styles.row}>
+        <Button variant={complete ? "primary" : "secondary"} icon={Download} onClick={onDownload}>
+          {button}
+        </Button>
+      </div>
+      {gaps.length > 0 && (
+        <ul className={styles.gaps}>
+          {gaps.map((gap) => (
+            <li key={`${gap.target}:${gap.element}`} className={styles.gap}>
+              <span>
+                {label(gap)} · {reason(gap)}
+              </span>
+              {fixable(gap.target) && (
+                <Button size="sm" variant="ghost" onClick={() => onFix(gap.target)}>
+                  {t("export.dialog.fix")}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 

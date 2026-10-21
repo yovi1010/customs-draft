@@ -3,7 +3,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.accounts.service import CurrentUser
@@ -12,7 +11,6 @@ from docuai.db.engine import db_session
 from docuai.export.summary import Locale
 from docuai.jobs.exports import (
     ExportKind,
-    ExportNotReadyError,
     ExportReadiness,
     export_file,
     export_readiness,
@@ -37,10 +35,7 @@ async def get_readiness(packet_id: str, db: Db, user: User, lrn: Lrn = None) -> 
 @router.get(
     "/{packet_id}/export/{kind}",
     response_class=Response,
-    responses={
-        200: {"content": {"application/xml": {}, "application/pdf": {}}},
-        409: {"model": ExportReadiness, "description": "XML not available: gaps or XSD errors"},
-    },
+    responses={200: {"content": {"application/xml": {}, "application/pdf": {}}}},
 )
 async def get_export(
     packet_id: str, kind: ExportKind, db: Db, user: User, locale: Locale = "bg", lrn: Lrn = None
@@ -51,8 +46,6 @@ async def get_export(
         )
     except PacketNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="packet.not_found") from exc
-    except ExportNotReadyError as exc:
-        return JSONResponse(exc.readiness.model_dump(mode="json"), status.HTTP_409_CONFLICT)
     disposition = f'attachment; filename="{file.filename}"'
     return Response(
         file.content, media_type=file.media_type, headers={"Content-Disposition": disposition}
