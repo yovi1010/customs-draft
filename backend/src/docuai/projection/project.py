@@ -32,7 +32,7 @@ from docuai.draft.findings import Finding
 from docuai.draft.grouping import group_lines, grouping_enabled
 from docuai.draft.hs import HsSuggestion
 from docuai.draft.memory import CompanyMemory
-from docuai.draft.model import DraftField, DraftState, ImportDeclarationDraft
+from docuai.draft.model import DraftField, DraftState, FileFailure, ImportDeclarationDraft
 from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.services import ServiceRules, load_service_rules, service_charges
@@ -62,6 +62,7 @@ class ProjectionInputs(BaseModel):
     tolerances: Tolerances
     template: DeclarationTemplate = DeclarationTemplate()  # none unless the caller passes one
     unreadable_files: tuple[str, ...] = ()  # file names nothing could be read from (BLK-03)
+    failed_files: tuple[FileFailure, ...] = ()  # readable files whose reading failed (DOC-04)
     code_lookups: tuple[CodeLookup, ...] = ()  # TARIC answers for the lines' codes
     exchange_rates: tuple[ExchangeRate, ...] = ()  # customs rates on the declaration date
     valuation_rules: ValuationRules = Field(default_factory=load_valuation_rules)
@@ -132,6 +133,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
             commands=outcomes,
             tolerances=inputs.tolerances,
             unreadable_files=inputs.unreadable_files,
+            failed_files=inputs.failed_files,
             code_lookups=inputs.code_lookups,
         ),
     )

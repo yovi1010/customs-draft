@@ -1,8 +1,10 @@
 """The process_packet job: run the pipeline over a packet's stored files and save the facts.
 
 Only facts are saved (documents, observations); the draft is projected on read. The
-packet status follows the result: ready, or needs_attention when blockers or decisions are open.
-Each file is marked read (or unreadable) as soon as it is, so the workspace shows progress.
+packet status follows the result: ready, or needs_attention when blockers or decisions are
+open. Each file is marked read, unreadable or failed as soon as it is, so the workspace shows
+progress. A job that fails for good marks the packet failed (``mark_failed``), so the user
+sees it instead of "processing" forever.
 """
 
 import asyncio
@@ -38,12 +40,12 @@ async def process_packet(
     on = packet.created_at.date() if packet is not None else None  # the date the view uses
     lock = asyncio.Lock()  # files finish concurrently; the session takes one write at a time
 
-    async def file_read(name: str, readable: bool) -> None:
+    async def file_read(name: str, status: str, error: str | None) -> None:
         async with lock:
             await db.execute(
                 update(File)
                 .where(File.company_id == company_id, File.id == file_ids[name])
-                .values(status="read" if readable else "unreadable")
+                .values(status=status, error=error)
             )
             await notify(db, company_id=company_id, packet_id=packet_id, event="draft.updated")
             await db.commit()
@@ -59,7 +61,8 @@ async def process_packet(
                 file_id=file_ids[document.filename],
                 first_page=document.pages[0],
                 last_page=document.pages[1],
-                status="ready",
+                status="failed" if document.info.error else "ready",
+                error=document.info.error,
             )
             for document in run.documents
         ],
@@ -73,6 +76,16 @@ async def process_packet(
                 File.filename.in_(run.unreadable_files),
             )
             .values(status="unreadable")
+        )
+    for failure in run.failed_files:
+        await db.execute(
+            update(File)
+            .where(
+                File.company_id == company_id,
+                File.packet_id == packet_id,
+                File.filename == failure.name,
+            )
+            .values(status="failed", error=failure.reason)
         )
     await save_trace(db, company_id=company_id, packet_id=packet_id, run=run, file_ids=file_ids)
     await save_observations(
@@ -91,3 +104,14 @@ async def process_packet(
     await notify(db, company_id=company_id, packet_id=packet_id, event="draft.updated")
     await db.commit()
     return status
+
+
+async def mark_failed(db: AsyncSession, *, company_id: str, packet_id: str, error: str) -> None:
+    """The job gave up: the packet is failed, with the reason, and the workspace is told."""
+    await db.execute(
+        update(Packet)
+        .where(Packet.company_id == company_id, Packet.id == packet_id)
+        .values(status="failed", error=error[:2000])
+    )
+    await notify(db, company_id=company_id, packet_id=packet_id, event="draft.updated")
+    await db.commit()

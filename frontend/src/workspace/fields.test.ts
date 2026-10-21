@@ -50,7 +50,7 @@ test("a column's usual source is the document behind most of its automatic value
     status,
     decision: {
       candidates: [
-        { doc_type: docType, document_id: "d", value: "1", observation_ids: ["o"], confidence: "0.9", remembered: false },
+        { doc_type: docType, document_id: "d", value: "1", observation_ids: ["o"], confidence: "0.9", remembered: false, verified: true },
       ],
       chosen_by: "rule",
       finding_ids: [],

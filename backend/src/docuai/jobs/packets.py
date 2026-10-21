@@ -59,7 +59,7 @@ class FileSummary(BaseModel):
 
     sha256: str
     filename: str
-    status: str  # "ok" (stored, not read yet), "read" or "unreadable"
+    status: str  # "ok" (stored, not read yet), "read", "unreadable" or "failed"
 
 
 class PacketView(BaseModel):
@@ -143,6 +143,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
         tolerances=tolerances,
         template=template,
         unreadable_files=data.unreadable_files,
+        failed_files=data.failed_files,
         memory=await load_memory(db, company_id),
     )
     recorder = DbRecorder(get_sessionmaker(), company_id)

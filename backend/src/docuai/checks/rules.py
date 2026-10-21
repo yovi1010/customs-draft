@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from decimal import Decimal
 
 from docuai.checks.catalogue import CheckInput, Rule
+from docuai.checks.citations import value_not_on_cited_line
 from docuai.checks.coherence import (
     currencies_differ,
     gross_mass_disagrees,
@@ -18,7 +19,9 @@ from docuai.checks.coherence import (
 from docuai.checks.common import KEEP_AS_IS, USE_DOCUMENT_VALUE, actions, decimal, ids
 from docuai.checks.documents import (
     addition_without_amount,
+    documents_not_read,
     eori_missing_or_malformed,
+    files_not_read,
     no_goods_lines,
     no_readable_files,
     no_transport_document,
@@ -215,8 +218,11 @@ RULES: tuple[Rule, ...] = (
     Rule("SVC-02", Severity.CHECK, ("header.invoice_total",), place_unknown),
     Rule("LINE-01", Severity.CHECK, (), rows_without_match),
     Rule("BLK-03", Severity.BLOCKER, (), no_readable_files),
+    Rule("DOC-04", Severity.DECISION, (), files_not_read),
+    Rule("DOC-05", Severity.DECISION, (), documents_not_read),
     Rule("HS-01", Severity.DECISION, ("row.commodity_code",), code_not_valid),
     Rule("HS-02", Severity.DECISION, ("row.commodity_code",), code_incomplete),
     Rule("VAL-03", Severity.CHECK, ("header.invoice_currency",), rate_missing),
     Rule("SUP-01", Severity.DECISION, ("row.supplementary_units",), supplementary_missing),
+    Rule("CIT-01", Severity.CHECK, (), value_not_on_cited_line),
 )

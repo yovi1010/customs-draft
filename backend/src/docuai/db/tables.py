@@ -103,7 +103,9 @@ class Packet(Base):
     id: Mapped[str] = mapped_column(String(40), primary_key=True)
     company_id: Mapped[str] = _company()
     name: Mapped[str] = mapped_column(Text)
+    # "processing", "ready", "needs_attention", or "failed" (the job gave up: see ``error``).
     status: Mapped[str] = mapped_column(String(24), server_default="processing")
+    error: Mapped[str | None] = mapped_column(Text)
     created_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = _now()
     delete_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
@@ -119,7 +121,10 @@ class File(Base):
     media_type: Mapped[str] = mapped_column(String(100))
     size: Mapped[int] = mapped_column(BigInteger)
     storage_key: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), server_default="ok")  # or "unreadable"
+    # "ok" (stored), "read", "unreadable" (not a readable file) or "failed" (OCR or
+    # segmentation failed: see ``error``).
+    status: Mapped[str] = mapped_column(String(20), server_default="ok")
+    error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _now()
 
 
@@ -156,6 +161,7 @@ class Document(Base):
     language: Mapped[str | None] = mapped_column(String(8))
     decimal_separator: Mapped[str | None] = mapped_column(String(1))
     status: Mapped[str] = mapped_column(String(16), server_default="processing")
+    error: Mapped[str | None] = mapped_column(Text)  # why extraction failed (status "failed")
     __table_args__ = (UniqueConstraint("company_id", "packet_id", "document_key"),)
 
 

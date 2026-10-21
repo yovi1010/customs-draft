@@ -70,6 +70,7 @@ class Candidate(_Frozen):
     confidence: Decimal
     evidence: Evidence | None = None
     remembered: bool = False  # the printed term's value comes from company memory
+    verified: bool = True  # the cited line prints the value (CIT-01 when it doesn't)
 
 
 class FieldDecision(_Frozen):
@@ -104,6 +105,13 @@ class GoodsLine(_Frozen):
     matched_rows: tuple[RowRef, ...] = ()  # rows of other documents describing this line
 
 
+class FileFailure(_Frozen):
+    """A file that was stored and opened, but OCR or segmentation failed (DOC-04)."""
+
+    name: str
+    reason: str
+
+
 class ActiveDocument(_Frozen):
     """A document after document commands (type fixes, exclusions) are applied."""
 
@@ -112,6 +120,7 @@ class ActiveDocument(_Frozen):
     excluded: bool = False
     superseded_by: str | None = None
     upstream_of: str | None = None  # an earlier purchase in the chain (draft/upstream.py)
+    error: str | None = None  # reading it failed, so it gave no values (DOC-05)
 
     @property
     def usable(self) -> bool:

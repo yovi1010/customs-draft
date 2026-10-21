@@ -70,6 +70,9 @@ class Observation(_Immutable):
     raw_value: str
     normalized_value: str | None = None
     confidence: Decimal = Field(ge=0, le=1)
+    # False when the cited line does not print the value (extract/citations.py): the
+    # value is kept, with low confidence, and CIT-01 asks for a look.
+    verified: bool = True
     extractor: str
     extractor_version: str
     config_sha256: str = Field(pattern=_SHA256)
@@ -91,11 +94,12 @@ class Observation(_Immutable):
         row_id: str | None = None,
         created_at: datetime | None = None,
         derivation: ObservationDerivation | None = None,
+        verified: bool = True,
     ) -> Self:
         """Build an observation whose id is derived from source, value and extractor.
 
-        ``created_at`` and ``confidence`` are not part of the identity: the same
-        value read from the same place by the same extractor is the same fact.
+        ``created_at``, ``confidence`` and ``verified`` are not part of the identity: the
+        same value read from the same place by the same extractor is the same fact.
         """
         identity = stable_sha256(
             {
@@ -125,6 +129,7 @@ class Observation(_Immutable):
             config_sha256=config_sha256,
             created_at=created_at or datetime.now(UTC),
             derivation=derivation,
+            verified=verified,
         )
 
 

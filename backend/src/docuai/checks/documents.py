@@ -89,13 +89,48 @@ def addition_without_amount(rule: Rule, data: CheckInput) -> Iterator[Finding]:
 
 def no_readable_files(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     """BLK-03: files were dropped, but nothing could be read from any of them."""
-    if data.unreadable_files and not data.documents:
+    failed = [f"{f.name} ({f.reason})" for f in data.failed_files]
+    if (data.unreadable_files or failed) and not data.documents:
         yield Finding(
             rule_id=rule.rule_id,
             severity=rule.severity,
             targets=("packet",),
             message_key=rule.message_key,
-            params={"files": ", ".join(data.unreadable_files)},
+            params={"files": ", ".join([*data.unreadable_files, *failed])},
+        )
+
+
+def files_not_read(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """DOC-04: a readable file whose OCR or splitting failed (a provider error, an
+    unexpected error) while other documents were read: its documents are not in the draft."""
+    if not data.failed_files or not data.documents:
+        return  # nothing read at all is BLK-03
+    yield Finding(
+        rule_id=rule.rule_id,
+        severity=rule.severity,
+        targets=("packet",),
+        message_key=rule.message_key,
+        params={
+            "count": str(len(data.failed_files)),
+            "files": "; ".join(f"{f.name}: {f.reason}" for f in data.failed_files),
+        },
+        actions=(CommandTemplate(kind="AcceptFinding", target="packet", label_key=KEEP_AS_IS),),
+    )
+
+
+def documents_not_read(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """DOC-05: a document was found and typed, but reading its values failed."""
+    for document in data.documents:
+        if document.error is None or not document.usable:
+            continue
+        target = f"documents[{document.document_id}]"
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=(target,),
+            message_key=rule.message_key,
+            params={"type": document.doc_type, "reason": document.error},
+            actions=(CommandTemplate(kind="AcceptFinding", target=target, label_key=KEEP_AS_IS),),
         )
 
 

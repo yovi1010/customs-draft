@@ -122,9 +122,14 @@ export function WorkspacePage() {
   const lineSpecs = specIndex(meta.data.line_fields);
   const currency = draft.header.invoice_currency?.value ?? null;
   const processing = view.packet.status === "processing";
+  const failed = view.packet.status === "failed";
   const files = view.files ?? [];
   const fileState = (status: string): FileProgressState =>
-    status === "unreadable" ? "unreadable" : status === "read" || !processing ? "read" : "reading";
+    status === "unreadable" || status === "failed"
+      ? status
+      : status === "read" || !processing
+        ? "read"
+        : "reading";
   const filenames = new Map(files.map((file) => [file.sha256, file.filename]));
   const shaOf = (documentId: string) => documentId.split(":")[0] ?? "";
   const lineSources = new Set(draft.lines.map((line) => line.source_document_id));
@@ -140,7 +145,7 @@ export function WorkspacePage() {
       docType: document.doc_type,
       firstPage: first,
       lastPage: last,
-      state: document.excluded ? "excluded" : "ready",
+      state: document.excluded ? "excluded" : document.error ? "failed" : "ready",
       filename: filenames.get(shaOf(document.document_id)) ?? "",
       ...(role ? { role } : {}),
     };
@@ -351,6 +356,7 @@ export function WorkspacePage() {
 
       <section className={styles.draft} aria-label={view.packet.name}>
         {processing && <Banner kind="info">{t("workspace.processing")}</Banner>}
+        {failed && <Banner kind="blocker">{t("workspace.failed")}</Banner>}
         {processing && files.length > 0 && (
           <FileProgress
             summary={t("workspace.files.summary", {

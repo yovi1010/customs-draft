@@ -331,6 +331,8 @@ export interface components {
             doc_type: string;
             /** Document Id */
             document_id: string;
+            /** Error */
+            error?: string | null;
             /**
              * Excluded
              * @default false
@@ -421,6 +423,11 @@ export interface components {
              */
             remembered: boolean;
             value: components["schemas"]["FieldValue"];
+            /**
+             * Verified
+             * @default true
+             */
+            verified: boolean;
         };
         /** Certificate */
         Certificate: {

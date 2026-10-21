@@ -1,14 +1,16 @@
-import { CircleCheck, LoaderCircle, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleX, LoaderCircle, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cx } from "./cx";
 import styles from "./FileProgress.module.css";
 
-export type FileProgressState = "reading" | "read" | "unreadable";
+/** "failed": a readable file whose OCR or splitting failed (DOC-04). */
+export type FileProgressState = "reading" | "read" | "unreadable" | "failed";
 export type FileProgressItem = { name: string; state: FileProgressState; note: string };
 
 const ICONS: Record<FileProgressState, LucideIcon> = {
   reading: LoaderCircle,
   read: CircleCheck,
   unreadable: TriangleAlert,
+  failed: CircleX,
 };
 
 /**

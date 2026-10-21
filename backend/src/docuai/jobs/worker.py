@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from docuai.core.settings import get_settings
 from docuai.db.engine import get_sessionmaker
 from docuai.db.stage_cache import DbRecorder
-from docuai.jobs.process import process_packet
+from docuai.jobs.process import mark_failed, process_packet
 from docuai.jobs.providers import build_deps
 from docuai.jobs.queue import ClaimedJob, claim, complete, fail, heartbeat
 
@@ -74,12 +74,18 @@ async def _work(
             await complete(db, job.job_id)
         logger.info("job %d (%s) done", job.job_id, job.stage)
     except Exception as exc:  # any failure is recorded on the job, never lost
+        error = f"{type(exc).__name__}: {exc}"
         async with sessions() as db:
             outcome = await fail(
-                db, job, f"{type(exc).__name__}: {exc}", max_attempts=MAX_ATTEMPTS,
+                db, job, error, max_attempts=MAX_ATTEMPTS,
                 retry_after=timedelta(seconds=30 * job.attempts),
             )  # fmt: skip
         logger.warning("job %d failed (%s): %s", job.job_id, outcome, exc)
+        if outcome == "failed" and job.packet_id is not None:  # the user must not wait forever
+            async with sessions() as db:
+                await mark_failed(
+                    db, company_id=job.company_id, packet_id=job.packet_id, error=error
+                )
     finally:
         beats.cancel()
         with contextlib.suppress(asyncio.CancelledError):
