@@ -83,12 +83,14 @@ Confident, automatic values have **no status colour**. That is intentional: quie
 | `--text-sm` | 12 / 16 | 500 | labels (tiles: uppercase, tracking .04em), table header (600), metadata |
 | `--text-base` | 14 / 20 | 400 | body, cells, inputs |
 | `--text-md` | 16 / 24 | 600 | section and pane headers |
+| `--text-cell` | 16 / 22 | 500 | goods table values (the description in 600): the centre of the declaration, read first |
 | `--text-lg` | 20 / 28 | 600 | inspector title |
 | `--text-xl` | 24 / 32 | 700 | page title (Inbox only, since the workspace uses the packet bar) |
 
 ### 3.4 Spacing, radius, elevation, motion
 - **Spacing.** A 4px base with an 8px rhythm: `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-6` 24, `-8` 32, `-12` 48. Use 4 and 12 only inside dense components (cells, chips).
 - **Radius.** `--radius-control` 6 (buttons, inputs, chips), `--radius-card` 8 (cards, panes), `--radius-pill` 999 (badges, counts). Nothing larger.
+- **Pane sizes.** `--size-attention` 300, `--size-rail` 56 (the attention pane folded), `--size-inspector` 440.
 - **Elevation.**
   - `--shadow-card` is `0 1px 2px rgba(15,23,42,.05)`.
   - `--shadow-overlay` is `0 10px 15px -3px rgba(15,23,42,.10)`, for menus, popovers and the export dialog only.
@@ -130,21 +132,26 @@ This is the most important table in the document. Every screen uses the same map
 - **Workspace:** a CSS grid, with each pane scrolling on its own. The page itself never scrolls.
   ```
   [ packet bar 48px: name · Documents (n) ▾ · status counts · Export ]
-  [ attention 300px | draft minmax(0,1fr) | inspector 440px (resizable 360–720, remembered) ]
+  nothing selected:  [ attention 300px | draft minmax(0,1fr) ]
+  a value selected:  [ rail 56px      | draft minmax(0,1fr) | inspector 440px ]
+  a finding selected: [ attention 300px | draft minmax(0,1fr) | inspector 440px ]
   [ footer 40px: "Unsigned local draft · not a filing" · Saving… / Saved ]
   ```
-  - Below 1440px, the attention pane collapses to a 56px rail showing counts.
+  - **The inspector opens on demand.** It appears when something is selected that points at a field, and closes with its × button or `Esc` (which clears the selection). With nothing selected, the draft takes its width: on a 15–16" laptop (about 1536px wide at 125% scaling) a permanently empty inspector cost a quarter of the screen and pushed the goods table into sideways scrolling.
+  - **A selected value folds the attention pane** into the AttentionRail, so the goods table keeps its width next to the inspector. A selected finding keeps the pane open, since the user is working in it. The rail's button opens the pane again for that selection; selecting another value folds it again.
   - Below 1280px, the inspector becomes a drawer over the draft.
   - Dropping files on the workspace adds them to the current packet.
 - **Draft pane, top to bottom:**
   1. Tile strip: Shipment · Parties · Values · Packages and mass · Customs office.
-  2. Goods table.
+  2. Goods: a title with the line count ("Goods · 3 lines"), the hint "Select any value to see where it comes from" while the inspector is closed, then the goods table.
   3. Nothing else; source comparison lives in the inspector.
 - **Goods table:**
   - Columns: Line | Description | Packages | Net (kg) | Gross (kg) | TARIC | Origin | Value | Duty (est.).
-  - Numeric columns are right-aligned: the header and the ValueChip text (`align="end"`, value and provenance both). Fixed column widths. The header is sticky.
+  - Numeric columns are right-aligned: the header and the ValueChip text (`align="end"`, value and provenance both). The header is sticky.
+  - **The description is a wide column** (about a third of the width, at least 14rem) whose text wraps, at most three lines, in 600; the full text is in the inspector. Every other column stays on one line, so nothing needs sideways scrolling at 1536px with the inspector closed or with the rail.
+  - **Cell text is `--text-cell` (16px).** The goods line is the centre of the declaration and is read first; 14px was too small on a laptop. Cells align to the top, so a wrapped description reads across its row.
   - Header labels wrap rather than clip (bottom-aligned), so a long label such as "Мито (прогноза)" stays readable.
-  - Row height is 48px (two-line chips). Compact mode is 36px, with the provenance line shown on hover.
+  - Row height is at least 48px (two-line chips), taller when a description wraps. Compact mode is 36px, with the provenance line shown on hover.
   - Horizontal scroll happens inside the table only.
   - **Usual source in the header.** When one document type supplies more than half of a column's automatic values (at least two), the header names it under the label ("from packing list", muted `--text-xs`). Automatic cells from that document drop their provenance line; it stays on hover (`title`) and in the inspector. Every other cell keeps its line: another document, a suggestion, an edit, or anything that needs input. (`usualSource` in `workspace/fields.ts`.)
 
@@ -171,6 +178,7 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
 
   Clicking it selects the field. States: default, hover, selected, attention, check, edited, loading (skeleton), stale.
   In a numeric table column the text is right-aligned (`align="end"`); the dot stays on the left.
+  In the goods table it is `size="lg"` (`--text-cell`); the description chip also has `wrap`: the value wraps, at most three lines, in 600.
 - **StatusDot.** 8px. Variants as in §4. Always paired with text.
 - **SummaryTile.**
   - Content: an uppercase label with "›", a value line (`--text-base`, 600, ellipsis), and a sub-line (`--text-sm`, muted).
@@ -203,10 +211,11 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - A surface card with `--shadow-card`: a title, a close button (×), then one row per shortcut: keys on the left as `Kbd` chips, what they do on the right (`--text-sm`).
   - **Kbd:** one key, mono `--text-xs` on `--color-canvas`, with a `--color-border-strong` border that is thicker at the bottom. The inspector shows `1`–`3` as Kbd chips next to the first three candidates, so the shortcut is visible where it acts.
   - Not a modal: it sits in the pane and does not trap focus; `Esc` or `?` closes it.
-- **GoodsTable.** The draft's goods table (§5): a sticky header on `--color-canvas`, cells holding ValueChips, numeric columns right-aligned, rows 48px. It scrolls inside its own border; an empty table shows one muted line ("No goods lines yet"), or, while documents are being read, three rows of skeleton blocks.
+- **GoodsTable.** The draft's goods table (§5): a sticky header on `--color-canvas`, cells holding ValueChips, numeric columns right-aligned, one `wide` column (the description) that wraps, `--text-cell` text, rows at least 48px. It scrolls inside its own border; an empty table shows one muted line ("No goods lines yet"), or, while documents are being read, three rows of skeleton blocks.
+- **AttentionRail.** The attention pane folded while the inspector shows a value (§5): `--size-rail` wide, a bordered button with the severity dot (filled when a decision is open, a ring for checks only) and the open count, then the pane's title set vertically (uppercase `--text-xs`, muted). The button opens the pane; its accessible name says so ("Show the attention pane"). States: checks only, a decision open, hover.
 - **ListRow.** One row in a list of things to open (the Inbox's packets): title, muted metadata (date), and a status label. "Needs attention" uses the attention colours as a pill; other statuses are muted text. The whole row is one link.
-- **Inspector.** Top to bottom:
-  1. a header (field label, EUCDM DE number in muted text, status);
+- **Inspector.** Shown only while something is selected (§5). Top to bottom:
+  1. a header (field label, EUCDM DE number in muted text, status) with a ghost × button on the right ("Close (Esc)");
   2. the value editor;
   3. candidates, one row per source (document chip, value, "Use this");
   4. the rule explanation;
@@ -310,6 +319,7 @@ The format follows the UI locale. The default is **bg**; **en** is also supporte
 
   - Shortcuts never fire while the focus is in an input, a select or editable text, or with `Ctrl`, `Alt` or `Cmd` held. `Enter` on another button presses that button, as always.
   - In the attention queue (ARCHITECTURE.md §5.2): `J`/`K` select and focus the next or previous finding; `1`–`3` use that candidate of the selected field (a `ChooseCandidate` command); `Enter` keeps the draft's value (`AcceptFinding`), and the next finding is selected; `E` focuses the inspector's value editor.
+  - `Esc` closes the innermost thing: an open Popover first (it takes the key), then the shortcut list, then the inspector (the selection is cleared).
 
 - **Live updates.**
   - New values fade in, with one flash.

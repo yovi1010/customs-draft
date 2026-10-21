@@ -151,7 +151,11 @@
   "workspace.empty": "Все още няма стокови редове",
   "workspace.attention.title": "За внимание",
   "workspace.attention.none": "Нищо не изисква внимание",
-  "workspace.inspector.empty": "Изберете стойност, плочка или констатация, за да видите откъде идва",
+  "workspace.attention.expand": "Покажи панела за внимание",
+  "workspace.goods.title": "{count, plural, one {Стоки · # ред} other {Стоки · # реда}}",
+  "workspace.goods.hint": "Изберете стойност, за да видите откъде идва",
+  "workspace.inspector.title": "Откъде идва стойността",
+  "workspace.inspector.close": "Затвори (Esc)",
   "workspace.inspector.candidates": "Какво казва всеки документ",
   "workspace.inspector.useThis": "Използвай",
   "workspace.inspector.rule.precedence": "Избрано по приоритет: първо {document}",
@@ -413,6 +417,7 @@
   "workspace.shortcuts.edit": "Редактирай избраното поле",
   "workspace.shortcuts.toggle": "Покажи или скрий този списък",
   "workspace.shortcuts.close": "Затвори този списък",
+  "workspace.shortcuts.closeInspector": "Затвори списъка или инспектора",
   "workspace.inspector.candidateKey": "Натиснете {key}",
   "design.section.preparation": "PreparationSummary",
   "design.section.shortcuts": "ShortcutList",
@@ -434,5 +439,9 @@
   "design.popover.valueEditor": "Въвеждане на стойност",
   "design.popover.valueEditorNumber": "Въвеждане на стойност · число във формата на езика",
   "design.popover.documentList": "Списък с документи",
-  "design.section.fileProgress": "Напредък по файловете"
+  "design.section.fileProgress": "Напредък по файловете",
+  "design.section.attentionRail": "AttentionRail",
+  "design.rail.checks": "Само проверки: пръстен",
+  "design.rail.decisions": "Има решение: плътна точка",
+  "design.goods.longDescription": "Шибърен кран DN80 PN16, чугунено тяло, стебло от неръждаема стомана, фланцови краища по EN 1092-2, за водоснабдителни мрежи"
 }

@@ -29,7 +29,9 @@ export function Popover({
   useEffect(() => {
     if (inline) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      event.preventDefault(); // the workspace's own Escape (close the inspector) stays out of it
+      onClose();
     };
     const onPointer = (event: PointerEvent) => {
       if (ref.current && !ref.current.contains(event.target as Node)) onClose();

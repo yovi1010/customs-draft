@@ -81,6 +81,7 @@
   --text-sm: 500 12px/16px var(--font-sans);
   --text-base: 400 14px/20px var(--font-sans);
   --text-md: 600 16px/24px var(--font-sans);
+  --text-cell: 500 16px/22px var(--font-sans); /* goods table values: the declaration's centre */
   --text-lg: 600 20px/28px var(--font-sans);
   --text-xl: 700 24px/32px var(--font-sans);
   --tracking-label: 0.04em;
@@ -114,6 +115,7 @@
   --size-popover-wide: 480px; /* the document list popover */
   --size-dialog-wide: 1100px; /* the document dialog */
   --size-attention: 300px;
+  --size-rail: 56px; /* the attention pane, folded while the inspector is open */
   --size-inspector: 440px;
   --size-footer: 40px;
   --size-kbd: 20px; /* one key in a ShortcutList */

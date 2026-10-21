@@ -28,7 +28,9 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 
 | What | Why |
 |---|---|
-| **Try the app** (steps in the conversation of 2026-10-18): sign in, drop the files of one corpus packet, watch it fill, open a line's value, open the export and the debug view (`/debug/packets/<id>`). | Claude can't sign in: reading the local test password is blocked. |
+| **Designer's review** of the screens (`data/screens/DocuAI-screens-2026-10-20.zip`, synthetic packets only). The six quick wins of PR #1 are in; the rest waits for the designer's notes. | Design decisions are yours and the designer's. |
+| **Push `extract-model-guard`** (Settings refuses an Anthropic extract model; the Codex review on PR #1) and open its PR. | Claude doesn't push. |
+| **If Claude should ever read documents** (e.g. Mistral out of credits): slim the invoice schema first, by removing a field or reading the origin statement in a separate call. | It changes what the app reads (extract/schemas/invoice.py). |
 | **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
 
 ## Final step: before release (decided 2026-10-18 to do last)
@@ -59,6 +61,8 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 
 | What | Where |
 |---|---|
+| **Three new cross-document checks**, proposed 2026-10-20 and not built: parties (invoice seller vs the CMR/B/L sender and certificates, buyer vs consignee), invoice references (a certificate or CMR naming another invoice number), and a "commercial invoice" whose lines look like services or match no packing list / CMR goods. | `checks/` |
+| **TARIC on the declaration date in mock mode:** the app asks TARIC for the packet's creation date, so replaying the corpus in the app has no duty, supplementary units or HS suggestions (the recordings are for the filed dates). Real use is unaffected. | `jobs/packets.py` |
 | **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
 | **The commercial invoice (N380) is never written to the BG415A document list**: the export lists supporting documents with a number, and invoices weren't one (spotted 2026-10-20; the invoice now reports its number, but is still kept off the list). | `export/declaration.py`, `draft/supporting.py` |
 

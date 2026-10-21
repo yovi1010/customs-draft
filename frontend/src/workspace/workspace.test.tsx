@@ -286,8 +286,40 @@ test("2 uses the second candidate; E edits; keys typed into a field are not shor
   await waitFor(() => expect(input).toHaveFocus());
   fireEvent.keyDown(input, { key: "j" });
   fireEvent.keyDown(input, { key: "1" });
-  expect(screen.getByRole("button", { name: /Line total differs/ })).toHaveAttribute("aria-pressed", "false");
+  // J did not select a finding: the value stays selected, so the attention pane stays folded.
+  expect(screen.getByRole("button", { name: "Show the attention pane" })).toBeInTheDocument();
   expect(posted).toHaveLength(1);
+});
+
+test("the inspector opens with a selected value, folds the attention pane, and closes with Escape or ×", async () => {
+  stub();
+  renderWorkspace();
+  const tile = await screen.findByRole("button", { name: /Packages and mass/ });
+  expect(screen.queryByRole("complementary", { name: "Where the value comes from" })).toBeNull();
+  expect(screen.getByText("Select any value to see where it comes from")).toBeInTheDocument();
+
+  fireEvent.click(tile);
+  expect(screen.getByRole("complementary", { name: "Where the value comes from" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /Line total differs/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Show the attention pane" }));
+  expect(screen.getByRole("button", { name: /Line total differs/ })).toBeInTheDocument();
+
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("complementary", { name: "Where the value comes from" })).toBeNull();
+
+  fireEvent.click(tile);
+  fireEvent.click(screen.getByRole("button", { name: "Close (Esc)" }));
+  expect(screen.queryByRole("complementary", { name: "Where the value comes from" })).toBeNull();
+});
+
+test("a selected finding keeps the attention pane open next to the inspector", async () => {
+  stub();
+  renderWorkspace();
+  await screen.findByRole("button", { name: /Line total differs/ });
+  fireEvent.keyDown(window, { key: "j" });
+  expect(await screen.findByRole("complementary", { name: "Where the value comes from" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Line total differs/ })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.queryByRole("button", { name: "Show the attention pane" })).toBeNull();
 });
 
 test("? shows the shortcut list and Escape hides it", async () => {

@@ -2,8 +2,9 @@ import { ChevronDown, FileText } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { useCommand, useMeta, usePacket, usePacketEvents, type PacketView } from "../api/packets";
-import { formatMoney } from "../format";
+import { formatMoney, formatNumber } from "../format";
 import { isMessageKey, useLocale, useT } from "../i18n/i18n";
+import { AttentionRail } from "../ui/AttentionRail";
 import { Banner } from "../ui/Banner";
 import { Button } from "../ui/Button";
 import { DocumentDialog } from "../ui/DocumentDialog";
@@ -27,7 +28,7 @@ import {
   usualSource,
   type DraftField,
 } from "./fields";
-import { InspectorPane, type Selection } from "./InspectorPane";
+import { InspectorPane, resolve, type Selection } from "./InspectorPane";
 import { useDocumentLabel, useProvenance } from "./provenance";
 import { queueActions } from "./queueActions";
 import { useQueueShortcuts } from "./queueShortcuts";
@@ -88,19 +89,22 @@ export function WorkspacePage() {
   const [editRequest, setEditRequest] = useState(0);
   const [documentsOpen, setDocumentsOpen] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
+  // The value selection for which the user opened the folded attention pane again.
+  const [expandedFor, setExpandedFor] = useState<string | null>(null);
   const documentLabel = useDocumentLabel();
   const open = openFindings(packet.data?.state.findings ?? []);
   // Blockers are packet-level and rare: a banner, not a card in the queue (DESIGN.md §4).
   const blocker = open.find((finding) => finding.severity === "blocker");
   const queue = open.filter((finding) => finding.severity !== "blocker");
   useQueueShortcuts(
-    Boolean(packet.data) && !exporting,
+    Boolean(packet.data) && !exporting && !opened,
     queueActions({
       view: packet.data,
       queue,
       selection,
       helpOpen,
       select: setSelection,
+      deselect: () => setSelection(null),
       focusFinding: () => setFocusRequest((n) => n + 1),
       focusEditor: () => setEditRequest((n) => n + 1),
       setHelpOpen,
@@ -177,7 +181,7 @@ export function WorkspacePage() {
   const columnMissing = new Set(
     LINE_COLUMNS.filter(([key]) => missingInEveryLine(draft.lines.map((line) => line.fields[key]))).map(([key]) => key),
   );
-  const chip = (field: DraftField | undefined, sel: FieldSelection, numeric = false) => {
+  const chip = (field: DraftField | undefined, sel: FieldSelection, numeric = false, wrap = false) => {
     const spec = sel.kind === "header" ? headerSpecs.get(sel.field) : lineSpecs.get(sel.field);
     const shown = field ?? MISSING;
     const column = sel.field as (typeof LINE_COLUMNS)[number][0];
@@ -192,6 +196,8 @@ export function WorkspacePage() {
         status={displayStatus(shown)}
         mono={isMono(spec?.kind)}
         align={numeric ? "end" : "start"}
+        size="lg"
+        wrap={wrap}
         selected={selection !== null && keyOf(selection) === keyOf(sel)}
         loading={processing && !field?.value}
         onSelect={() => setSelection(sel)}
@@ -209,6 +215,7 @@ export function WorkspacePage() {
         provenance={dutyBasis(duty, t, locale)}
         status="auto"
         align="end"
+        size="lg"
         onSelect={() => setSelection(sel)}
       />
     );
@@ -220,10 +227,10 @@ export function WorkspacePage() {
       const source = usual.get(key);
       if (columnMissing.has(key)) {
         const note = t("workspace.table.missingAll", { count: draft.lines.length });
-        return { key, label: t(label), numeric, note, attention: true };
+        return { key, label: t(label), numeric, wide: key === "description", note, attention: true };
       }
       const note = source ? t("provenance.fromDocumentType", { document: documentLabel(source) }) : undefined;
-      return { key, label: t(label), numeric, ...(note ? { note } : {}) };
+      return { key, label: t(label), numeric, wide: key === "description", ...(note ? { note } : {}) };
     }),
     { key: "duty", label: t("workspace.table.duty"), numeric: true },
   ];
@@ -234,15 +241,21 @@ export function WorkspacePage() {
       ...Object.fromEntries(
         LINE_COLUMNS.map(([key, , numeric]) => [
           key,
-          chip(line.fields[key], { kind: "line", lineKey: line.line_key, field: key }, numeric),
+          chip(line.fields[key], { kind: "line", lineKey: line.line_key, field: key }, numeric, key === "description"),
         ]),
       ),
       duty: dutyChip(line.line_key),
     },
   }));
 
+  // The inspector opens with a selection; a selected value folds the attention pane (DESIGN.md §5).
+  const inspecting = resolve(view, selection) !== null;
+  const railed =
+    inspecting && selection !== null && selection.kind !== "finding" && expandedFor !== keyOf(selection);
+  const layout = [styles.workspace, inspecting && styles.withInspector, railed && styles.withRail];
+
   return (
-    <div className={styles.workspace}>
+    <div className={layout.filter(Boolean).join(" ")}>
       <header className={styles.packetBar}>
         <Link to="/" className={styles.back}>
           {t("workspace.back")}
@@ -303,6 +316,17 @@ export function WorkspacePage() {
         }}
       />
 
+      {railed && selection ? (
+        <div className={styles.railArea}>
+          <AttentionRail
+            count={formatNumber(queue.length, locale)}
+            decisions={queue.some((finding) => finding.severity === "decision")}
+            title={t("workspace.attention.title")}
+            expandLabel={t("workspace.attention.expand")}
+            onExpand={() => setExpandedFor(keyOf(selection))}
+          />
+        </div>
+      ) : (
       <AttentionPane
         findings={queue}
         preparation={view.preparation}
@@ -314,6 +338,7 @@ export function WorkspacePage() {
         onCommand={(request) => command.mutate(request)}
         describe={describe}
       />
+      )}
 
       <section className={styles.draft} aria-label={view.packet.name}>
         {processing && <Banner kind="info">{t("workspace.processing")}</Banner>}
@@ -359,6 +384,10 @@ export function WorkspacePage() {
             );
           })}
         </div>
+        <div className={styles.goodsHeader}>
+          <h2 className={styles.paneTitle}>{t("workspace.goods.title", { count: draft.lines.length })}</h2>
+          {!inspecting && <span className={styles.muted}>{t("workspace.goods.hint")}</span>}
+        </div>
         <GoodsTable
           columns={columns}
           rows={rows}
@@ -367,13 +396,16 @@ export function WorkspacePage() {
         />
       </section>
 
-      <InspectorPane
-        view={view}
-        meta={meta.data}
-        selection={selection}
-        editRequest={editRequest}
-        onCommand={(request) => command.mutate(request)}
-      />
+      {inspecting && (
+        <InspectorPane
+          view={view}
+          meta={meta.data}
+          selection={selection}
+          editRequest={editRequest}
+          onCommand={(request) => command.mutate(request)}
+          onClose={() => setSelection(null)}
+        />
+      )}
 
       {openedDocument && (
         <DocumentDialog

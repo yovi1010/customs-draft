@@ -53,6 +53,27 @@
   white-space: nowrap;
 }
 
+.large .value {
+  font: var(--text-cell);
+}
+
+/* A long text value (the goods description) wraps, at most three lines; the inspector has it all. */
+.wrap {
+  width: 100%;
+}
+
+.wrap .value {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.strong .value {
+  font-weight: 600;
+}
+
 .mono {
   font-family: var(--font-mono);
 }

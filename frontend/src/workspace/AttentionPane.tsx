@@ -93,6 +93,7 @@ export function AttentionPane({
             { keys: ["Enter"], label: t("workspace.shortcuts.accept") },
             { keys: ["E"], label: t("workspace.shortcuts.edit") },
             { keys: ["?"], label: t("workspace.shortcuts.toggle") },
+            { keys: ["Esc"], label: t("workspace.shortcuts.closeInspector") },
           ]}
         />
       )}

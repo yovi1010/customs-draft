@@ -36,6 +36,7 @@ import { ValueChip } from "../ui/ValueChip";
 import { ValueLedger } from "../ui/ValueLedger";
 import { Example, Section } from "./Catalogue";
 import styles from "./DesignPage.module.css";
+import { LayoutSections } from "./LayoutSections";
 import { OverlaySections } from "./OverlaySections";
 import { SAMPLE_EVIDENCE, SAMPLE_PAGE_URL, SAMPLE_REGIONS } from "./samplePage";
 
@@ -266,7 +267,7 @@ export function DesignPage() {
         <div className={styles.wide}>
           <GoodsTable
             columns={[
-              { key: "description", label: t("field.line.description"), note: usualPackingList },
+              { key: "description", label: t("field.line.description"), note: usualPackingList, wide: true },
               { key: "net", label: t("field.line.net_mass_kg"), numeric: true, note: usualPackingList },
               { key: "taric", label: t("field.line.commodity_code") },
               { key: "origin", label: t("field.line.origin"), note: t("workspace.table.missingAll", { count: 2 }), attention: true },
@@ -276,7 +277,7 @@ export function DesignPage() {
               {
                 key: "2",
                 cells: {
-                  description: <ValueChip value="Gate valve DN80" provenance="" title={usualPackingList} status="auto" />,
+                  description: <ValueChip value={t("design.goods.longDescription")} provenance="" title={usualPackingList} status="auto" size="lg" wrap />,
                   net: <ValueChip value={formatMass("2250", locale)} provenance="" title={usualPackingList} status="auto" align="end" />,
                   taric: <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />,
                   origin: <ValueChip value={null} provenance="" title={t("status.missing")} status="missing" flaggedInHeader />,
@@ -286,7 +287,7 @@ export function DesignPage() {
               {
                 key: "1",
                 cells: {
-                  description: <ValueChip value="Ball valve DN50" provenance="" title={usualPackingList} status="auto" />,
+                  description: <ValueChip value="Ball valve DN50" provenance="" title={usualPackingList} status="auto" size="lg" wrap />,
                   net: <ValueChip value={formatMass("980.5", locale)} provenance={t("provenance.sourcesDisagree", { count: 2 })} status="decision" align="end" />,
                   taric: <ValueChip value={formatCommodityCode("8481808190")} provenance={t("provenance.suggestion", { confidence: formatPercent("82", locale) })} status="check" mono />,
                   origin: <ValueChip value={null} provenance="" title={t("status.missing")} status="missing" flaggedInHeader />,
@@ -361,6 +362,8 @@ export function DesignPage() {
           <Button variant="primary">{t("export.dialog.xml")}</Button>
         </Dialog>
       </Section>
+
+      <LayoutSections />
 
       <OverlaySections />
 

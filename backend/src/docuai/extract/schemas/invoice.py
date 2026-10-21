@@ -3,8 +3,8 @@
 Anthropic compiles this schema into a grammar for structured output, and it is at that
 grammar's size limit: one more optional field (even a list) is refused with "The compiled
 grammar is too large". ``origin_statement`` (2026-10-20) is that one more field: fine for
-the decided extract model (Mistral Large), but an Anthropic extract model needs a field
-removed first, or the statement read in a separate call.
+the decided extract model (Mistral Large); Settings refuses an Anthropic extract model
+(core/settings.py) until a field is removed or the statement is read in a separate call.
 """
 
 from typing import Literal

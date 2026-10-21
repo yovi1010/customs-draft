@@ -11,6 +11,8 @@ export type QueueContext = {
   selection: Selection | null;
   helpOpen: boolean;
   select: (selection: Selection) => void;
+  /** Clear the selection, which closes the inspector. */
+  deselect: () => void;
   /** Move keyboard focus to the selected finding card. */
   focusFinding: () => void;
   focusEditor: () => void;
@@ -70,6 +72,7 @@ export function queueActions(context: QueueContext): QueueShortcuts {
     edit: () => {
       if (target) context.focusEditor();
     },
+    close: selection ? context.deselect : null,
     helpOpen: context.helpOpen,
     toggleHelp: () => context.setHelpOpen(!context.helpOpen),
     closeHelp: () => context.setHelpOpen(false),

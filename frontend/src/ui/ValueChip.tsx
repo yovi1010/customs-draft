@@ -19,6 +19,10 @@ export type ValueChipProps = {
   mono?: boolean;
   /** "end" right-aligns the text, for numbers in a table column. */
   align?: "start" | "end";
+  /** "lg": the goods table's larger cell text (`--text-cell`). */
+  size?: "base" | "lg";
+  /** Long text (the goods description): wraps up to three lines, set in semibold. */
+  wrap?: boolean;
   selected?: boolean;
   loading?: boolean;
   onSelect?: () => void;
@@ -31,6 +35,8 @@ export function ValueChip({
   status,
   mono = false,
   align = "start",
+  size = "base",
+  wrap = false,
   selected = false,
   loading = false,
   title,
@@ -52,6 +58,9 @@ export function ValueChip({
         styles.chip,
         needsInput(status) && !flaggedInHeader && styles.attention,
         align === "end" && styles.end,
+        size === "lg" && styles.large,
+        wrap && styles.wrap,
+        wrap && styles.strong,
         selected && styles.selected,
       )}
       aria-pressed={selected}
