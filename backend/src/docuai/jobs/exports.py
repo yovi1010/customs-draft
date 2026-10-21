@@ -14,9 +14,12 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from docuai.draft.model import DraftState
+from docuai.export.bg415a.preview import XmlPreview, build_preview
 from docuai.export.bg415a.validator import validation_errors
 from docuai.export.bg415a.writer import write_bg415a
 from docuai.export.declaration import (
+    Declaration,
     ExportGap,
     ExportProfile,
     ExportRequest,
@@ -67,24 +70,39 @@ def profile_for(settings: CompanySettings) -> ExportProfile:
     return default_profile().model_copy(update=settings.model_dump(exclude_none=True))
 
 
+async def _build(
+    db: AsyncSession, company_id: str, packet_id: str, lrn: str | None
+) -> tuple[DraftState, Declaration, tuple[ExportGap, ...], int]:
+    view = await view_packet(db, company_id=company_id, packet_id=packet_id)
+    profile = profile_for(await company_settings(db, company_id))
+    request = ExportRequest(lrn=lrn or proposed_lrn(view.packet), prepared_at=datetime.now(UTC))
+    declaration, gaps = build_declaration(view.state, profile, request)
+    open_findings = sum(1 for f in view.state.findings if not f.accepted)
+    return view.state, declaration, gaps, open_findings
+
+
 async def _declaration(
     db: AsyncSession, company_id: str, packet_id: str, lrn: str | None
 ) -> tuple[ExportReadiness, bytes]:
-    view = await view_packet(db, company_id=company_id, packet_id=packet_id)
-    profile = profile_for(await company_settings(db, company_id))
-    used = lrn or proposed_lrn(view.packet)
-    request = ExportRequest(lrn=used, prepared_at=datetime.now(UTC))
-    declaration, gaps = build_declaration(view.state, profile, request)
+    _, declaration, gaps, open_findings = await _build(db, company_id, packet_id, lrn)
     xml = write_bg415a(declaration, gaps)
     errors = validation_errors(xml)
     readiness = ExportReadiness(
         xml_complete=not gaps and not errors,
-        lrn=used,
+        lrn=declaration.lrn or "",
         gaps=gaps,
         xsd_errors=errors,
-        open_findings=sum(1 for f in view.state.findings if not f.accepted),
+        open_findings=open_findings,
     )
     return readiness, xml
+
+
+async def export_preview(
+    db: AsyncSession, *, company_id: str, packet_id: str, lrn: str | None
+) -> XmlPreview:
+    """The XML as rows to review, built exactly as the download would be."""
+    state, declaration, gaps, _ = await _build(db, company_id, packet_id, lrn)
+    return build_preview(state, declaration, gaps)
 
 
 async def export_readiness(
