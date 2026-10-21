@@ -18,6 +18,7 @@ from docuai.core.numbers import DecimalSeparator
 from docuai.db.tables import CommandRow, Document, File, ObservationRow, Packet
 from docuai.draft.commands import Command
 from docuai.draft.documents import DocumentInfo
+from docuai.draft.model import FileFailure
 from docuai.facts.layout import SourceFile
 from docuai.facts.observations import Observation
 
@@ -41,7 +42,8 @@ class StoredDocument(BaseModel):
     file_id: str
     first_page: int
     last_page: int
-    status: str
+    status: str  # "ready", or "failed" with ``error``
+    error: str | None = None
 
 
 async def create_packet(db: AsyncSession, *, company_id: str, user_id: str, name: str) -> str:
@@ -107,6 +109,7 @@ async def save_documents(
             doc_type=document.info.doc_type,
             decimal_separator=document.info.decimal_separator,
             status=document.status,
+            error=document.error,
         )
         await db.execute(
             statement.on_conflict_do_update(
@@ -115,6 +118,7 @@ async def save_documents(
                     "doc_type": statement.excluded.doc_type,
                     "decimal_separator": statement.excluded.decimal_separator,
                     "status": statement.excluded.status,
+                    "error": statement.excluded.error,
                 },
             )
         )
@@ -162,6 +166,7 @@ class ProjectionData(BaseModel):
     observations: tuple[Observation, ...]
     commands: tuple[Command, ...]
     unreadable_files: tuple[str, ...] = ()
+    failed_files: tuple[FileFailure, ...] = ()
 
 
 async def load_projection_data(db: AsyncSession, company_id: str, packet_id: str) -> ProjectionData:
@@ -190,13 +195,20 @@ async def load_projection_data(db: AsyncSession, company_id: str, packet_id: str
         )
         .order_by(File.filename)
     )
+    failed = await db.execute(
+        select(File.filename, File.error)
+        .where(File.company_id == company_id, File.packet_id == packet_id, File.status == "failed")
+        .order_by(File.filename)
+    )
     return ProjectionData(
         unreadable_files=tuple(unreadable),
+        failed_files=tuple(FileFailure(name=name, reason=error or "") for name, error in failed),
         documents=tuple(
             DocumentInfo(
                 document_id=d.document_key,
                 doc_type=d.doc_type,
                 decimal_separator=_separator(d.decimal_separator),
+                error=d.error,
             )
             for d in documents
         ),

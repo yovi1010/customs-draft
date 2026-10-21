@@ -1,11 +1,14 @@
 """The packet pipeline: ingest -> OCR -> segment -> extract -> reference + HS -> project (§7, §8).
 
 One path: the worker and the corpus runner both call ``run_packet``. Failures are isolated
-per file and per document: they become problems and the packet still gets a draft.
+per file and per document, whatever the exception: a file whose OCR or splitting failed is
+a ``FileFailure`` (DOC-04), a document whose extraction failed carries its ``error``
+(DOC-05), and the packet still gets a draft.
 Providers sit behind record/replay, so a corpus run in replay mode is deterministic.
 """
 
 import asyncio
+import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -19,7 +22,7 @@ from docuai.core.retry import ProviderError
 from docuai.draft.commands import Command
 from docuai.draft.document_types import load_document_types
 from docuai.draft.documents import DocumentInfo
-from docuai.draft.model import DraftState
+from docuai.draft.model import DraftState, FileFailure
 from docuai.draft.precedence import PrecedenceTable
 from docuai.draft.template import DeclarationTemplate
 from docuai.extract.builder import ExtractionResult
@@ -47,6 +50,10 @@ from docuai.reference.supplementary import SupplementaryClient
 from docuai.reference.taric import TaricClient
 
 type Extractor = Callable[[DocumentPages, LlmClient, str], Awaitable[ExtractionResult]]
+# ``on_file_read(name, status, error)``: status "read", "unreadable" or "failed".
+type OnFileRead = Callable[[str, str, str | None], Awaitable[None]]
+
+logger = logging.getLogger(__name__)
 
 # Registry extractor name -> implementation. A new extractor is a new entry (rule 6).
 EXTRACTORS: dict[str, Extractor] = {
@@ -118,6 +125,7 @@ class PacketRun(BaseModel):
     problems: tuple[str, ...]
     missing_recordings: int
     unreadable_files: tuple[str, ...]
+    failed_files: tuple[FileFailure, ...] = ()  # readable, but OCR or splitting failed
     files: tuple[FilePages, ...] = ()
     hs_call_ids: tuple[str, ...] = ()  # the HS suggester's calls (trace, §10.2)
     state: DraftState
@@ -132,7 +140,12 @@ class _FileRun(BaseModel):
     problems: tuple[str, ...] = ()
     missing_recordings: int = 0
     unreadable: bool = False
+    failed: str | None = None  # why OCR or splitting failed (DOC-04)
     pages: FilePages | None = None
+
+    @property
+    def status(self) -> str:
+        return "unreadable" if self.unreadable else "failed" if self.failed else "read"
 
 
 async def run_packet(
@@ -140,18 +153,23 @@ async def run_packet(
     deps: PipelineDeps,
     commands: Sequence[Command] = (),
     reference_date: date | None = None,
-    on_file_read: Callable[[str, bool], Awaitable[None]] | None = None,
+    on_file_read: OnFileRead | None = None,
 ) -> PacketRun:
-    """``on_file_read(name, readable)`` is called as each file is read (progress, §5.2)."""
+    """``on_file_read`` is called as each file is read (progress, §5.2)."""
 
     async def run_one(name: str, data: bytes) -> _FileRun:
         run = await _run_file(name, data, deps)
         if on_file_read is not None:
-            await on_file_read(name, not run.unreadable)
+            await on_file_read(name, run.status, run.failed)
         return run
 
     runs = await asyncio.gather(*(run_one(name, data) for name, data in files))
     unreadable = tuple(name for (name, _), run in zip(files, runs, strict=True) if run.unreadable)
+    failed = tuple(
+        FileFailure(name=name, reason=run.failed)
+        for (name, _), run in zip(files, runs, strict=True)
+        if run.failed is not None
+    )
     documents = tuple(d for run in runs for d in run.documents)
     observations = tuple(o for run in runs for o in run.observations)
     inputs = ProjectionInputs(
@@ -162,6 +180,7 @@ async def run_packet(
         tolerances=deps.tolerances,
         template=deps.template,
         unreadable_files=unreadable,
+        failed_files=failed,
     )
     on = reference_date or datetime.now(UTC).date()
     state, hs_traces = await enriched_state(
@@ -182,6 +201,7 @@ async def run_packet(
         problems=tuple(p for run in runs for p in run.problems),
         missing_recordings=sum(run.missing_recordings for run in runs),
         unreadable_files=unreadable,
+        failed_files=failed,
         files=tuple(run.pages for run in runs if run.pages is not None),
         hs_call_ids=tuple(t.call_id for t in hs_traces),
         state=state,
@@ -198,7 +218,11 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
     except UnreadableFileError as exc:
         return _FileRun(problems=(f"{name}: {exc}",), unreadable=True)
     except (ProviderError, StructuredOutputError) as exc:
-        return _FileRun(problems=(f"{name}: {exc}",))
+        return _FileRun(problems=(f"{name}: {exc}",), failed=str(exc))
+    except Exception as exc:  # anything else fails this file only, never the packet (§8)
+        logger.exception("reading %s failed", name)
+        reason = f"{type(exc).__name__}: {exc}"
+        return _FileRun(problems=(f"{name}: {reason}",), failed=reason)
 
     types = load_document_types()
     documents: list[DocumentRun] = []
@@ -211,6 +235,7 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
         extractor_name = types.extractor(document.doc_type)
         extractor = EXTRACTORS.get(extractor_name) if extractor_name else None
         result: ExtractionResult | None = None
+        error: str | None = None
         if extractor is not None:
             try:
                 role = deps.services if extractor_name in SERVICES_ROLE else deps.extract
@@ -219,7 +244,12 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
                 missing += 1
                 problems.append(f"{name} {document.document_id}: no recording")
             except (ProviderError, StructuredOutputError) as exc:
-                problems.append(f"{name} {document.document_id}: {exc}")
+                error = str(exc)
+            except Exception as exc:  # the document fails, the file's others go on (§8)
+                logger.exception("reading %s %s failed", name, document.document_id)
+                error = f"{type(exc).__name__}: {exc}"
+        if error is not None:
+            problems.append(f"{name} {document.document_id}: {error}")
         if result is not None:
             observations.extend(result.observations)
             traces.append(result.trace)
@@ -230,6 +260,7 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
                     document_id=document.document_id,
                     doc_type=document.doc_type,
                     decimal_separator=result.decimal_separator if result else None,
+                    error=error,
                 ),
                 filename=name,
                 pages=(document.pages[0].number, document.pages[-1].number),

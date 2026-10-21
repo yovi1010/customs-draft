@@ -7,7 +7,7 @@ from docuai.checks.catalogue import Tolerance, load_tolerances
 from docuai.draft.commands import Command, ExcludeDocument, SetDocumentType
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.findings import Severity
-from docuai.draft.model import DraftState, FieldStatus
+from docuai.draft.model import DraftState, FieldStatus, FileFailure
 from docuai.draft.precedence import load_precedence
 from docuai.facts.observations import Observation
 from docuai.projection.project import ProjectionInputs, project
@@ -160,3 +160,44 @@ def test_cit01_is_quiet_when_the_user_or_a_verified_source_decides() -> None:
     state = run([*line(1, "20,00"), obs("inv", "header.invoice_total", "20,00")])
     assert not [f for f in state.findings if f.rule_id == "CIT-01"]
 
+
+def test_doc04_and_doc05_report_what_could_not_be_read() -> None:
+    failed = (FileFailure(name="cmr.pdf", reason="provider returned 503"),)
+    broken = DocumentInfo(document_id="pl", doc_type="packing_list", error="KeyError: 'p9L1'")
+    state = project(
+        ProjectionInputs(
+            documents=(INV, broken),
+            observations=tuple(line(1, "20,00")),
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+            failed_files=failed,
+        )
+    )
+    found = {f.finding_id: f for f in state.findings}
+    assert found["DOC-04:packet"].params == {
+        "files": "cmr.pdf: provider returned 503",
+        "count": "1",
+    }
+    assert found["DOC-05:documents[pl]"].params == {
+        "type": "packing_list",
+        "reason": "KeyError: 'p9L1'",
+    }
+    assert found["DOC-04:packet"].severity is Severity.DECISION
+    assert not [f for f in state.findings if f.rule_id.startswith("BLK")]
+
+
+def test_blk03_counts_a_failed_file_when_nothing_was_read() -> None:
+    state = project(
+        ProjectionInputs(
+            documents=(),
+            observations=(),
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+            failed_files=(FileFailure(name="a.pdf", reason="RuntimeError: boom"),),
+        )
+    )
+    ids = {f.finding_id: f for f in state.findings}
+    assert ids["BLK-03:packet"].params["files"] == "a.pdf (RuntimeError: boom)"
+    assert "DOC-04:packet" not in ids

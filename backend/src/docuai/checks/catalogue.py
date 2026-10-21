@@ -13,7 +13,12 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.findings import Finding, Severity
-from docuai.draft.model import ActiveDocument, CommandOutcome, ImportDeclarationDraft
+from docuai.draft.model import (
+    ActiveDocument,
+    CommandOutcome,
+    FileFailure,
+    ImportDeclarationDraft,
+)
 from docuai.draft.taric import CodeLookup
 
 
@@ -56,6 +61,7 @@ class CheckInput(BaseModel):
     commands: tuple[CommandOutcome, ...]
     tolerances: Tolerances
     unreadable_files: tuple[str, ...] = ()
+    failed_files: tuple[FileFailure, ...] = ()
     code_lookups: tuple[CodeLookup, ...] = ()
 
 

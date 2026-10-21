@@ -120,6 +120,7 @@ class ActiveDocument(_Frozen):
     excluded: bool = False
     superseded_by: str | None = None
     upstream_of: str | None = None  # an earlier purchase in the chain (draft/upstream.py)
+    error: str | None = None  # reading it failed, so it gave no values (DOC-05)
 
     @property
     def usable(self) -> bool:

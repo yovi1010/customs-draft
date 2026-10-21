@@ -42,7 +42,8 @@
   color: var(--status-ok-fg);
 }
 
-.unreadable .icon {
+.unreadable .icon,
+.failed .icon {
   color: var(--status-error-fg);
 }
 

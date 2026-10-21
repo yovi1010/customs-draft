@@ -24,6 +24,7 @@ class DocumentInfo(BaseModel):
     document_id: str
     doc_type: str
     decimal_separator: DecimalSeparator | None = None
+    error: str | None = None  # the document was segmented, but reading it failed (DOC-05)
 
 
 def effective_commands(commands: Sequence[Command]) -> tuple[Command, ...]:
@@ -41,7 +42,9 @@ def resolve_documents(
     documents: Iterable[DocumentInfo], commands: Sequence[Command]
 ) -> tuple[tuple[ActiveDocument, ...], tuple[CommandOutcome, ...]]:
     by_id = {
-        doc.document_id: ActiveDocument(document_id=doc.document_id, doc_type=doc.doc_type)
+        doc.document_id: ActiveDocument(
+            document_id=doc.document_id, doc_type=doc.doc_type, error=doc.error
+        )
         for doc in documents
     }
     outcomes: list[CommandOutcome] = []
