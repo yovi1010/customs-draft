@@ -421,6 +421,11 @@ export interface components {
              */
             remembered: boolean;
             value: components["schemas"]["FieldValue"];
+            /**
+             * Verified
+             * @default true
+             */
+            verified: boolean;
         };
         /** Certificate */
         Certificate: {

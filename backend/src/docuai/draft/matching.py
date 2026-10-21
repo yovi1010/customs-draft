@@ -75,6 +75,7 @@ def _sum(found: Sequence[Candidate]) -> Candidate:
         doc_type=found[0].doc_type,
         confidence=min(c.confidence for c in found),
         evidence=None,  # a sum is printed nowhere; its parts are in observation_ids
+        verified=all(c.verified for c in found),
     )
 
 

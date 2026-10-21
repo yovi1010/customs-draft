@@ -196,4 +196,5 @@ def _candidate(
             printed=observation.raw_value,
         ),
         remembered=remembered,
+        verified=observation.verified,
     )

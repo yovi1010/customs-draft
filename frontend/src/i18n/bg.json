@@ -78,6 +78,8 @@
   "workspace.finding.CMD-01.body": "Вашата редакция ({before}) сочи към ред, който вече го няма в документите. Тя е запазена.",
   "workspace.finding.CMD-02.title": "Документът е променен след редакцията",
   "workspace.finding.CMD-02.body": "При редакцията документът показваше {before}; сега показва {now}. Вашата стойност е запазена.",
+  "workspace.finding.CIT-01.title": "Стойността не е намерена там, откъдето е прочетена",
+  "workspace.finding.CIT-01.body": "{field}: „{value}“ е прочетена от ред, на който не е отпечатана. Отворете страницата и проверете стойността.",
   "workspace.action.enter_value": "Въведете стойност",
   "workspace.action.keep_as_is": "Запазете както е",
   "workspace.action.use_document_value": "Използвайте стойността от документа",

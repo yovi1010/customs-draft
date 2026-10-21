@@ -70,6 +70,7 @@ class Candidate(_Frozen):
     confidence: Decimal
     evidence: Evidence | None = None
     remembered: bool = False  # the printed term's value comes from company memory
+    verified: bool = True  # the cited line prints the value (CIT-01 when it doesn't)
 
 
 class FieldDecision(_Frozen):
@@ -102,6 +103,13 @@ class GoodsLine(_Frozen):
     source_document_id: str | None  # None for manually added lines
     fields: Mapping[str, DraftField]
     matched_rows: tuple[RowRef, ...] = ()  # rows of other documents describing this line
+
+
+class FileFailure(_Frozen):
+    """A file that was stored and opened, but OCR or segmentation failed (DOC-04)."""
+
+    name: str
+    reason: str
 
 
 class ActiveDocument(_Frozen):

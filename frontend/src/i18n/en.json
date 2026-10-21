@@ -78,6 +78,8 @@
   "workspace.finding.CMD-01.body": "Your edit ({before}) points to a line that the documents no longer contain. It is kept.",
   "workspace.finding.CMD-02.title": "Document changed after your edit",
   "workspace.finding.CMD-02.body": "When you edited this, the document read {before}; it now reads {now}. Your value is kept.",
+  "workspace.finding.CIT-01.title": "Value not found where it was read",
+  "workspace.finding.CIT-01.body": "{field}: \"{value}\" was read from a line that doesn't print it. Open the page and check the value.",
   "workspace.action.enter_value": "Enter value",
   "workspace.action.keep_as_is": "Keep as is",
   "workspace.action.use_document_value": "Use document value",
