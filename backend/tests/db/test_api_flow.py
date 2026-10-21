@@ -170,7 +170,7 @@ async def test_upload_process_view_and_edit(
     readiness = (
         await client.get(f"/api/packets/{packet_id}/export?lrn=26091700000001H000001")
     ).json()
-    assert readiness["xml_available"] is False  # no commodity code, mass or package kind yet
+    assert readiness["xml_complete"] is False  # no commodity code, mass or package kind yet
     gap_targets = {gap["target"].rpartition(".")[2] for gap in readiness["gaps"]}
     assert {"commodity_code", "gross_mass_kg", "packages_kind"} <= gap_targets
     assert "lodging_office" not in gap_targets  # the company settings filled it
@@ -184,9 +184,9 @@ async def test_upload_process_view_and_edit(
     xlsx = await client.get(f"/api/packets/{packet_id}/export/xlsx?locale=bg")
     assert xlsx.status_code == 200
     assert xlsx.content[:2] == b"PK"
-    xml = await client.get(f"/api/packets/{packet_id}/export/xml")
-    assert xml.status_code == 409
-    assert xml.json()["gaps"]
+    xml = await client.get(f"/api/packets/{packet_id}/export/xml")  # incomplete, never blocked
+    assert (xml.status_code, xml.headers["content-type"]) == (200, "application/xml")
+    assert b"INCOMPLETE" in xml.content
 
     edited = await client.post(
         f"/api/packets/{packet_id}/commands",

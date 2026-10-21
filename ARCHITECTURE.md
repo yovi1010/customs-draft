@@ -58,7 +58,7 @@ DocuAI helps customs brokers and trade compliance officers. You drop a document 
 - **Declaration:** import, standard procedure, H1 dataset, Bulgarian BG415A XML (MISV 5.07). Default template is `H1 / IM / A / 40 / 00 / 000`.
 - **Documents:** every document is classified. Extraction effort is tiered by what the document changes in the declaration (§4.1).
 - **Inputs:** PDF (native or scanned), JPG and PNG. Merged multi-document PDFs are split.
-- **Outputs:** the draft on screen; BG415A XML (whenever the XSD validates); an Excel export of lines; a PDF summary with a cover sheet listing unresolved findings.
+- **Outputs:** the draft on screen; BG415A XML (always; when values are missing it says so, and MISV rejects it until they are filled); an Excel export of lines; a PDF summary with a cover sheet listing unresolved findings.
 - **Helpers:** HS code suggestions, a TARIC duty estimate (informational only, because MISV computes the real duty), and customs value with freight and insurance additions.
 - **Languages:** UI in Bulgarian and English from day one.
 
@@ -165,7 +165,7 @@ There are two screens. Export is a dialog.
 
 ### 5.3 Export dialog
 - PDF summary and Excel are always available.
-- BG415A XML is available whenever it validates against the XSD. If it doesn't, the dialog lists the missing mandatory fields, each linked to the field in the workspace.
+- BG415A XML is always available, complete or not: the export is never a gate. An incomplete XML leaves each missing element out and lists the gaps in a comment at its top; the dialog says how many values are missing and that MISV will reject the file until they are filled, and lists them, each linked to the field in the workspace. The XSD check still runs; its errors are reported as information, not as a reason to withhold the file.
 - The cover sheet lists every unresolved finding.
 
 ### 5.4 Design language

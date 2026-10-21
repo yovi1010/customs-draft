@@ -26,3 +26,13 @@
   background: var(--status-error-bg);
   color: var(--status-error-fg);
 }
+
+.attention {
+  border-left: var(--size-bar) solid var(--status-attention-bar);
+  background: var(--status-attention-bg);
+  color: var(--status-attention-fg);
+}
+
+.attention .icon {
+  color: var(--status-attention-bar);
+}

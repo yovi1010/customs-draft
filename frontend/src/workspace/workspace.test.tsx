@@ -108,7 +108,7 @@ function stub() {
 }
 
 const READINESS = {
-  xml_available: false, xsd_errors: [], open_findings: 1, lrn: "260917DAI3F2A9C41B7",
+  xml_complete: false, xsd_errors: ["BG415A: element Sender missing"], open_findings: 1, lrn: "260917DAI3F2A9C41B7",
   gaps: [{ target: "header.gross_mass_kg", element: "TotalGrossMassKg", reason: "missing" },
          { target: "export.sender", element: "sender", reason: "missing" }],
 };  // prettier-ignore
@@ -207,12 +207,21 @@ test("a blocker shows as a banner, not as a card in the queue", async () => {
 });
 
 
-test("export dialog lists XML gaps, jumps to a field and saves company settings", async () => {
+test("export dialog offers an incomplete XML, lists its gaps and saves company settings", async () => {
   const posted = stub();
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
   renderWorkspace();
   fireEvent.click(await screen.findByRole("button", { name: "Export" }));
   const dialog = await screen.findByRole("dialog");
-  expect(await within(dialog).findByText("2 values are needed for the XML:")).toBeInTheDocument();
+  // Never a gate: the XML downloads anyway, and the button and an amber note say what is missing.
+  const xml = await within(dialog).findByRole("button", { name: "BG415A XML · 2 values missing" });
+  expect(within(dialog).getByRole("status")).toHaveTextContent(
+    "2 values are missing. You can download the XML now; MISV will reject it until they are filled in.",
+  );
+  expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument(); // XSD errors follow from the gaps
+  fireEvent.click(xml);
+  expect(assign).toHaveBeenCalledWith(expect.stringContaining("/api/packets/pkt-1/export/xml?"));
   expect(within(dialog).getByText("Gross mass · missing")).toBeInTheDocument();
   expect(within(dialog).getByText("MISV sender · missing")).toBeInTheDocument();
   // No LRN typed: the field shows the one the export proposes for this packet.

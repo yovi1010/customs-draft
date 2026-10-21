@@ -23,6 +23,6 @@ REQUEST = ExportRequest(lrn="CORPUS", prepared_at=datetime(2026, 1, 1, tzinfo=UT
 def xml_problems(state: DraftState) -> list[str]:
     """Empty when the XML is complete and valid; else "<element> <reason>: <target>" lines."""
     declaration, gaps = build_declaration(state, TEST_COMPANY, REQUEST)
-    if declaration is None:
+    if gaps:
         return [f"{g.element} {g.reason}: {g.target}" for g in gaps]
     return [f"xsd: {error}" for error in validation_errors(write_bg415a(declaration))]

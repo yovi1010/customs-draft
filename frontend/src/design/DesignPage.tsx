@@ -349,6 +349,9 @@ export function DesignPage() {
           <Banner kind="info">{t("workspace.processing")}</Banner>
         </div>
         <div className={styles.wide}>
+          <Banner kind="attention">{t("export.dialog.xmlNeedsInput", { count: 7 })}</Banner>
+        </div>
+        <div className={styles.wide}>
           <Banner kind="blocker">
             {t("workspace.finding.BLK-01.title")}. {t("workspace.finding.BLK-01.body", { documents: 4 })}
           </Banner>
@@ -357,9 +360,11 @@ export function DesignPage() {
 
       <Section title={t("design.section.dialog")}>
         <Dialog title={t("export.dialog.title")} open inline onClose={() => {}}>
-          <p>{t("export.dialog.xmlGaps", { count: 2 })}</p>
           <TextField label={t("export.dialog.setting.lrn")} defaultValue="26091700000001H000001" />
-          <Button variant="primary">{t("export.dialog.xml")}</Button>
+          <Banner kind="attention">{t("export.dialog.xmlNeedsInput", { count: 2 })}</Banner>
+          <div>
+            <Button icon={Download}>{t("export.dialog.xmlIncomplete", { count: 2 })}</Button>
+          </div>
         </Dialog>
       </Section>
 

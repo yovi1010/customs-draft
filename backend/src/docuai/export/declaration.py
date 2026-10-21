@@ -3,8 +3,9 @@
 ``build_declaration`` reads the draft and the export profile and returns the declaration
 plus its gaps: mandatory values that are missing or can't be written (a commodity code
 that isn't 10 digits, an EORI in the wrong format). Each gap names where to fix it: a
-draft field (``header.…``, ``lines[…].…``) or an export input (``export.…``). The XML is
-written only when there are no gaps; nothing is invented to fill one.
+draft field (``header.…``, ``lines[…].…``) or an export input (``export.…``). The
+declaration is built even with gaps (DocuAI is a helper, not a gate): a missing value stays
+``None`` and the writer leaves its element out. Nothing is invented to fill one.
 """
 
 from collections.abc import Mapping
@@ -63,7 +64,7 @@ class Item(_Model):
     hs6: str
     cn2: str
     taric2: str
-    gross_kg: Decimal
+    gross_kg: Decimal | None
     net_kg: Decimal | None
     supplementary_units: Decimal | None
     item_price: Decimal | None
@@ -72,21 +73,21 @@ class Item(_Model):
     additions: tuple[ValueAdjustment, ...]
     origin: str | None
     packages: int | None
-    package_kind: str
+    package_kind: str | None
     procedure: tuple[str, str, tuple[str, ...]]
 
 
 class Declaration(_Model):
     profile: ExportProfile
-    lrn: str
+    lrn: str | None
     prepared_at: datetime
     declaration_type: str
     additional_type: str
-    currency: str
+    currency: str | None
     total_invoiced: Decimal | None
-    total_gross_kg: Decimal
+    total_gross_kg: Decimal | None
     total_packages: int | None
-    declarant_eori: str
+    declarant_eori: str | None
     exporter_name: str | None
     importer_name: str | None
     importer_eori: str | None
@@ -129,10 +130,10 @@ class _Gaps:
     def __init__(self) -> None:
         self.found: list[ExportGap] = []
 
-    def need(self, value: str | None, target: str, element: str) -> str:
+    def need(self, value: str | None, target: str, element: str) -> str | None:
         if not value:
             self.found.append(ExportGap(target=target, element=element, reason="missing"))
-        return value or ""
+        return value or None
 
     def format(self, target: str, element: str) -> None:
         self.found.append(ExportGap(target=target, element=element, reason="format"))
@@ -140,7 +141,8 @@ class _Gaps:
 
 def build_declaration(
     state: DraftState, profile: ExportProfile, request: ExportRequest
-) -> tuple[Declaration | None, tuple[ExportGap, ...]]:
+) -> tuple[Declaration, tuple[ExportGap, ...]]:
+    """The declaration as far as it is known, and what is still missing or malformed."""
     header = state.draft.header
     gaps = _Gaps()
     company = (
@@ -174,8 +176,6 @@ def build_declaration(
     method = state.draft.valuation.method if state.draft.valuation is not None else None
     items = tuple(_item(item, kind, profile, method) for item in state.draft.items)
     transport, supporting = _documents(state)
-    if gaps.found or gross is None:
-        return None, tuple(gaps.found)
     packages = _decimal(header.get("packages_count"))
     total = _decimal(header.get("invoice_total"))
     declaration = Declaration(
@@ -188,7 +188,7 @@ def build_declaration(
         total_invoiced=total.quantize(CENT) if total is not None else None,
         total_gross_kg=gross,
         total_packages=int(packages) if packages is not None else None,
-        declarant_eori=declarant or "",
+        declarant_eori=declarant,
         exporter_name=_text(header.get("exporter_name")),
         importer_name=_text(header.get("importer_name")),
         importer_eori=importer_eori,
@@ -199,7 +199,7 @@ def build_declaration(
         supporting_documents=supporting,
         items=items,
     )
-    return declaration, ()
+    return declaration, tuple(gaps.found)
 
 
 def _check_line(line: GoodsLine, gaps: _Gaps, need: bool) -> None:
@@ -229,16 +229,23 @@ def _check_value(state: DraftState, gaps: _Gaps) -> None:
             gaps.need(None, f"lines[{line.line_key}].amount", "StatisticalValue")
 
 
-def _item(item: DeclarationItem, kind: str, profile: ExportProfile, method: str | None) -> Item:
-    """One goods item per declaration item (lines grouped by code and origin, step 7)."""
+def _item(
+    item: DeclarationItem, kind: str | None, profile: ExportProfile, method: str | None
+) -> Item:
+    """One goods item per declaration item (lines grouped by code and origin, step 7).
+
+    A code longer than 10 digits is left out rather than cut; a shorter one keeps the parts
+    it has (an 8-digit CN code still fills HS6 and CN2).
+    """
     code = _digits(item.commodity_code)
+    code = code if len(code) <= 10 else ""
     return Item(
         number=item.number,
         description=item.description or "",
         hs6=code[:6],
         cn2=code[6:8],
         taric2=code[8:10],
-        gross_kg=item.gross_mass_kg or Decimal(0),
+        gross_kg=item.gross_mass_kg,
         net_kg=item.net_mass_kg,
         supplementary_units=item.supplementary_units,
         item_price=item.amount.quantize(CENT) if item.amount is not None else None,
