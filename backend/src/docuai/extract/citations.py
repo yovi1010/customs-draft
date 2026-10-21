@@ -1,6 +1,8 @@
 """Citation verification (ARCHITECTURE.md §10): is the value really printed on the cited line?
 
-The check compares with whitespace collapsed and case folded, nothing looser. A value
+The check compares with whitespace collapsed and case folded, nothing looser. A number
+is only found whole (never inside a longer number: "2244" is not on a line that prints
+"22440"), and a short code (three characters or fewer) only as a whole word. A value
 that passes gets the exact character span and the polygon of the words it covers (or
 of the whole line when the provider gave no word geometry). A value that fails is
 kept, on the whole cited line, with lowered confidence, so the field shows "check".
@@ -80,10 +82,27 @@ def find_span(text: str, value: str) -> tuple[int, int] | None:
         previous_space = False
     haystack = "".join(folded)
     start = haystack.find(needle)
+    while start >= 0 and not _whole(haystack, start, start + len(needle), needle):
+        start = haystack.find(needle, start + 1)
     if start < 0:
         return None
     end = start + len(needle) - 1
     return positions[start], positions[end] + 1
+
+
+SHORT_CODE = 3  # a value this short ("TR", "EUR") is only found as a whole word
+_NUMBER_CHARS = frozenset(".,")  # characters that continue a number
+
+
+def _whole(haystack: str, start: int, end: int, needle: str) -> bool:
+    """A number may not continue on either side; a short code may not sit inside a word."""
+    before = haystack[start - 1] if start > 0 else " "
+    after = haystack[end] if end < len(haystack) else " "
+    if any(ch.isdigit() for ch in needle) and not any(ch.isalpha() for ch in needle):
+        return not any(ch.isdigit() or ch in _NUMBER_CHARS for ch in (before, after))
+    if len(needle) <= SHORT_CODE:
+        return not (before.isalnum() or after.isalnum())
+    return True
 
 
 def _span_polygon(line: LayoutLine, span: tuple[int, int]) -> tuple[Point, ...]:

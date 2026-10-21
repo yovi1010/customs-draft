@@ -114,3 +114,30 @@ def test_find_span_survives_case_folding_that_changes_length(
     text: str, value: str, span: tuple[int, int]
 ) -> None:
     assert find_span(text, value) == span
+
+
+@pytest.mark.parametrize(
+    ("text", "value", "span"),
+    [
+        # A number is only found whole: not inside a longer number.
+        ("Total gross weight 22440 KG", "2244", None),
+        ("Total gross weight 22440 KG", "440", None),
+        ("Invoice No 2024-0017 Date 12.03.2024", "17", None),
+        ("Amount 1250.00", "250.00", None),
+        ("Qty 240 PCS 18.240,00 EUR", "18", None),
+        ("HS 3904100080", "39041000", None),
+        ("Total gross weight 22440KG", "22440", (19, 24)),  # a unit glued to the number
+        ("Net 1.226,00 kg Gross 1.300,00 kg", "1.300,00", (22, 30)),
+        ("18 pallets, 18.240,00 EUR", "18", (0, 2)),  # the whole number later in the line
+        ("VAT 20%", "20", (4, 6)),
+        # A short code is only found as a whole word.
+        ("Country of origin: TURKEY", "TUR", None),
+        ("INVOICE No 12", "IN", None),
+        ("Origin: IN", "IN", (8, 10)),
+        ("Total EUR 500", "EUR", (6, 9)),
+    ],
+)
+def test_short_and_numeric_values_match_only_whole(
+    text: str, value: str, span: tuple[int, int] | None
+) -> None:
+    assert find_span(text, value) == span
