@@ -4,6 +4,7 @@ import {
   formatCommodityCode,
   formatCountry,
   formatDate,
+  formatDateTime,
   formatEditable,
   formatMass,
   formatMoney,
@@ -93,6 +94,11 @@ describe("codes, dates, countries", () => {
     ["not a date", "en", "not a date"],
   ] as const)("formatDate(%s, %s)", (value, locale, expected) => {
     expect(formatDate(value, locale)).toBe(expected);
+  });
+
+  test("a local date-time keeps its hours and minutes", () => {
+    expect(formatDateTime("2026-10-18T12:05:00", "bg")).toBe("18.10.2026 12:05");
+    expect(formatDateTime("2026-10-18", "en")).toBe("18 Oct 2026");
   });
 
   test("countries show the ISO code, with the name for hover", () => {

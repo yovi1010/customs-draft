@@ -140,6 +140,12 @@ export function formatDate(isoDate: string, locale: Locale): string {
     .join("");
 }
 
+/** 17.09.2026 12:00 (bg) · 17 Sept 2026 12:00 (en), from a local ISO date-time. */
+export function formatDateTime(isoDateTime: string, locale: Locale): string {
+  const time = isoDateTime.slice(11, 16);
+  return time ? `${formatDate(isoDateTime, locale)} ${time}` : formatDate(isoDateTime, locale);
+}
+
 /** TR: ISO-2 country code as printed in the draft. */
 export function formatCountry(code: string): string {
   return code.toUpperCase();

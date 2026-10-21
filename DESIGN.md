@@ -15,7 +15,7 @@ This is how the app looks, reads and behaves. Read it before you build or change
 1. **Calm screen for an expert.** The UI is dense, aligned and quiet. Users process many packets a day, so efficiency beats friendliness.
 2. **Colour means something, or it isn't there.** Neutral slate everywhere. Colour is for status and the one primary action. If everything is amber, nothing is.
 3. **Every value shows where it came from.** A provenance line ("from invoice p2", "suggestion · 82%", "edited by you") goes under every value that matters. It says something new or it moves: in the goods table, the source most of a column comes from is named once, in the column header (§5).
-4. **One thing selected, one place to look.** Selecting a field, finding or document shows it in the inspector. The core flow has two pop-ups only (decided 2026-10-20): entering a value from a finding opens a Popover on its card, and a document page can be read large in the DocumentDialog. Everything else stays in the panes.
+4. **One thing selected, one place to look.** Selecting a field, finding or document shows it in the inspector. The core flow has two pop-ups only (decided 2026-10-20): entering a value opens the ValueEditor in a Popover (on a finding card, or on a value in the Review XML view), and a document page can be read large in the DocumentDialog. Everything else stays in the panes.
 5. **Never move content under the user.** Live updates fill in around the user. They never change the field the user is editing, and they never shift the row under the cursor.
 6. **Keyboard first, mouse friendly.** Everything a broker repeats can be done without the mouse.
 
@@ -141,6 +141,12 @@ This is the most important table in the document. Every screen uses the same map
   - **A selected value folds the attention pane** into the AttentionRail, so the goods table keeps its width next to the inspector. A selected finding keeps the pane open, since the user is working in it. The rail's button opens the pane again for that selection; selecting another value folds it again.
   - Below 1280px, the inspector becomes a drawer over the draft.
   - Dropping files on the workspace adds them to the current packet.
+- **Review XML view** (decided 2026-10-21). The whole BG415A declaration as the file will say it, value by value. It is a view of the workspace, not a dialog: it takes the draft pane's place, opened with "Review XML" in the Export dialog (which closes) and left with "Back to the draft". The attention pane and the inspector work as in the draft, so selecting a value shows its sources and document evidence in the inspector, and no pop-up is stacked on a dialog (§1.4).
+  - Top: the title, a muted line ("What the BG415A file will contain, value by value"), "Back to the draft" (ghost) and the XML download (secondary, labelled as in the Export dialog; the packet bar's Export stays the view's one primary). When values are missing, the Export dialog's amber Banner under it.
+  - Then one XmlSection per part of the file: Message, Declaration, Parties, Shipment, then one per XML goods item.
+  - **A goods item groups lines** (same code and origin, ARCHITECTURE.md §11). Its heading says so ("XML goods item 2 · 3 invoice lines · 8481 80 81 90"); under it, the item's own and combined values (totals, statistical value, procedure), calculated and read-only; then each invoice line on its own, nested, with the same fields every time (description, commodity code, gross and net mass, supplementary units, value, origin, packages), each with its source. Edits always go to one line, never to a combined value. For an item of one line, the combined values that repeat the line are left out.
+  - Who can change what: a draft field is edited with a `SetValue` command (the XML is never edited directly); a company setting (admins) and the LRN are edited in place; template, calculated and generated values are read-only and their provenance line says why ("declaration template · fixed", "calculated from 3 lines · edit the lines", "generated when the file is written").
+  - Amber means the XML needs the value (missing or in the wrong format). A draft field that is empty but optional for the XML is quiet: "not in the XML · optional".
 - **Draft pane, top to bottom:**
   1. Tile strip: Shipment · Parties · Values · Packages and mass · Customs office.
   2. Goods: a title with the line count ("Goods · 3 lines"), the hint "Select any value to see where it comes from" while the inspector is closed, then the goods table.
@@ -176,7 +182,8 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
   - bottom line: provenance (`--text-xs`, muted);
   - a status dot on the left.
 
-  Clicking it selects the field. States: default, hover, selected, attention, check, edited, loading (skeleton), stale.
+  Clicking it selects the field. States: default, hover, selected, attention, check, edited, loading (skeleton), stale, read-only.
+  **Read-only** (`readOnly`): a value nobody can select or change here (a template, calculated or generated value in the Review XML view). It is plain text, not a button: no hover and no pointer.
   In a numeric table column the text is right-aligned (`align="end"`); the dot stays on the left.
   In the goods table it is `size="lg"` (`--text-cell`); the description chip also has `wrap`: the value wraps, at most three lines, in 600.
 - **StatusDot.** 8px. Variants as in §4. Always paired with text.
@@ -255,8 +262,11 @@ All components live in `frontend/src/ui/`. Each one appears on `/design` in ever
     3. When values are missing: an amber `attention` Banner ("7 values are missing. You can download the XML now; MISV will reject it until they are filled in."), then the XML button as `secondary`, its label saying so ("BG415A XML · 7 values missing"), then the list of gaps, each "label · missing" with a ghost "Go to field" when it is a draft field (it selects the field in the workspace).
     4. When nothing is missing but the XSD check fails: the `blocker` Banner (error colours mean "XML invalid", §3.2) and a secondary "BG415A XML · fails the schema check". The XSD errors that follow from missing values are not shown: the gap list says the same in the user's words.
     5. When complete and valid: the XML button is the dialog's one `primary` action, labelled "BG415A XML".
-    6. The company's MISV settings, editable by an admin.
+    6. "Review XML" (secondary): closes the dialog and opens the Review XML view (§5), which uses the same LRN.
+    7. The company's MISV settings, editable by an admin.
   - The incomplete XML leaves each missing element out (never empty, never a placeholder) and starts with a comment listing what is missing, so the file says it is incomplete wherever it is opened.
+- **XmlSection.** One part of the BG415A file in the Review XML view (§5): a title (`--text-md`) with an optional muted meta line, then a grid of XmlFields (columns at least 14rem wide, filling the width), then optional nested sections. The `nested` variant (an invoice line inside a goods item) has a smaller title (`--text-sm`, 600), sits on `--color-canvas` with a `--color-border` hairline and `--radius-card`, and is indented by `--space-4`. A section is a `<section>` labelled by its title.
+- **XmlField.** One value of the file: a label (`--text-sm`, muted) with the element's name after it (mono `--text-xs`, muted; the full element path on hover), then a ValueChip (value and provenance). An editable value has a ghost icon button with a pencil after the label ("Edit …"), which opens the ValueEditor in a Popover anchored to the field. A value with a code written beside it (a document type such as N730, an addition code such as AK) shows the code after the label.
 - **Toast.** Only for events that happen in the background, such as "Export ready". "Saved" lives in the footer.
 - **EmptyState.** Inbox: "Drop a packet to start". One line of explanation, no illustrations. It may carry one action ("Choose files").
 - **DropOverlay.** While files are dragged over the window: a full-window `--color-action-subtle` wash with a dashed `--color-action` panel saying "Drop to create a packet". It never intercepts clicks (`pointer-events: none`).

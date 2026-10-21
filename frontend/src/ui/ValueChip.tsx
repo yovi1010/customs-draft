@@ -25,6 +25,8 @@ export type ValueChipProps = {
   wrap?: boolean;
   selected?: boolean;
   loading?: boolean;
+  /** Nothing to select or change (a template, calculated or generated value): plain text. */
+  readOnly?: boolean;
   onSelect?: () => void;
 };
 
@@ -41,6 +43,7 @@ export function ValueChip({
   loading = false,
   title,
   flaggedInHeader = false,
+  readOnly = false,
   onSelect,
 }: ValueChipProps) {
   if (loading) {
@@ -51,27 +54,35 @@ export function ValueChip({
       </span>
     );
   }
-  return (
-    <button
-      type="button"
-      className={cx(
-        styles.chip,
-        needsInput(status) && !flaggedInHeader && styles.attention,
-        align === "end" && styles.end,
-        size === "lg" && styles.large,
-        wrap && styles.wrap,
-        wrap && styles.strong,
-        selected && styles.selected,
-      )}
-      aria-pressed={selected}
-      title={title}
-      onClick={onSelect}
-    >
+  const className = cx(
+    styles.chip,
+    needsInput(status) && !flaggedInHeader && styles.attention,
+    align === "end" && styles.end,
+    size === "lg" && styles.large,
+    wrap && styles.wrap,
+    wrap && styles.strong,
+    selected && styles.selected,
+    readOnly && styles.readOnly,
+  );
+  const content = (
+    <>
       <StatusDot status={status} />
       <span className={styles.text}>
         <span className={cx(styles.value, mono && styles.mono)}>{value ?? "—"}</span>
         {provenance && <span className={styles.provenance}>{provenance}</span>}
       </span>
+    </>
+  );
+  if (readOnly) {
+    return (
+      <span className={className} title={title}>
+        {content}
+      </span>
+    );
+  }
+  return (
+    <button type="button" className={className} aria-pressed={selected} title={title} onClick={onSelect}>
+      {content}
     </button>
   );
 }

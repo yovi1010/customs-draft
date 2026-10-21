@@ -39,6 +39,7 @@ import styles from "./DesignPage.module.css";
 import { LayoutSections } from "./LayoutSections";
 import { OverlaySections } from "./OverlaySections";
 import { SAMPLE_EVIDENCE, SAMPLE_PAGE_URL, SAMPLE_REGIONS } from "./samplePage";
+import { XmlSections } from "./XmlSections";
 
 const VARIANTS: [ButtonVariant, MessageKey][] = [
   ["primary", "design.variant.primary"],
@@ -371,6 +372,8 @@ export function DesignPage() {
       <LayoutSections />
 
       <OverlaySections />
+
+      <XmlSections />
 
       <Section title={t("design.section.suggestionList")}>
         <div className={styles.inspectorWidth}>

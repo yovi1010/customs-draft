@@ -32,6 +32,7 @@ import { InspectorPane, resolve, type Selection } from "./InspectorPane";
 import { useDocumentLabel, useProvenance } from "./provenance";
 import { queueActions } from "./queueActions";
 import { useQueueShortcuts } from "./queueShortcuts";
+import { XmlReview } from "./XmlReview";
 import { dutyAmount, dutyBasis, dutyOf } from "./value";
 import styles from "./WorkspacePage.module.css";
 
@@ -84,6 +85,8 @@ export function WorkspacePage() {
   const provenance = useProvenance();
   const [selection, setSelection] = useState<Selection | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [reviewing, setReviewing] = useState(false); // the Review XML view (DESIGN.md §5)
+  const [typedLrn, setTypedLrn] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const [editRequest, setEditRequest] = useState(0);
@@ -308,7 +311,13 @@ export function WorkspacePage() {
         packetId={packetId}
         lineKeys={draft.lines.map((line) => line.line_key)}
         open={exporting}
+        typed={typedLrn}
+        onTyped={setTypedLrn}
         onClose={() => setExporting(false)}
+        onReview={() => {
+          setReviewing(true);
+          setExporting(false);
+        }}
         onFix={(target) => {
           const found = selectionOf(target);
           if (found) setSelection(found);
@@ -360,6 +369,20 @@ export function WorkspacePage() {
             {text(`${blocker.message_key}.title`)}. {text(`${blocker.message_key}.body`, blocker.params ?? {})}
           </Banner>
         )}
+        {reviewing ? (
+          <XmlReview
+            view={view}
+            typedLrn={typedLrn}
+            revision={packet.dataUpdatedAt}
+            selectedPath={selection && selection.kind !== "finding" ? targetOf(selection) : null}
+            onSelect={(path) => setSelection(selectionOf(path))}
+            onOpenDocument={setOpened}
+            onCommand={(request) => command.mutate(request)}
+            onLrn={setTypedLrn}
+            onBack={() => setReviewing(false)}
+          />
+        ) : (
+        <>
         <div className={styles.tiles}>
           {TILES.map(([label, fields]) => {
             const values = fields.map((name) => draft.header[name]);
@@ -394,6 +417,8 @@ export function WorkspacePage() {
           empty={t("workspace.empty")}
           loadingRows={processing ? 3 : 0}
         />
+        </>
+        )}
       </section>
 
       {inspecting && (
@@ -426,6 +451,11 @@ export function WorkspacePage() {
       <footer className={styles.footer}>{t("app.footer.notAFiling")}</footer>
     </div>
   );
+}
+
+/** A field selection as its draft path, the inverse of selectionOf. */
+function targetOf(selection: FieldSelection): string {
+  return selection.kind === "header" ? `header.${selection.field}` : `lines[${selection.lineKey}].${selection.field}`;
 }
 
 /** An export gap's target ("header.x", "lines[key].x") as a workspace selection. */

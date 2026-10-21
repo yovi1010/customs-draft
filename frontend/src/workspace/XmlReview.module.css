@@ -1,0 +1,37 @@
+/* DESIGN.md §5 Review XML: the view's top bar, then the sections. */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-ink);
+  font: var(--text-md);
+}
+
+.muted {
+  margin: 0;
+  color: var(--color-muted);
+  font: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}
