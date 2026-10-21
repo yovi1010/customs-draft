@@ -112,6 +112,7 @@
   --size-topbar: 48px;
   --size-content-max: 1200px;
   --size-card-max: 360px;
+  --size-xml-field: 14rem; /* the narrowest column of a Review XML section */
   --size-popover-wide: 480px; /* the document list popover */
   --size-dialog-wide: 1100px; /* the document dialog */
   --size-attention: 300px;

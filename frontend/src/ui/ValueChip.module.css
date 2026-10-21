@@ -23,7 +23,20 @@
   background: var(--color-surface-hover);
 }
 
-.attention {
+/* Plain text: nothing to select (DESIGN.md §6 ValueChip, read-only). Hover changes nothing. */
+.readOnly {
+  cursor: default;
+}
+
+.readOnly:hover,
+:global(.design-force-hover) .readOnly {
+  border-color: transparent;
+  background: transparent;
+}
+
+.attention,
+.readOnly.attention:hover,
+:global(.design-force-hover) .readOnly.attention {
   border-left-color: var(--status-attention-bar);
   background: var(--status-attention-bg);
 }

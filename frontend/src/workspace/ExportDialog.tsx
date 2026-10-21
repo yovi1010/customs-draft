@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { Download, FileSearch } from "lucide-react";
 import { useState } from "react";
 import {
   exportUrl,
@@ -37,20 +37,26 @@ export function ExportDialog({
   packetId,
   lineKeys,
   open,
+  typed,
+  onTyped,
   onClose,
   onFix,
+  onReview,
 }: {
   packetId: string;
   lineKeys: readonly string[];
   open: boolean;
+  /** The LRN the user typed, or null until they do: the export then proposes one. */
+  typed: string | null;
+  onTyped: (lrn: string) => void;
   onClose: () => void;
   onFix: (target: string) => void;
+  /** Close the dialog and open the Review XML view (DESIGN.md §5). */
+  onReview: () => void;
 }) {
   const t = useT();
   const { locale } = useLocale();
   const me = useMe();
-  // null until the user types one: the export then proposes an LRN for this packet.
-  const [typed, setTyped] = useState<string | null>(null);
   const readiness = useExportReadiness(packetId, typed ?? "", open);
   const lrn = typed ?? readiness.data?.lrn ?? "";
   const admin = me.data?.role === "admin";
@@ -83,7 +89,7 @@ export function ExportDialog({
         label={t("export.dialog.setting.lrn")}
         value={lrn}
         maxLength={22}
-        onChange={(event) => setTyped(event.target.value.trim())}
+        onChange={(event) => onTyped(event.target.value.trim())}
       />
       <XmlExport
         readiness={readiness.data}
@@ -92,6 +98,11 @@ export function ExportDialog({
         onDownload={() => download("xml")}
         onFix={onFix}
       />
+      <div className={styles.row}>
+        <Button icon={FileSearch} onClick={onReview}>
+          {t("xml.review")}
+        </Button>
+      </div>
       <h3 className={styles.subtitle}>{t("export.dialog.company")}</h3>
       {!admin && <p className={styles.muted}>{t("export.dialog.adminOnly")}</p>}
       <form

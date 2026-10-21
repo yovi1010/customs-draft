@@ -1,0 +1,40 @@
+/* DESIGN.md §6 XmlField: a label line, then the value's ValueChip; the Popover anchors here. */
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap; /* a long label (bg) pushes the element name down, never clips (DESIGN.md §8) */
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  min-height: var(--size-control-sm);
+}
+
+.label {
+  color: var(--color-muted);
+  font: var(--text-sm);
+}
+
+.code,
+.element {
+  color: var(--color-muted);
+  font: var(--text-xs);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.code {
+  color: var(--color-body);
+}
+
+.element {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
