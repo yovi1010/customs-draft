@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from docuai.core.ids import stable_sha256
 
@@ -162,22 +162,6 @@ class ExtractionSourceRowIdentity(_Immutable):
 def build_extraction_source_row_id(identity: ExtractionSourceRowIdentity) -> str:
     """Stable row id (the goods line's ``line_key``), from source coordinates only."""
     return f"source-row-{_source_row_digest(identity)[:24]}"
-
-
-def build_extraction_observation_id(identity: ExtractionSourceRowIdentity) -> str:
-    """Stable observation reference for a source row."""
-    return f"obs-{_source_row_digest(identity)[:24]}"
-
-
-def build_extraction_candidate_id(
-    identity: ExtractionSourceRowIdentity, *, candidate_kind: str
-) -> str:
-    """Stable candidate id for a source row, without hashing descriptions or values."""
-    payload: JsonValue = {
-        "candidate_kind": candidate_kind,
-        "source_row": identity.model_dump(mode="json"),
-    }
-    return f"candidate-{stable_sha256(payload)[:24]}"
 
 
 def _source_row_digest(identity: ExtractionSourceRowIdentity) -> str:

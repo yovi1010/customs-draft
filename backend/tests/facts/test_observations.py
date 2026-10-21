@@ -8,8 +8,6 @@ from docuai.facts.observations import (
     ExtractionSourceRowIdentity,
     Observation,
     ObservationSource,
-    build_extraction_candidate_id,
-    build_extraction_observation_id,
     build_extraction_source_row_id,
 )
 
@@ -90,10 +88,6 @@ def test_row_ids_come_from_coordinates_only() -> None:
     assert build_extraction_source_row_id(row) == build_extraction_source_row_id(same)
     assert build_extraction_source_row_id(row) != build_extraction_source_row_id(next_row)
     assert build_extraction_source_row_id(row).startswith("source-row-")
-    assert build_extraction_observation_id(row).startswith("obs-")
-    assert build_extraction_candidate_id(row, candidate_kind="hs") != build_extraction_candidate_id(
-        row, candidate_kind="origin"
-    )
 
 
 def test_row_identity_requires_an_anchor() -> None:
