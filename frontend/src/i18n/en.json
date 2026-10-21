@@ -151,7 +151,11 @@
   "workspace.empty": "No goods lines yet",
   "workspace.attention.title": "Needs attention",
   "workspace.attention.none": "Nothing needs your attention",
-  "workspace.inspector.empty": "Select a value, tile or finding to see where it comes from",
+  "workspace.attention.expand": "Show the attention pane",
+  "workspace.goods.title": "{count, plural, one {Goods · # line} other {Goods · # lines}}",
+  "workspace.goods.hint": "Select any value to see where it comes from",
+  "workspace.inspector.title": "Where the value comes from",
+  "workspace.inspector.close": "Close (Esc)",
   "workspace.inspector.candidates": "What each document says",
   "workspace.inspector.useThis": "Use this",
   "workspace.inspector.rule.precedence": "Chosen by precedence: {document} first",
@@ -413,6 +417,7 @@
   "workspace.shortcuts.edit": "Edit the selected field",
   "workspace.shortcuts.toggle": "Show or hide this list",
   "workspace.shortcuts.close": "Close this list",
+  "workspace.shortcuts.closeInspector": "Close the list or the inspector",
   "workspace.inspector.candidateKey": "Press {key}",
   "design.section.preparation": "PreparationSummary",
   "design.section.shortcuts": "ShortcutList",
@@ -434,5 +439,9 @@
   "design.popover.valueEditor": "Value editor (Enter value)",
   "design.popover.valueEditorNumber": "Value editor · a number in the locale's format",
   "design.popover.documentList": "Document list",
-  "design.section.fileProgress": "File progress"
+  "design.section.fileProgress": "File progress",
+  "design.section.attentionRail": "AttentionRail",
+  "design.rail.checks": "Only checks open: ring dot",
+  "design.rail.decisions": "A decision open: filled dot",
+  "design.goods.longDescription": "Gate valve DN80 PN16, cast iron body, stainless steel stem, flanged ends to EN 1092-2, for water supply networks"
 }

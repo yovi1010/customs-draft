@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from "react";
 import type { CommandRequest, Meta, PacketView } from "../api/packets";
 import { useLocale, useT, isMessageKey } from "../i18n/i18n";
@@ -29,6 +30,7 @@ export function InspectorPane({
   selection,
   editRequest,
   onCommand,
+  onClose,
 }: {
   view: PacketView;
   meta: Meta;
@@ -36,6 +38,8 @@ export function InspectorPane({
   /** Bumped by the E shortcut: focus the value editor. */
   editRequest: number;
   onCommand: (request: CommandRequest) => void;
+  /** The × button (and Escape, in queueShortcuts.ts): clear the selection, which closes the pane. */
+  onClose: () => void;
 }) {
   const t = useT();
   const { locale } = useLocale();
@@ -46,13 +50,8 @@ export function InspectorPane({
     editor.current?.select();
   }, [editRequest]);
   const target = resolve(view, selection);
-  if (!target) {
-    return (
-      <aside className={styles.inspector}>
-        <p className={styles.muted}>{t("workspace.inspector.empty")}</p>
-      </aside>
-    );
-  }
+  // The workspace opens the pane only for a selection that resolves to a field.
+  if (!target) return null;
   const specs = specIndex(target.scope === "header" ? meta.header_fields : meta.line_fields);
   const valuation = view.state.draft.valuation;
   const current = target.field?.value ?? null;
@@ -90,7 +89,7 @@ export function InspectorPane({
       </>
     ) : null;
   return (
-    <aside className={styles.inspector}>
+    <aside className={styles.inspector} aria-label={t("workspace.inspector.title")}>
       <FieldDetail
         key={target.path}
         path={target.path}
@@ -104,6 +103,16 @@ export function InspectorPane({
         onCommand={onCommand}
         editorRef={editor}
         extra={ledger ?? suggestions}
+        close={
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={X}
+            aria-label={t("workspace.inspector.close")}
+            title={t("workspace.inspector.close")}
+            onClick={onClose}
+          />
+        }
       />
     </aside>
   );
@@ -129,7 +138,7 @@ export function resolve(view: PacketView, selection: Selection | null) {
 }
 
 function FieldDetail({
-  path, name, scope, field, kind, eucdm, currency, packetId, onCommand, editorRef, extra,
+  path, name, scope, field, kind, eucdm, currency, packetId, onCommand, editorRef, extra, close,
 }: {
   path: string; name: string; scope: "header" | "line"; field: DraftField | undefined;
   kind: Parameters<typeof formatField>[0]; eucdm: string | null; currency: string | null;
@@ -138,6 +147,7 @@ function FieldDetail({
   editorRef: Ref<HTMLInputElement>;
   /** Shown above the source page, e.g. the value ledger of a line's item price. */
   extra?: ReactNode;
+  close: ReactNode;
 }) {  // prettier-ignore
   const t = useT();
   const { locale } = useLocale();
@@ -157,13 +167,16 @@ function FieldDetail({
 
   return (
     <div className={styles.detail}>
-      <header>
-        <h2 className={styles.inspectorTitle}>
-          <StatusDot status={status} /> {isMessageKey(labelKey) ? t(labelKey) : name}
-        </h2>
-        {eucdm && (
-          <span className={styles.muted}>{t("workspace.inspector.dataElement", { number: eucdm })}</span>
-        )}
+      <header className={styles.inspectorHeader}>
+        <div>
+          <h2 className={styles.inspectorTitle}>
+            <StatusDot status={status} /> {isMessageKey(labelKey) ? t(labelKey) : name}
+          </h2>
+          {eucdm && (
+            <span className={styles.muted}>{t("workspace.inspector.dataElement", { number: eucdm })}</span>
+          )}
+        </div>
+        {close}
       </header>
       <form className={styles.editor} onSubmit={save}>
         <TextField

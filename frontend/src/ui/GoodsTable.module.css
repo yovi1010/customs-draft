@@ -27,9 +27,23 @@
 
 .table td {
   height: var(--space-12);
-  padding: 0 var(--space-1);
+  padding: var(--space-2) 2px;
   border-bottom: 1px solid var(--color-border);
-  vertical-align: middle;
+  color: var(--color-muted);
+  font: var(--text-cell);
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+/* Plain text cells (the line number, an em dash) sit level with a chip's first line. */
+.table td:not(:has(> *)) {
+  padding-top: calc(var(--space-2) + var(--space-1));
+}
+
+/* The description takes the room the one-line columns leave, never less than 10rem. */
+.wide,
+.table th.wide {
+  min-width: 10rem;
 }
 
 .table tr:last-child td {
@@ -38,6 +52,7 @@
 
 .note {
   display: block;
+  white-space: nowrap;
   color: var(--color-muted);
   font: var(--text-xs);
 }

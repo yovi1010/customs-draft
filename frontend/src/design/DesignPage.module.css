@@ -85,3 +85,8 @@
 .attentionWidth {
   width: var(--size-attention);
 }
+
+.railFrame {
+  width: var(--size-rail);
+  height: 240px; /* a slice of the workspace's height */
+}

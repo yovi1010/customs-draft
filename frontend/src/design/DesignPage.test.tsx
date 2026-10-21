@@ -14,7 +14,7 @@ describe("/design", () => {
       </I18nProvider>,
     );
     for (const name of ["Button", "StatusDot", "ValueChip", "SummaryTile", "DocumentChip", "FindingCard",
-      "PreparationSummary", "ShortcutList"]) {
+      "PreparationSummary", "ShortcutList", "AttentionRail"]) {
       expect(screen.getByRole("heading", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("heading", { level: 1, name: "Дизайн система" })).toBeInTheDocument();

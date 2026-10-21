@@ -1,13 +1,47 @@
-/* DESIGN.md §5: packet bar · attention | draft | inspector · footer; panes scroll on their own. */
+/*
+ * DESIGN.md §5: packet bar · attention | draft | inspector · footer; panes scroll on their own.
+ * The inspector opens only with a selection; a selected value folds the attention pane to a rail.
+ */
 .workspace {
   display: grid;
+  grid-template:
+    "bar bar" var(--size-topbar)
+    "attention draft" minmax(0, 1fr)
+    "footer footer" var(--size-footer)
+    / var(--size-attention) minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+}
+
+.withInspector {
   grid-template:
     "bar bar bar" var(--size-topbar)
     "attention draft inspector" minmax(0, 1fr)
     "footer footer footer" var(--size-footer)
     / var(--size-attention) minmax(0, 1fr) var(--size-inspector);
-  height: 100%;
-  overflow: hidden;
+}
+
+.withRail {
+  grid-template-columns: var(--size-rail) minmax(0, 1fr) var(--size-inspector);
+}
+
+.railArea {
+  grid-area: attention;
+  min-height: 0;
+}
+
+.goodsHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.inspectorHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .loading {
@@ -78,10 +112,14 @@
   gap: var(--space-4);
   min-width: 0;
   min-height: 0;
-  padding: var(--space-4);
+  padding: var(--space-6);
   overflow: auto;
 }
 
+/* Next to the inspector the draft is narrower: a tighter margin keeps the goods table whole. */
+.withInspector .draft {
+  padding: var(--space-6) var(--space-4);
+}
 
 .tiles {
   display: grid;

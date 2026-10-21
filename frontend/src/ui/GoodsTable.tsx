@@ -10,12 +10,17 @@ export type GoodsColumn = {
   key: string;
   label: string;
   numeric?: boolean;
+  /** The description: takes about a third of the width and wraps; the rest stay on one line. */
+  wide?: boolean;
   note?: string;
   attention?: boolean;
 };
 export type GoodsRow = { key: string; cells: Record<string, ReactNode> };
 
-/** The draft's goods table (DESIGN.md §5): sticky header, numbers right-aligned, scrolls inside. */
+/**
+ * The draft's goods table (DESIGN.md §5): sticky header, numbers right-aligned, a wide wrapping
+ * description column, larger cell text; it scrolls inside only when the pane is too narrow.
+ */
 export function GoodsTable({
   columns,
   rows,
@@ -34,7 +39,11 @@ export function GoodsTable({
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key} scope="col" className={cx(column.numeric && styles.numeric)}>
+              <th
+                key={column.key}
+                scope="col"
+                className={cx(column.numeric && styles.numeric, column.wide && styles.wide)}
+              >
                 {column.label}
                 {column.note && (
                   <span className={cx(styles.note, column.attention && styles.attention)}>

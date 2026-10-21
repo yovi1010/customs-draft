@@ -1,7 +1,8 @@
 /**
  * Attention-queue shortcuts (ARCHITECTURE.md §5.2, DESIGN.md §9): J/K move between findings,
- * 1–3 use a candidate, Enter keeps the draft's value, E edits the field, ? shows the list.
- * They never fire while the user types, or with a modifier held.
+ * 1–3 use a candidate, Enter keeps the draft's value, E edits the field, ? shows the list,
+ * Escape closes the list, else the inspector. They never fire while the user types, with a
+ * modifier held, or when a Popover already took the key (it prevents the default).
  */
 import { useEffect, useEffectEvent } from "react";
 
@@ -12,6 +13,8 @@ export type QueueShortcuts = {
   choose: (n: number) => void;
   accept: () => void;
   edit: () => void;
+  /** Close the inspector (clear the selection); null when nothing is selected. */
+  close: (() => void) | null;
   helpOpen: boolean;
   toggleHelp: () => void;
   closeHelp: () => void;
@@ -34,7 +37,9 @@ function pressesControl(target: EventTarget | null): boolean {
 
 /** What a key does, or null to leave it to the browser. */
 export function shortcutFor(event: KeyboardEvent, actions: QueueShortcuts): (() => void) | null {
-  if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return null;
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) {
+    return null;
+  }
   switch (event.key) {
     case "j":
     case "J":
@@ -54,7 +59,7 @@ export function shortcutFor(event: KeyboardEvent, actions: QueueShortcuts): (() 
     case "?":
       return actions.toggleHelp;
     case "Escape":
-      return actions.helpOpen ? actions.closeHelp : null;
+      return actions.helpOpen ? actions.closeHelp : actions.close;
     default:
       return null;
   }
