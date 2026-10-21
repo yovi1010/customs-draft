@@ -264,6 +264,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/packets/{packet_id}/export/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Preview
+         * @description The BG415A XML as rows to review; declared before ``/export/{kind}``, which it'd match.
+         */
+        get: operations["get_preview_api_packets__packet_id__export_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/packets/{packet_id}/export/{kind}": {
         parameters: {
             query?: never;
@@ -1076,6 +1096,49 @@ export interface components {
             last_page: number;
             read_by: components["schemas"]["ReadBy"] | null;
         };
+        /** PreviewLine */
+        PreviewLine: {
+            /** Line Key */
+            line_key: string;
+            /** Number */
+            number: number;
+            /** Rows */
+            rows: components["schemas"]["PreviewRow"][];
+        };
+        /** PreviewRow */
+        PreviewRow: {
+            /** Document Id */
+            document_id?: string | null;
+            /** Element */
+            element: string;
+            kind: components["schemas"]["RowKind"];
+            /** Label */
+            label: string;
+            /** Note */
+            note?: string | null;
+            /** Path */
+            path?: string | null;
+            source: components["schemas"]["Source"];
+            /** @default ok */
+            status: components["schemas"]["RowStatus"];
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value: string | null;
+        };
+        /** PreviewSection */
+        PreviewSection: {
+            /** Item Number */
+            item_number?: number | null;
+            kind: components["schemas"]["SectionKind"];
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["PreviewLine"][];
+            /** Rows */
+            rows: components["schemas"]["PreviewRow"][];
+        };
         /** RateUsed */
         RateUsed: {
             /** Currency */
@@ -1090,6 +1153,12 @@ export interface components {
         /** @enum {string} */
         Reason: "before_entry" | "across_entry" | "place_unknown" | "in_price" | "no_incoterm" | "after_entry" | "vat_charged" | "kind_vat_base" | "kind_neither";
         /**
+         * RowKind
+         * @description How the frontend formats the value (format.ts).
+         * @enum {string}
+         */
+        RowKind: "text" | "code" | "commodity" | "money" | "mass" | "quantity" | "count" | "country" | "currency" | "datetime";
+        /**
          * RowRef
          * @description A row of another document, as the matcher saw it (draft/matching.py).
          */
@@ -1103,6 +1172,11 @@ export interface components {
             /** Row Id */
             row_id: string;
         };
+        /**
+         * RowStatus
+         * @enum {string}
+         */
+        RowStatus: "ok" | "missing" | "format";
         /** SaveCaseRequest */
         SaveCaseRequest: {
             /** Name */
@@ -1124,6 +1198,11 @@ export interface components {
          * @enum {string}
          */
         Scope: "header" | "line";
+        /**
+         * SectionKind
+         * @enum {string}
+         */
+        SectionKind: "message" | "header" | "parties" | "shipment" | "item";
         /** @enum {string} */
         Segment: "before_entry" | "after_entry" | "across_entry" | "unknown";
         /**
@@ -1178,6 +1257,11 @@ export interface components {
          * @enum {string}
          */
         Severity: "blocker" | "decision" | "check" | "info";
+        /**
+         * Source
+         * @enum {string}
+         */
+        Source: "draft" | "company" | "lrn" | "template" | "calculated" | "generated" | "document";
         /** SuggestedCode */
         SuggestedCode: {
             /** Code */
@@ -1381,6 +1465,11 @@ export interface components {
             incidental: string;
             /** Total */
             total: string;
+        };
+        /** XmlPreview */
+        XmlPreview: {
+            /** Sections */
+            sections: components["schemas"]["PreviewSection"][];
         };
     };
     responses: never;
@@ -1913,6 +2002,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportReadiness"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_preview_api_packets__packet_id__export_preview_get: {
+        parameters: {
+            query?: {
+                lrn?: string | null;
+            };
+            header?: never;
+            path: {
+                packet_id: string;
+            };
+            cookie?: {
+                docuai_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XmlPreview"];
                 };
             };
             /** @description Validation Error */

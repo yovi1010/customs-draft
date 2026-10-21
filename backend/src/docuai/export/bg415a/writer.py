@@ -39,15 +39,44 @@ def write_bg415a(declaration: Declaration, gaps: tuple[ExportGap, ...] = ()) -> 
     )
 
 
+def message_reference(d: Declaration) -> str:
+    """IntConRef and MessageId: stable for the same LRN and preparation time."""
+    return stable_sha256([d.lrn or "", d.prepared_at.isoformat()])[:14].upper()
+
+
+def prepared_local(d: Declaration) -> str:
+    local = d.prepared_at.astimezone(ZoneInfo("Europe/Sofia")).replace(tzinfo=None)
+    return local.isoformat(timespec="seconds")
+
+
+def amount_text(value: Decimal | None) -> str | None:
+    """Money keeps its two decimals (n..16.2)."""
+    return None if value is None else f"{value:.2f}"
+
+
+def number_text(value: Decimal | None) -> str | None:
+    if value is None:
+        return None
+    text = format(value.normalize(), "f")
+    return "0" if text == "-0" else text
+
+
+def clip(value: str | None, limit: int | None = None) -> str | None:
+    """The text as written: trimmed, cut to the schema's length; None when empty."""
+    if value is None or not value.strip():
+        return None
+    text = value.strip()
+    return text[:limit] if limit else text
+
+
 def _message(root: etree._Element, d: Declaration) -> None:
     profile = d.profile
-    reference = stable_sha256([d.lrn or "", d.prepared_at.isoformat()])[:14].upper()
-    local = d.prepared_at.astimezone(ZoneInfo("Europe/Sofia")).replace(tzinfo=None)
+    reference = message_reference(d)
     _text(root, "Sender", profile.sender, 35)
     _text(root, "SenderCode", profile.sender_code, 35)
     _text(root, "Recipient", profile.recipient, 35)
     _text(root, "RecipientCode", profile.recipient_code, 35)
-    _text(root, "preparationDateAndTime", local.isoformat(timespec="seconds"))
+    _text(root, "preparationDateAndTime", prepared_local(d))
     _text(root, "IntConRef", reference)
     _text(root, "TestIndicator", profile.test_indicator)
     _text(root, "MessageId", reference)
@@ -146,19 +175,14 @@ def _transport_document(parent: etree._Element, document: DocumentRef) -> None:
 
 
 def _amount(parent: etree._Element, tag: str, value: Decimal | None) -> None:
-    """Money keeps its two decimals (n..16.2)."""
-    if value is not None:
-        _text(parent, tag, f"{value:.2f}")
+    _text(parent, tag, amount_text(value))
 
 
 def _number(parent: etree._Element, tag: str, value: Decimal | None) -> None:
-    if value is not None:
-        text = format(value.normalize(), "f")
-        _text(parent, tag, "0" if text == "-0" else text)
+    _text(parent, tag, number_text(value))
 
 
 def _text(parent: etree._Element, tag: str, value: str | None, limit: int | None = None) -> None:
-    if value is None or not value.strip():
-        return
-    text = value.strip()
-    etree.SubElement(parent, tag).text = text[:limit] if limit else text
+    text = clip(value, limit)
+    if text is not None:
+        etree.SubElement(parent, tag).text = text

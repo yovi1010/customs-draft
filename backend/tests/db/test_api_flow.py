@@ -187,6 +187,14 @@ async def test_upload_process_view_and_edit(
     xml = await client.get(f"/api/packets/{packet_id}/export/xml")  # incomplete, never blocked
     assert (xml.status_code, xml.headers["content-type"]) == (200, "application/xml")
     assert b"INCOMPLETE" in xml.content
+    preview = await client.get(f"/api/packets/{packet_id}/export/preview?lrn=26091700000001H000001")
+    assert preview.status_code == 200
+    sections = preview.json()["sections"]
+    assert [s["kind"] for s in sections[:4]] == ["message", "header", "parties", "shipment"]
+    lrn_row = next(r for r in sections[1]["rows"] if r["label"] == "lrn")
+    assert (lrn_row["value"], lrn_row["source"]) == ("26091700000001H000001", "lrn")
+    missing = (await client.get("/api/packets/pkt-missing/export/preview")).status_code
+    assert missing == 404
 
     edited = await client.post(
         f"/api/packets/{packet_id}/commands",

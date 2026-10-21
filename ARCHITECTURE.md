@@ -582,6 +582,7 @@ How it works today (`draft/attribution.py`, pure; served by `jobs/attribution.py
 
 **Exports**
 - **Adapters:** `export/bg415a/` (XML writer + XSD validator + bundled XSDs, ported and fixed), `export/excel.py`, `export/pdf.py`.
+- **XML preview** (`export/bg415a/preview.py`, `GET /api/packets/{id}/export/preview`): the declaration the writer would write, as sections of rows (message, header, parties, shipment, one per goods item with each of its lines). Each row has the BG415A element, the value as written (the writer's own formatting), its source (a draft field with its path, a company setting `export.*`, the LRN, the template, calculated, generated, or a document) and its status from the export gaps. A goods item's combined values are calculated and read-only; its lines keep their own paths, so an edit goes to one line.
 - **Duty in the XML.** The XML carries no duty values; MISV computes duty. The in-app duty figure is an **estimate** and is labelled as one.
 - **Code lists** (CL017, CL141, NL0001, NL0005, NL0087, NL0093, NL0102, CL231) are **reference data**, versioned under `reference/codelists/`. The old repo has no list values, so they are built from public sources (§17.1).
 

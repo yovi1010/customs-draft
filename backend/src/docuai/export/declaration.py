@@ -51,6 +51,7 @@ class ExportRequest(_Model):
 class DocumentRef(_Model):
     code: str
     reference: str
+    document_id: str | None = None  # the packet document it was read from
 
 
 class ValueAdjustment(_Model):
@@ -285,7 +286,9 @@ def _documents(state: DraftState) -> tuple[tuple[DocumentRef, ...], tuple[Docume
         code = codes.get(document.doc_type)
         if code is None or not document.number:
             continue  # no code for this type, or no number printed: not a document reference
-        ref = DocumentRef(code=code.code, reference=document.number[:70])
+        ref = DocumentRef(
+            code=code.code, reference=document.number[:70], document_id=document.document_id
+        )
         (transport if code.transport else supporting).append(ref)
     return tuple(transport), tuple(supporting)
 
