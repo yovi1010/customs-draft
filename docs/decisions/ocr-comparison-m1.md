@@ -74,3 +74,55 @@ line's box):
 - **Caveat.** Both runs use Haiku 5.5 for segment and extract (corpus 0.862 vs 0.917 for
   the decided mistral-medium/mistral-large); the OCR difference may be smaller or larger
   with the decided models. Expected values are drafts.
+
+## 2026-10-27: Haiku 5.5 page reading with the decided segment/extract models
+
+**Recommendation: switch the OCR for pages without a usable text layer to Claude Haiku 5.5,
+as its own change, right after one small fix.** The fix is that a package count printed with
+a word ("935 BAGS") is dropped (details below). That fix applies whatever the OCR is. On the
+development corpus the switch is roughly neutral. The case for switching comes from the CMR
+evaluation (docs/decisions/cmr-eval-2026-10.md): 65 % → 83 % field accuracy on 76
+hand-checked CMRs, and 28 % → 71 % on handwritten values. The corpus has few scans, so it
+can't show that gain, but it does show that nothing breaks badly on full packets.
+
+**Measured** on the 7 development packets. Both runs use the decided models: Mistral Medium
+for segmenting, Mistral Large for extraction, and the default HS and services models. Only
+the OCR of pages without a usable text layer differs. Command: `uv run poe corpus --live --ocr
+anthropic:claude-haiku-5-5 --tag ocr-haiku55-mistral`, run once. The baseline is the
+replayed default `uv run poe corpus`. Both runs were re-scored from recordings on the same
+code and gave identical numbers.
+
+| OCR (decided segment/extract) | Fields | Document types | Findings precision / recall | BG415A complete | Commodity codes exact |
+|---|---|---|---|---|---|
+| Mistral OCR (default) | **0.917** (133/145) | **0.859** (73/85) | 0.938 (2 of 32 forbidden) / 1.000 | 6/7 | 10/11 |
+| Claude Haiku 5.5, page images | 0.910 (132/145) | 0.835 (71/85) | **0.967** (1 of 30 forbidden) / 1.000 | 6/7 | **11/11** |
+
+Per packet (fields; other changes):
+
+| Packet | Default | Haiku | What changed |
+|---|---|---|---|
+| be-pvc-granules-no-cmr-road | 0.882 | 0.882 | The export declaration (2 pages: export + transit) is kept as one document, so it counts as 1 doc-type miss more |
+| be-pvc-granules-road | 0.941 | 0.941 | **The e-invoice regression is gone.** The e-FATURA is typed `e_invoice`, so MASS-01, MASS-02 and VAL-01 don't fire. One CIT-01 (incoterm citation) fewer |
+| de-hdpe-granules-road | 0.882 | 0.824 | Package count 935 → 990 and the line's count lost (see below). SOFIA now right (was "SOFİA"). The transit declaration's third page is typed as an export declaration instead of "other" |
+| mx-expandable-polystyrene-sea | 0.956 | 0.933 | Package count 40 → 36: one packing list's total is read as 16 (a row count) instead of 20 |
+| tr-expanded-perlite-road | 0.882 | **0.941** | The CMR is read: typed CMR, country of dispatch TR found, the false DOC-01 disappears |
+| tr-perlite-filter-aid-road | 0.867 | 0.867 | One more finding raised, none forbidden |
+| tr-soap-noodles-sea | 0.941 | 0.941 | The commodity code is now exact. The place reads "Port of Varna" instead of "Port of Vama" (still scored as a miss against "VARNA"). The 8-page invoice file is split into 3 documents instead of 2 (2 doc-type misses) |
+
+- **Package counts with a word are dropped.** This causes de-hdpe's loss. On Haiku's text,
+  Mistral Large returns the packing list and CMR counts as "935 BAGS" and "935 PACKAGES"
+  instead of "935". The count normaliser (`draft/slots.py`, `normalize_value` for
+  `ValueKind.COUNT`) can't read either, so both are dropped. The bill of lading's 990 then
+  wins. This is a general gap: any document can print a count next to its package kind. The
+  fix belongs in slot normalisation (or the extract schema's instructions), not in the OCR.
+  Once it is fixed, de-hdpe should get 935 back from the packing list and the CMR. The ATR
+  ("Anzahl Säcke 990") will then compete, so check that by replaying. It is free now that the
+  recordings exist.
+- **Document types −2** come from splitting differences on long multi-document files
+  (soap-noodles' invoice file, be-pvc's export/transit file). They don't change any declared
+  value.
+- **Usage of the paid run.** 97 new Mistral calls: about 205k input and 22k output tokens
+  (Medium 54 calls, Large 43). There were 7 new Haiku page reads; the rest came from the
+  2026-10-19 recordings. Every other call was replayed.
+- **Caveat.** The expected values are drafts, and the corpus is mostly typed PDFs. The CMR
+  evaluation is the stronger evidence for scans and handwriting.
