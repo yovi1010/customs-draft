@@ -27,7 +27,7 @@ from docuai.draft.derived import (
     sum_partial_documents,
 )
 from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
-from docuai.draft.duty import DutyRules, estimate_duty, load_duty_rules
+from docuai.draft.duty import DutyRules, estimate_duty, further_measures, load_duty_rules
 from docuai.draft.findings import Finding
 from docuai.draft.grouping import group_lines, grouping_enabled
 from docuai.draft.hs import HsSuggestion
@@ -136,7 +136,10 @@ def project(inputs: ProjectionInputs) -> DraftState:
         update={"items": items, "valuation": valuation, "document_requirements": requirements}
     )
     draft = draft.model_copy(
-        update={"duties": estimate_duty(draft, inputs.measures, inputs.duty_rules)}
+        update={
+            "duties": estimate_duty(draft, inputs.measures, inputs.duty_rules),
+            "further_measures": further_measures(draft, inputs.measures, inputs.duty_rules),
+        }
     )
     draft = draft.model_copy(update={"vat_base": vat_base(draft)})
     by_id = {outcome.command_id: outcome for outcome in (*document_outcomes, *field_outcomes)}

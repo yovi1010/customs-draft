@@ -433,6 +433,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
 | `HS-02` | Code incomplete (6/8 digits) → candidates offered |
 | `SUP-01` | TARIC requires supplementary units that can't be derived |
+| `DUTY-01` | TARIC lists duty measures the estimate doesn't compute (anti-dumping, additional duties, additional codes) (info) |
 | `LINE-01` | Invoice row without packing-list match (and vice versa) |
 | `CMD-01` | Orphaned command (§6.5) |
 | `CMD-02` | Stale edit (§6.5) |

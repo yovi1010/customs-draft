@@ -830,6 +830,23 @@ export interface components {
          */
         FoundIn: "candidate" | "cited" | "nearby" | "elsewhere" | "nowhere";
         /**
+         * FurtherMeasure
+         * @description A TARIC duty measure for a line that the estimate does not compute (draft/duty.py):
+         *     anti-dumping, additional duties, or a rate for one producer (an additional code).
+         */
+        FurtherMeasure: {
+            /** Additional Code */
+            additional_code: string | null;
+            /** Duty Rate */
+            duty_rate: string | null;
+            /** Line Key */
+            line_key: string;
+            /** Measure Type */
+            measure_type: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * GoodsLine
          * @description One driver row (normally an invoice row). Line commands target ``line_key``.
          */
@@ -882,6 +899,11 @@ export interface components {
              * @default []
              */
             duties: components["schemas"]["LineDuty"][];
+            /**
+             * Further Measures
+             * @default []
+             */
+            further_measures: components["schemas"]["FurtherMeasure"][];
             /** Header */
             header: {
                 [key: string]: components["schemas"]["DraftField"];

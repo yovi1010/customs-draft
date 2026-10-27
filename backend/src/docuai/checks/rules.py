@@ -34,6 +34,7 @@ from docuai.checks.services import place_unknown, route_across_entry
 from docuai.checks.tariff import (
     code_incomplete,
     code_not_valid,
+    further_duties,
     rate_missing,
     supplementary_missing,
 )
@@ -226,5 +227,6 @@ RULES: tuple[Rule, ...] = (
     Rule("HS-02", Severity.DECISION, ("row.commodity_code",), code_incomplete),
     Rule("VAL-03", Severity.CHECK, ("header.invoice_currency",), rate_missing),
     Rule("SUP-01", Severity.DECISION, ("row.supplementary_units",), supplementary_missing),
+    Rule("DUTY-01", Severity.INFO, ("row.commodity_code", "row.origin"), further_duties),
     Rule("CIT-01", Severity.CHECK, (), value_not_on_cited_line),
 )
