@@ -14,7 +14,14 @@ from pydantic import BaseModel, ConfigDict
 from docuai.draft.findings import Finding
 from docuai.draft.hs import HsSuggestion
 from docuai.draft.taric import DocumentRequirement, ItemDocument, SupplementaryNeed
-from docuai.draft.valuation import Addition, LineDuty, ServiceCharge, Valuation, VatBase
+from docuai.draft.valuation import (
+    Addition,
+    FurtherMeasure,
+    LineDuty,
+    ServiceCharge,
+    Valuation,
+    VatBase,
+)
 
 # Numeric kinds hold Decimal (never float); everything else holds a normalised string.
 type FieldValue = Decimal | str
@@ -174,6 +181,27 @@ class SupportingDocument(_Frozen):
     issuer: str | None = None
     amount: Decimal | None = None
     currency: str | None = None
+    origins: tuple[str, ...] = ()  # the origins it states (ISO 3166), for proofs of origin
+    invoices: tuple[str, ...] = ()  # the invoice documents it is for; () means every line
+
+
+class OriginStatement(_Frozen):
+    """An origin text printed on a document, and whether it is an invoice declaration
+    (draft/origin_proofs.py). Only a declaration becomes a proof of origin (ORG-03)."""
+
+    document_id: str
+    text: str
+    observation_ids: tuple[str, ...]
+    declaration: bool
+
+
+class LineDocument(_Frozen):
+    """A supporting document that applies to one line: for a proof of origin, it states the
+    line's origin and is for the line's invoice (draft/origin_proofs.py)."""
+
+    line_key: str
+    document_id: str
+    doc_type: str
 
 
 class DeclarationItem(_Frozen):
@@ -200,10 +228,13 @@ class ImportDeclarationDraft(_Frozen):
     lines: tuple[GoodsLine, ...]
     unmatched_rows: tuple[RowRef, ...] = ()  # rows of other documents no line took
     supporting_documents: tuple[SupportingDocument, ...] = ()
+    origin_statements: tuple[OriginStatement, ...] = ()  # origin texts on invoices (ORG-03)
+    line_documents: tuple[LineDocument, ...] = ()  # step 6: the documents each line may use
     service_charges: tuple[ServiceCharge, ...] = ()  # service lines of service invoices
     items: tuple[DeclarationItem, ...] = ()  # step 7
     valuation: Valuation | None = None  # step 6, after commands (draft/value.py)
     duties: tuple[LineDuty, ...] = ()  # step 6, indicative (draft/duty.py)
+    further_measures: tuple[FurtherMeasure, ...] = ()  # step 6: duties not estimated (DUTY-01)
     vat_base: VatBase | None = None  # step 6, indicative (draft/vat.py)
     supplementary_needs: tuple[SupplementaryNeed, ...] = ()  # step 6 (draft/supplementary.py)
     document_requirements: tuple[DocumentRequirement, ...] = ()  # step 7 (draft/conditions.py)

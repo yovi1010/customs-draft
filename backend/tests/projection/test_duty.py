@@ -5,6 +5,7 @@ from decimal import Decimal
 from builders import doc, obs
 
 from docuai.checks.catalogue import load_tolerances
+from docuai.draft.findings import Finding, Severity
 from docuai.draft.model import DraftState
 from docuai.draft.precedence import load_precedence
 from docuai.draft.taric import Measure, MeasureSet
@@ -73,3 +74,54 @@ def test_a_specific_duty_has_a_rate_but_no_amount() -> None:
 def test_no_measures_for_the_code_and_origin_means_no_estimate() -> None:
     other = TR.model_copy(update={"origin": "CN"})
     assert run(FACTS, (other,)).draft.duties == ()
+
+
+def with_code(kind: str, rate: str, percent: str | None, code: str) -> Measure:
+    return measure(kind, rate, percent).model_copy(update={"additional_code": code})
+
+
+DUMPED = TR.model_copy(
+    update={
+        "measures": (
+            *TR.measures,
+            with_code("552", "12.300 % ", "12.3", "C123"),
+            with_code("552", "27.100 % ", "27.1", "C999"),
+            with_code("103", "4.000 % ", "4", "2601"),
+            measure("695", "5.000 % ", "5"),
+            measure("410", "", None),  # veterinary control: not a duty, not named
+        )
+    }
+)
+
+
+def findings(state: DraftState, rule_id: str) -> list[Finding]:
+    return [f for f in state.findings if f.rule_id == rule_id]
+
+
+def test_measures_the_estimate_does_not_compute_are_named_on_the_line() -> None:
+    state = run(FACTS, (DUMPED,))
+    (duty,) = state.draft.duties
+    assert (duty.measure_type, duty.amount) == ("103", Decimal("130.00"))  # not computed
+    found = [(m.measure_type, m.duty_rate, m.additional_code) for m in state.draft.further_measures]
+    assert found == [
+        ("552", "12.300 % ", "C123"),
+        ("552", "27.100 % ", "C999"),
+        ("103", "4.000 % ", "2601"),
+        ("695", "5.000 % ", None),
+    ]
+    assert {m.line_key for m in state.draft.further_measures} == {duty.line_key}
+    (finding,) = findings(state, "DUTY-01")
+    assert finding.severity is Severity.INFO
+    assert finding.targets == (f"lines[{duty.line_key}].commodity_code",)
+    assert finding.params == {
+        "code": CODE,
+        "origin": "TR",
+        "measures": "552 definitive anti-dumping duty (C123, C999); "
+        "103 third country duty (2601); 695 additional duties",
+    }
+
+
+def test_without_further_measures_there_is_nothing_to_name() -> None:
+    state = run(FACTS)
+    assert state.draft.further_measures == ()
+    assert findings(state, "DUTY-01") == []

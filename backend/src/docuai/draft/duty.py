@@ -2,10 +2,12 @@
 
 Informational only: MISV computes the real duty, and the XML carries none (ARCHITECTURE.md
 §11). For each line the TARIC measures of its code and origin are read: a preference
-(duty.yaml) applies when its proof of origin is among the packet's documents, otherwise the
-third-country duty. When several apply, the lowest ad valorem rate is used. Only an ad
+(duty.yaml) applies when its proof is among the documents for the line (``line_documents``:
+a proof of origin stating the line's origin, for its invoice), otherwise the third-country
+duty. When several apply, the lowest ad valorem rate is used. Only an ad
 valorem rate gives an amount (customs value times rate); a specific or compound duty is shown
-as TARIC writes it, without an amount.
+as TARIC writes it, without an amount. Anti-dumping, additional duties and rates for one
+producer (an additional code) are not computed, but listed per line (DUTY-01).
 """
 
 from collections.abc import Mapping, Sequence
@@ -18,7 +20,7 @@ from pydantic import BaseModel, ConfigDict
 from docuai.draft.derived import CENT
 from docuai.draft.model import DraftField, ImportDeclarationDraft
 from docuai.draft.taric import Measure, MeasureSet
-from docuai.draft.valuation import LineDuty
+from docuai.draft.valuation import FurtherMeasure, LineDuty
 
 
 class _Frozen(BaseModel):
@@ -28,6 +30,34 @@ class _Frozen(BaseModel):
 class DutyRules(_Frozen):
     third_country: tuple[str, ...]
     preferences: Mapping[str, tuple[str, ...]]  # measure type -> proof document types
+    further: tuple[str, ...] = ()  # duty measure types not computed, named (DUTY-01)
+    names: Mapping[str, str] = {}  # measure type -> name for DUTY-01
+
+
+def further_measures(
+    draft: ImportDeclarationDraft, measure_sets: Sequence[MeasureSet], rules: DutyRules
+) -> tuple[FurtherMeasure, ...]:
+    """The duty measures of each line's code and origin that the estimate leaves out: the
+    ``further`` types, and estimated types with an additional code. Never hidden."""
+    by_key = {(m.code, m.origin): m for m in measure_sets}
+    estimated = {*rules.third_country, *rules.preferences}
+    found = []
+    for line in draft.lines:
+        code = _digits(line.fields.get("commodity_code"))
+        measure_set = by_key.get((code, _text(line.fields.get("origin")) or ""))
+        for measure in measure_set.measures if measure_set is not None else ():
+            kind = measure.measure_type
+            if kind in rules.further or (kind in estimated and measure.additional_code):
+                found.append(
+                    FurtherMeasure(
+                        line_key=line.line_key,
+                        measure_type=kind,
+                        name=rules.names.get(kind) or measure.description,
+                        duty_rate=measure.duty_rate,
+                        additional_code=measure.additional_code,
+                    )
+                )
+    return tuple(found)
 
 
 def load_duty_rules(text: str | None = None) -> DutyRules:
@@ -43,7 +73,9 @@ def estimate_duty(
     draft: ImportDeclarationDraft, measure_sets: Sequence[MeasureSet], rules: DutyRules
 ) -> tuple[LineDuty, ...]:
     by_key = {(m.code, m.origin): m for m in measure_sets}
-    proofs = {d.doc_type for d in draft.supporting_documents}
+    proofs: dict[str, set[str]] = {}
+    for document in draft.line_documents:
+        proofs.setdefault(document.line_key, set()).add(document.doc_type)
     values = {v.line_key: v.customs_value for v in draft.valuation.lines} if draft.valuation else {}
     found = []
     for line in draft.lines:
@@ -52,7 +84,7 @@ def estimate_duty(
         measure_set = by_key.get((code, origin or ""))
         if measure_set is None:
             continue
-        chosen = _choose(measure_set.measures, proofs, rules)
+        chosen = _choose(measure_set.measures, proofs.get(line.line_key, set()), rules)
         if chosen is None:
             continue
         measure, preference = chosen

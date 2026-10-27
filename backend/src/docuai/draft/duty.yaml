@@ -4,7 +4,27 @@
 # The duty that applies without a preference.
 third_country: ["103"]
 
-# A preferential measure applies only when its proof of origin is in the packet.
+# A preferential measure applies only when its proof is for the line (draft/origin_proofs.py).
 preferences:
   "106": [atr]                                  # EU–Turkey customs union
   "142": [eur1, eur_med, origin_declaration]    # tariff preference
+
+# Duty measures the estimate does not compute (anti-dumping, countervailing, additional
+# duties, safeguards). Never hidden: DUTY-01 names them on the line, together with any
+# measure of the types above that has an additional code (it depends on the producer).
+further: ["551", "552", "553", "554", "555", "651", "652", "695", "696"]
+
+# How DUTY-01 names a measure type; TARIC's own description for a type not listed.
+names:
+  "103": third country duty
+  "106": customs union duty
+  "142": tariff preference
+  "551": provisional anti-dumping duty
+  "552": definitive anti-dumping duty
+  "553": provisional countervailing duty
+  "554": definitive countervailing duty
+  "555": anti-dumping/countervailing duty, pending collection
+  "651": additional duty on sugar
+  "652": additional duty on flour
+  "695": additional duties
+  "696": additional duties (safeguard)

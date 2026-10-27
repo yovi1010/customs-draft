@@ -78,6 +78,39 @@ def rate_missing(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     )
 
 
+def further_duties(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """DUTY-01: TARIC lists duty measures for the line's code and origin that the estimate
+    does not compute (anti-dumping, additional duties, producer-specific rates)."""
+    by_line: dict[str, dict[str, list[str]]] = {}
+    names: dict[str, str] = {}
+    for measure in data.draft.further_measures:
+        codes = by_line.setdefault(measure.line_key, {}).setdefault(measure.measure_type, [])
+        names.setdefault(measure.measure_type, measure.name)
+        if measure.additional_code and measure.additional_code not in codes:
+            codes.append(measure.additional_code)
+    for line_key, kinds in by_line.items():
+        line = data.draft.line(line_key)
+        if line is None:
+            continue
+        code, origin = line.fields.get("commodity_code"), line.fields.get("origin")
+        listed = [
+            f"{kind} {names[kind]}" + (f" ({', '.join(codes)})" if codes else "")
+            for kind, codes in kinds.items()
+        ]
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=(f"lines[{line_key}].commodity_code",),
+            observation_ids=ids(code),
+            message_key=rule.message_key,
+            params={
+                "code": _digits(str(code.value)) if code is not None and code.value else "",
+                "origin": str(origin.value) if origin is not None and origin.value else "",
+                "measures": "; ".join(listed),
+            },
+        )
+
+
 def supplementary_missing(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     """SUP-01: TARIC requires supplementary units for the code and the line has none."""
     for need in data.draft.supplementary_needs:

@@ -170,10 +170,13 @@ def test_an_atr_or_a_certificate_of_origin_is_not_a_proof_of_preferential_origin
     assert len(findings(state, "ORG-02")) == 1
 
 
-def test_a_eur1_in_the_packet_proves_the_preference() -> None:
+def test_a_eur1_stating_the_lines_origin_proves_the_preference() -> None:
     documents = (doc("inv", "commercial_invoice"), doc("eur1", "eur1"))
-    state = run(documents=documents, commands=(set_value("c1", PREFERENCE, "300", None),))
-    assert findings(state, "ORG-02") == []
+    claim = (set_value("c1", PREFERENCE, "300", None),)
+    turkey = (*FACTS, obs("eur1", "document.origin", "Turkey"))
+    assert findings(run(turkey, documents=documents, commands=claim), "ORG-02") == []
+    # A EUR.1 nothing could be read from states no origin: it proves nothing for the line.
+    assert len(findings(run(documents=documents, commands=claim), "ORG-02")) == 1
 
 
 def test_no_preference_and_the_customs_union_need_no_proof_of_origin() -> None:

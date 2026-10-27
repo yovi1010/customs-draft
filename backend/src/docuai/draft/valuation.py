@@ -137,3 +137,14 @@ class LineDuty(_Frozen):
     percent: Decimal | None
     preference: bool
     amount: Decimal | None  # national currency; None without a customs value or a percent
+
+
+class FurtherMeasure(_Frozen):
+    """A TARIC duty measure for a line that the estimate does not compute (draft/duty.py):
+    anti-dumping, additional duties, or a rate for one producer (an additional code)."""
+
+    line_key: str
+    measure_type: str
+    name: str  # duty.yaml names, else TARIC's description
+    duty_rate: str | None  # as TARIC writes it
+    additional_code: str | None
