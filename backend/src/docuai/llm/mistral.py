@@ -13,6 +13,8 @@ from docuai.llm.interface import ImagePart, LlmCompletion, LlmRequest, TextPart,
 
 type Json = dict[str, JsonValue]
 
+_STOPPED_EARLY = frozenset({"length", "model_length", "error"})
+
 
 class MistralChat:
     name = "mistral"
@@ -96,6 +98,8 @@ def _completion(payload: JsonValue) -> LlmCompletion:
     tokens_in = usage.get("prompt_tokens") if isinstance(usage, dict) else None
     tokens_out = usage.get("completion_tokens") if isinstance(usage, dict) else None
     finish = first.get("finish_reason") if isinstance(first, dict) else None
+    if finish in _STOPPED_EARLY:  # e.g. a long invoice over the output budget: half a JSON
+        raise ProviderError(f"response stopped early: {finish}")
     return LlmCompletion(
         text=text,
         usage=Usage(

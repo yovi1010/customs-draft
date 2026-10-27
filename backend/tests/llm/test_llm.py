@@ -7,7 +7,7 @@ import pytest
 from pydantic import BaseModel, SecretStr
 
 from docuai.core.recording import FileRecorder, RecordingMissingError, RecordingMode
-from docuai.core.retry import RetryPolicy
+from docuai.core.retry import ProviderError, RetryPolicy
 from docuai.llm.client import LlmClient
 from docuai.llm.interface import (
     GenerationParams,
@@ -23,6 +23,7 @@ from docuai.llm.mistral import MistralChat
 from docuai.llm.schema import strict_schema
 
 FAST = RetryPolicy(call_timeout_s=5, attempts=2, base_delay_s=0.001, max_delay_s=0.002)
+TRUNCATED = '{"amount": "1", "lin'  # half a JSON document
 PARAMS = GenerationParams(max_output_tokens=500, temperature=Decimal(0))
 
 
@@ -108,6 +109,45 @@ async def test_invalid_answers_are_errors_not_repaired(tmp_path: Path) -> None:
         await client(tmp_path, provider).structured(
             model="m", system="s", user=(), response_model=Total, params=PARAMS
         )
+
+
+async def test_an_invalid_answer_is_not_recorded(tmp_path: Path) -> None:
+    """A bad answer must not be replayed forever from the cache: the next run asks again."""
+    with pytest.raises(StructuredOutputError):
+        await client(tmp_path, ScriptedProvider('{"amount": 12}')).structured(
+            model="m", system="s", user=(), response_model=Total, params=PARAMS
+        )
+    with pytest.raises(RecordingMissingError):
+        await client(tmp_path, ScriptedProvider(), RecordingMode.REPLAY).structured(
+            model="m", system="s", user=(), response_model=Total, params=PARAMS
+        )
+    value, _ = await client(
+        tmp_path, ScriptedProvider('{"amount": "12", "currency": null, "lines": []}')
+    ).structured(model="m", system="s", user=(), response_model=Total, params=PARAMS)
+    assert value.amount == "12"
+
+
+@pytest.mark.parametrize("finish", ["length", "model_length", "error"])
+async def test_mistral_refuses_an_answer_that_stopped_early(finish: str) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": TRUNCATED}, "finish_reason": finish}],
+                "usage": {"prompt_tokens": 120, "completion_tokens": 4000},
+            },
+        )
+
+    chat = MistralChat(
+        api_key=SecretStr("k"), base_url="https://api.test/v1", retry=FAST,
+        transport=httpx.MockTransport(handler),
+    )  # fmt: skip
+    request = LlmRequest(
+        model="mistral-large-latest", system="Extract.", user=(TextPart(text="[L1] Total"),),
+        schema_name="Total", json_schema=strict_schema(Total), params=PARAMS,
+    )  # fmt: skip
+    with pytest.raises(ProviderError, match="stopped early"):
+        await chat.complete(request)
 
 
 async def test_mistral_request_and_response_shape() -> None:
