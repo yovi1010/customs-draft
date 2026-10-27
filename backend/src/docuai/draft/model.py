@@ -105,6 +105,16 @@ class GoodsLine(_Frozen):
     matched_rows: tuple[RowRef, ...] = ()  # rows of other documents describing this line
 
 
+class UnreadValue(_Frozen):
+    """A value printed in a unit nobody could read: shown (MASS-04), never converted."""
+
+    field: str  # registry name, e.g. "net_mass_kg"
+    row_id: str | None  # None for a header field
+    document_id: str
+    observation_id: str
+    printed: str  # number and unit, as printed
+
+
 class FileFailure(_Frozen):
     """A file that was stored and opened, but OCR or segmentation failed (DOC-04)."""
 

@@ -135,6 +135,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
             unreadable_files=inputs.unreadable_files,
             failed_files=inputs.failed_files,
             code_lookups=inputs.code_lookups,
+            unread_values=slots.unread,
         ),
     )
     findings = _mark_accepted(findings, commands)

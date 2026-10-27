@@ -76,6 +76,7 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 - **Rules for missing row values** (each recorded with its lineage, [extract/builder.py](backend/src/docuai/extract/builder.py)):
   - an invoice with a single goods row: the row takes the invoice's total gross mass, net mass and package count;
   - a quantity in a mass unit (kg, t) is the row's net mass;
+  - a mass printed in a unit the lexicon ([core/units.py](backend/src/docuai/core/units.py)) can't read is never taken as kilograms: the field stays empty (or takes another document's value) and MASS-04 shows what was printed;
   - a quantity in a packaging unit (bags, pallets) is the row's package count;
   - an origin stated once for all goods applies to every row.
 - **Shipment totals** ([derived.py](backend/src/docuai/draft/derived.py)): when the documents for the gross mass are partial (one packing list per container), the header totals are their sum. A header total no document gives is the sum of the lines.

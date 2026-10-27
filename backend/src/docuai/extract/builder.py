@@ -1,7 +1,8 @@
 """Answers -> observations, shared by every extractor (code decides, the model perceives).
 
 Checks each citation against its line (extract/citations.py), converts masses to kg
-(the unit is only known here), and records the lineage of values code derives from
+(the unit is only known here; a mass in a unit it can't read is kept under its key's
+``.unit_unread`` twin, never as kg), and records the lineage of values code derives from
 printed ones. A citation to a line that doesn't exist is dropped and reported; one that
 doesn't match its line is kept with low confidence.
 """
@@ -13,7 +14,7 @@ from pydantic import BaseModel, ConfigDict
 
 from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
 from docuai.core.units import UnitFamily, to_kg, unit_family
-from docuai.draft.field_keys import is_registered
+from docuai.draft.field_keys import is_registered, unit_unread_key
 from docuai.extract.citations import Citation, cite
 from docuai.extract.evidence import DocumentPages, Evidence
 from docuai.extract.schemas.cited import CitedAmount, CitedQuantity, Value
@@ -93,7 +94,11 @@ class ObservationBuilder:
             return None
         normalized, confidence = self._normalize(key, cited, citation)
         normalized = reading if reading is not None else normalized
-        observation = self._observation(key, cited.value, normalized, confidence, citation, row_id)
+        raw = cited.value
+        if isinstance(cited, CitedQuantity) and cited.unit and self._unit_unread(key, cited):
+            # Never kilograms: kept as printed, with its unit, and shown to the user (MASS-04).
+            key, raw = unit_unread_key(key), f"{cited.value} {cited.unit}"
+        observation = self._observation(key, raw, normalized, confidence, citation, row_id)
         if emit:
             self.observations.append(observation)
         if isinstance(cited, CitedQuantity) and cited.unit and key == "row.quantity":
@@ -212,6 +217,15 @@ class ObservationBuilder:
         if citation is None and problem not in self.problems:
             self.problems.append(problem)
         return citation
+
+    def _unit_unread(self, key: str, cited: CitedQuantity) -> bool:
+        """A mass whose printed unit is not a mass unit we know, or is cited on no line."""
+        if key not in MASS_KEYS:
+            return False
+        line = cited.unit_line or cited.line
+        return (
+            unit_family(cited.unit or "") is not UnitFamily.MASS or line not in self.evidence.lines
+        )
 
     def _normalize(self, key: str, cited: Value, citation: Citation) -> tuple[str | None, Decimal]:
         """Masses become kg here, because the unit is only known at extraction."""

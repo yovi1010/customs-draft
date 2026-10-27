@@ -36,6 +36,7 @@ from docuai.checks.tariff import (
     rate_missing,
     supplementary_missing,
 )
+from docuai.checks.units import mass_unit_unread
 from docuai.draft.document_types import load_document_types
 from docuai.draft.findings import CommandTemplate, Finding, Severity
 from docuai.draft.model import OutcomeStatus
@@ -225,4 +226,5 @@ RULES: tuple[Rule, ...] = (
     Rule("VAL-03", Severity.CHECK, ("header.invoice_currency",), rate_missing),
     Rule("SUP-01", Severity.DECISION, ("row.supplementary_units",), supplementary_missing),
     Rule("CIT-01", Severity.CHECK, (), value_not_on_cited_line),
+    Rule("MASS-04", Severity.CHECK, _MASS_FIELDS, mass_unit_unread),
 )
