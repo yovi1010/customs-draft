@@ -80,6 +80,8 @@
   "workspace.finding.CMD-02.body": "When you edited this, the document read {before}; it now reads {now}. Your value is kept.",
   "workspace.finding.CIT-01.title": "Value not found where it was read",
   "workspace.finding.CIT-01.body": "{field}: \"{value}\" was read from a line that doesn't print it. Open the page and check the value.",
+  "workspace.finding.NUM-01.title": "Number can be read two ways",
+  "workspace.finding.NUM-01.body": "{field}: \"{value}\" can be a whole number or a decimal (22.000 is 22 or 22 000), and the document's other numbers of this kind don't settle which. Open the page and check the value.",
   "workspace.action.enter_value": "Enter value",
   "workspace.action.keep_as_is": "Keep as is",
   "workspace.action.use_document_value": "Use document value",

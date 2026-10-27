@@ -73,6 +73,10 @@ class Observation(_Immutable):
     # False when the cited line does not print the value (extract/citations.py): the
     # value is kept, with low confidence, and CIT-01 asks for a look.
     verified: bool = True
+    # True when the printed number reads two ways ("22.000": 22 or 22 000) and none of the
+    # document's numbers of its kind settle which (extract/builder.py): it is read with the
+    # document's separator, with low confidence, and NUM-01 asks for a look.
+    ambiguous_number: bool = False
     extractor: str
     extractor_version: str
     config_sha256: str = Field(pattern=_SHA256)
@@ -95,11 +99,13 @@ class Observation(_Immutable):
         created_at: datetime | None = None,
         derivation: ObservationDerivation | None = None,
         verified: bool = True,
+        ambiguous_number: bool = False,
     ) -> Self:
         """Build an observation whose id is derived from source, value and extractor.
 
-        ``created_at``, ``confidence`` and ``verified`` are not part of the identity: the
-        same value read from the same place by the same extractor is the same fact.
+        ``created_at``, ``confidence``, ``verified`` and ``ambiguous_number`` are not part of
+        the identity: the same value read from the same place by the same extractor is the
+        same fact.
         """
         identity = stable_sha256(
             {
@@ -130,6 +136,7 @@ class Observation(_Immutable):
             created_at=created_at or datetime.now(UTC),
             derivation=derivation,
             verified=verified,
+            ambiguous_number=ambiguous_number,
         )
 
 

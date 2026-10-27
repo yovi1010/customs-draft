@@ -71,6 +71,7 @@ class Candidate(_Frozen):
     evidence: Evidence | None = None
     remembered: bool = False  # the printed term's value comes from company memory
     verified: bool = True  # the cited line prints the value (CIT-01 when it doesn't)
+    ambiguous_number: bool = False  # "22.000" read one of two ways (NUM-01)
 
 
 class FieldDecision(_Frozen):

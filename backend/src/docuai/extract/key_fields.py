@@ -11,8 +11,7 @@ masses and package counts are lower-ranked candidates for the cross-document che
 from collections.abc import Callable
 
 from docuai.core.ids import stable_sha256
-from docuai.core.numbers import document_separator
-from docuai.extract.builder import ExtractionResult, ObservationBuilder, printed_numbers
+from docuai.extract.builder import ExtractionResult, ObservationBuilder, Separators
 from docuai.extract.evidence import DocumentPages, build_evidence
 from docuai.extract.schemas.cited import Cited, Value
 from docuai.extract.schemas.key_fields import KeyFieldsExtraction, KeyFieldsGoods
@@ -57,9 +56,9 @@ async def extract_key_fields(
         params=PARAMS,
     )
     version, config = extractor_version(model)
-    separator = document_separator(printed_numbers(answer), answer.decimal_separator)
+    separators = Separators.of(answer, answer.decimal_separator)
     builder = ObservationBuilder(
-        document, evidence, separator,
+        document, evidence, separators,
         extractor=EXTRACTOR, version=version, config=config,
     )  # fmt: skip
     builder.add("document.number", answer.document_number)
@@ -79,9 +78,9 @@ async def extract_key_fields(
     else:
         builder.add("document.origin", answer.origin)  # applies to every goods line
     if not answer.goods:
-        return builder.result(separator, trace)
+        return builder.result(trace)
     defaults = builder.defaults(len(answer.goods), origin)
     for goods in answer.goods:
         lines = [*goods.lines, goods.description.line]
         builder.add_row(goods, lines, GOODS_FIELDS, None, defaults)
-    return builder.result(separator, trace)
+    return builder.result(trace)

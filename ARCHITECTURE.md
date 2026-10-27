@@ -429,6 +429,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `DOC-04` | A readable file whose OCR or splitting failed (provider error, unexpected error); its documents are not in the draft |
 | `DOC-05` | A document was found and typed, but reading its values failed |
 | `CIT-01` | A chosen value is not printed on the line it was read from (the citation check failed) |
+| `NUM-01` | A chosen number reads two ways (`22.000`: 22 or 22 000) and none of the document's numbers of its kind (amounts; quantities and masses) settle the decimal separator |
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
 | `HS-02` | Code incomplete (6/8 digits) → candidates offered |
 | `SUP-01` | TARIC requires supplementary units that can't be derived |

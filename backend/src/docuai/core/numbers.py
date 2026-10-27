@@ -130,12 +130,28 @@ def document_separator(
     When every number that settles it ("18,240.00", "1.250,00", "1250.00") agrees, that
     separator wins over the one the model stated; otherwise the stated one stands.
     """
+    return settled_separator(printed) or stated
+
+
+def settled_separator(printed: Iterable[str]) -> DecimalSeparator | None:
+    """The separator these numbers settle on their own: the one every number that reads
+    only one way agrees on. None when none of them settles it or they contradict each other.
+    """
     found = {
         separator
         for text in printed
         if ("," in text or "." in text) and (separator := _infer_separator(text)) is not None
     }
-    return found.pop() if len(found) == 1 else stated
+    return found.pop() if len(found) == 1 else None
+
+
+def reads_two_ways(raw_token: str) -> bool:
+    """A single group of three digits ("22.000", "1,226"): thousands or decimals, the token
+    alone can't tell. False for anything that isn't a number."""
+    try:
+        return ExactCustomsNumber.parse(raw_token, decimal_separator=None).ambiguous
+    except ValueError:
+        return False
 
 
 def _infer_separator(token: str) -> DecimalSeparator | None:

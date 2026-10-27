@@ -8,8 +8,7 @@ value, the VAT base or neither is decided in code (draft/services.py), never her
 
 from docuai.core.countries import is_country_code
 from docuai.core.ids import stable_sha256
-from docuai.core.numbers import document_separator
-from docuai.extract.builder import ExtractionResult, ObservationBuilder, printed_numbers
+from docuai.extract.builder import ExtractionResult, ObservationBuilder, Separators
 from docuai.extract.evidence import DocumentPages, build_evidence
 from docuai.extract.schemas.cited import Cited
 from docuai.extract.schemas.services import ServiceLine, ServicesExtraction
@@ -48,9 +47,9 @@ async def extract_services(
         params=PARAMS,
     )
     version, config = extractor_version(model)
-    separator = document_separator(printed_numbers(answer), answer.decimal_separator)
+    separators = Separators.of(answer, answer.decimal_separator)
     builder = ObservationBuilder(
-        document, evidence, separator,
+        document, evidence, separators,
         extractor=EXTRACTOR, version=version, config=config,
     )  # fmt: skip
     builder.add("document.number", answer.document_number)
@@ -63,7 +62,7 @@ async def extract_services(
     builder.add("document.vat_rate", answer.vat_rate)
     for line in answer.services:
         _add_line(builder, line)
-    return builder.result(separator, trace)
+    return builder.result(trace)
 
 
 def _add_line(builder: ObservationBuilder, line: ServiceLine) -> None:
