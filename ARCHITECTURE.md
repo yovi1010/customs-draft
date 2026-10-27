@@ -679,7 +679,7 @@ checks → draft (model and field keys only) · llm ← {extract, hs}; jobs only
    - **CI fails if the score drops against `main`.**
    - The format is in `docs/test-packets.md`.
 3. **Live corpus run** (manual or nightly). Real providers, recordings refreshed, and a score diff report.
-4. **E2E** (Playwright): drop a packet, the draft appears, change a document type, edit a value, export.
+4. **E2E** (Playwright): drop a packet, the draft appears, change a document type, edit a value, export. Built so far: one smoke test (`frontend/smoke`, `uv run poe web-smoke`, in CI): sign in, drop the synthetic `syn-basic-fca`, the worker drafts it from replayed recordings (`tools/e2e_stack.py`, own database `docuai_e2e`), the goods lines and the attention queue show, the XML review opens and the BG415A file downloads.
 
 **Snapshots** are never updated just to make a test pass. A score-report diff has to justify every change to an expected value.
 

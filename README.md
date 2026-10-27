@@ -33,6 +33,8 @@ Every document is read with live provider calls, which cost money (roughly a few
 
 For development without Docker for the app itself: `docker compose up -d db`, then `uv run poe api` and `uv run poe web` in two terminals (http://localhost:5173).
 
+To check the whole path in a browser without provider keys: `uv run poe web-smoke` (needs `docker compose up -d db`; the first time also `cd frontend && npx playwright install chromium`). It signs in, drops a synthetic packet, waits for the draft and downloads the BG415A file, on its own database (`docuai_e2e`, rebuilt each run) with recorded model answers.
+
 Successor to `customs_automation`. That repo stays frozen as a read-only reference until this one passes it on the corpus (milestone M3).
 
 ## How DocuAI decides

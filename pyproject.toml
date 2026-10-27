@@ -63,12 +63,13 @@ web-typecheck = "python tools/run_npm.py run typecheck"
 web-lint = "python tools/run_npm.py run lint"
 web-test = "python tools/run_npm.py run test"
 web-e2e = "python tools/run_npm.py run e2e"
+web-smoke = "python tools/run_npm.py run smoke"
 
 [tool.poe.tasks.gates]
 help = "Run every quality gate"
 sequence = [
     "lint", "format-check", "typecheck", "imports", "file-size", "no-regex", "corpus-check", "api-types-check", "export-labels-check", "test", "test-db",
-    "web-typecheck", "web-lint", "web-test", "web-e2e",
+    "web-typecheck", "web-lint", "web-test", "web-e2e", "web-smoke",
 ]
 
 # ---------------------------------------------------------------- ruff

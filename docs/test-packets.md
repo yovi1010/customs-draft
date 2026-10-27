@@ -72,7 +72,7 @@ corpus/packets/<packet-id>/
 
 `uv run poe corpus` runs every development packet through the production pipeline (`jobs/pipeline.py`) in replay mode and writes `corpus/report.json` (git-ignored: it holds document values).
 - `uv run poe corpus --holdout` scores the holdout packets instead (end of a milestone only).
-- `uv run poe corpus-record` calls the providers and refreshes `recordings/` (needs API keys; recordings are git-ignored like `files/`).
+- `uv run poe corpus-record` calls the providers and refreshes `recordings/` (needs API keys; recordings are git-ignored like `files/`). One exception: the LLM recordings of the synthetic `syn-basic-fca` are committed, because the end-to-end smoke test (`uv run poe web-smoke`) replays them in CI. Commit them again when a prompt change makes them stale (re-record with `uv run poe corpus-synthetic --live --packet syn-basic-fca`).
 - `uv run poe corpus --save-baseline` writes `corpus/baseline.json` (scores only, committed). A later run fails when a packet's field accuracy drops below it.
 - A packet without recordings reports `not_recorded`; it is never scored as zero and never called live by accident.
 

@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "afebe917b469b0240f034a2bf408ca9b2d834141a8baa2fe088d212d50f67568",
+ "request": {
+  "provider": "mistral",
+  "model": "mistral-large-latest",
+  "prompt_hash": "3d5be434563ea6292d8894ed1019495c0436460998e2f28bb5f578f7d681b8a0",
+  "schema_hash": "48d982f3b160d50b85b43efc05ea9cff568835d54b8bb7871c854ec411471fd5",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 32000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\n  \"decimal_separator\": \",\",\n  \"header\": {\n    \"invoice_number\": {\n      \"value\": \"INV-2566\",\n      \"line\": \"p1L1\"\n    },\n    \"invoice_date\": {\n      \"value\": \"2026-09-01\",\n      \"line\": \"p1L2\"\n    },\n    \"currency\": {\n      \"value\": \"EUR\",\n      \"line\": \"p1L6\"\n    },\n    \"total_amount\": {\n      \"value\": \"48,320.00\",\n      \"currency\": \"EUR\",\n      \"line\": \"p1L9\"\n    },\n    \"incoterm\": {\n      \"value\": \"FCA\",\n      \"line\": \"p1L5\"\n    },\n    \"incoterm_place\": {\n      \"value\": \"Istanbul\",\n      \"line\": \"p1L5\"\n    },\n    \"gross_mass\": {\n      \"value\": \"3,570.00\",\n      \"unit\": \"kg\",\n      \"line\": \"p1L10\",\n      \"unit_line\": \"p1L10\"\n    },\n    \"net_mass\": null,\n    \"packages_count\": {\n      \"value\": \"10\",\n      \"line\": \"p1L10\"\n    },\n    \"packages_kind\": {\n      \"value\": \"pallets\",\n      \"line\": \"p1L10\"\n    },\n    \"country_of_origin\": {\n      \"value\": \"Turkey\",\n      \"line\": \"p1L6\"\n    },\n    \"seller_name\": {\n      \"value\": \"Anatolia Polymer Ltd, Organize Sanayi 12, Gebze, Turkey\",\n      \"line\": \"p1L3\"\n    },\n    \"buyer_name\": {\n      \"value\": \"Balkan Trade OOD, bul. Bulgaria 15, Sofia, Bulgaria\",\n      \"line\": \"p1L4\"\n    },\n    \"origin_statement\": null\n  },\n  \"rows\": [\n    {\n      \"lines\": [\"p1L7\"],\n      \"description\": {\n        \"value\": \"Ball valve DN50\",\n        \"line\": \"p1L7\"\n      },\n      \"article_no\": {\n        \"value\": \"BV-50\",\n        \"line\": \"p1L7\"\n      },\n      \"quantity\": {\n        \"value\": \"240.000\",\n        \"unit\": \"PCS\",\n        \"line\": \"p1L7\",\n        \"unit_line\": \"p1L6\"\n      },\n      \"amount\": {\n        \"value\": \"18,240.00\",\n        \"currency\": \"EUR\",\n        \"line\": \"p1L7\"\n      },\n      \"net_mass\": null,\n      \"gross_mass\": null,\n      \"commodity_code\": null,\n      \"origin\": {\n        \"value\": \"Turkey\",\n        \"line\": \"p1L7\"\n      },\n      \"packages_count\": null\n    },\n    {\n      \"lines\": [\"p1L8\"],\n      \"description\": {\n        \"value\": \"Gate valve DN80\",\n        \"line\": \"p1L8\"\n      },\n      \"article_no\": {\n        \"value\": \"GV-80\",\n        \"line\": \"p1L8\"\n      },\n      \"quantity\": {\n        \"value\": \"120.000\",\n        \"unit\": \"PCS\",\n        \"line\": \"p1L8\",\n        \"unit_line\": \"p1L6\"\n      },\n      \"amount\": {\n        \"value\": \"30,080.00\",\n        \"currency\": \"EUR\",\n        \"line\": \"p1L8\"\n      },\n      \"net_mass\": null,\n      \"gross_mass\": null,\n      \"commodity_code\": null,\n      \"origin\": {\n        \"value\": \"Turkey\",\n        \"line\": \"p1L8\"\n      },\n      \"packages_count\": null\n    }\n  ],\n  \"adjustments\": []\n}",
+  "usage": {
+   "input_tokens": 1005,
+   "output_tokens": 890
+  },
+  "finish_reason": "stop"
+ },
+ "recorded_at": "2026-10-20T10:24:25.174264Z"
+}

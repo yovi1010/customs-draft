@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "91136245aaed991e149c6380816d90118216e23a94a66c12dca3987d3213225b",
+ "request": {
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "prompt_hash": "55b83df9517d5225b5d9c190eeae1113f4dc755e9f460018f72f1b942570e62b",
+  "schema_hash": "4c46727b57745c75b764b538ac4f570fa201618d38645657089e17cc97fc8c51",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 4000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\"ranked\":[{\"code\":\"8481804090\",\"reasoning\":\"A ball valve for pipes is classified in heading 8481 as a tap, cock or valve regulating fluid flow by opening or closing an aperture with a ball (P5, P6). The description gives no aircraft use, so the residual 'Other' subheading applies. The aircraft-specific code would apply only if the goods were stated or documented as designed for certain aircraft, as in BTI P9 where the 'not for certain aircraft' wording applies.\",\"sources\":[\"P5\",\"P6\",\"P9\",\"P13\"]}]}",
+  "usage": {
+   "input_tokens": 9611,
+   "output_tokens": 577
+  },
+  "finish_reason": "end_turn"
+ },
+ "recorded_at": "2026-10-19T17:01:24.078936Z"
+}

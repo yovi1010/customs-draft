@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "c474f814af41b6f295354b2fc3290ad435551dad9809a82b5f3ba5d1947850ee",
+ "request": {
+  "provider": "mistral",
+  "model": "mistral-large-latest",
+  "prompt_hash": "9434fd853f331fd1677ddd511530c42e9e8e62727abe7058e9bf09d2ee12526c",
+  "schema_hash": "02d61614c712492b569996e8cf5e98c5c4f8d86583ec9c2c5c18f03c663f9bc4",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 16000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\n    \"decimal_separator\": \".\",\n    \"document_number\": {\n        \"value\": \"F-INV-2566\",\n        \"line\": \"p1L1\"\n    },\n    \"document_date\": null,\n    \"issuer\": null,\n    \"origin\": null,\n    \"invoices\": [\n        {\n            \"value\": \"INV-2566\",\n            \"line\": \"p1L3\"\n        }\n    ],\n    \"amount\": {\n        \"value\": \"850.00\",\n        \"currency\": \"EUR\",\n        \"line\": \"p1L4\"\n    },\n    \"gross_mass\": null,\n    \"packages_count\": null,\n    \"goods\": []\n}",
+  "usage": {
+   "input_tokens": 576,
+   "output_tokens": 156
+  },
+  "finish_reason": "stop"
+ },
+ "recorded_at": "2026-10-17T18:52:21.245937Z"
+}

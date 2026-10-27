@@ -1,7 +1,8 @@
 # The quality gates (CLAUDE.md "Commands") on every push and pull request.
 # Not here: the corpus run (real documents and recordings stay on the developer's machine
 # until anonymised) and the /design screenshots (web-e2e: the approved images are Windows
-# renders, so they are compared locally).
+# renders, so they are compared locally). The end-to-end smoke test (web-smoke) does run: it
+# replays a synthetic packet's committed recordings against this job's Postgres.
 name: gates
 
 on:
@@ -69,3 +70,10 @@ jobs:
           uv run poe web-typecheck
           uv run poe web-lint
           uv run poe web-test
+
+      - name: Browser for the smoke test
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end smoke test
+        run: uv run poe web-smoke

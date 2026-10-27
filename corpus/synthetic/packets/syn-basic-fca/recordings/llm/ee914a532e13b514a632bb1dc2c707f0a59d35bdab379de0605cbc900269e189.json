@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "ee914a532e13b514a632bb1dc2c707f0a59d35bdab379de0605cbc900269e189",
+ "request": {
+  "provider": "mistral",
+  "model": "mistral-large-latest",
+  "prompt_hash": "37dcf77d2e9a3a241ab71273ca1adc767ee8684054f9e2953d96c01cb6b423d8",
+  "schema_hash": "131a4967070255afd0a56e0d757c57d0ffdf18b3e55f04175b3076dd4d844b22",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 32000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\n    \"decimal_separator\": \".\",\n    \"header\": {\n        \"gross_mass\": {\n            \"value\": \"3,570.00\",\n            \"unit\": \"kg\",\n            \"line\": \"p1L5\",\n            \"unit_line\": \"p1L5\"\n        },\n        \"net_mass\": null,\n        \"packages_count\": {\n            \"value\": \"10\",\n            \"line\": \"p1L5\"\n        },\n        \"packages_kind\": {\n            \"value\": \"pallets\",\n            \"line\": \"p1L5\"\n        }\n    },\n    \"rows\": [\n        {\n            \"lines\": [\"p1L3\"],\n            \"description\": {\n                \"value\": \"Ball valve DN50\",\n                \"line\": \"p1L3\"\n            },\n            \"article_no\": {\n                \"value\": \"BV-50\",\n                \"line\": \"p1L3\"\n            },\n            \"quantity\": null,\n            \"net_mass\": {\n                \"value\": \"1,100.00\",\n                \"unit\": \"kg\",\n                \"line\": \"p1L3\",\n                \"unit_line\": \"p1L2\"\n            },\n            \"gross_mass\": {\n                \"value\": \"1,180.00\",\n                \"unit\": \"kg\",\n                \"line\": \"p1L3\",\n                \"unit_line\": \"p1L2\"\n            },\n            \"packages_count\": {\n                \"value\": \"4\",\n                \"line\": \"p1L3\"\n            }\n        },\n        {\n            \"lines\": [\"p1L4\"],\n            \"description\": {\n                \"value\": \"Gate valve DN80\",\n                \"line\": \"p1L4\"\n            },\n            \"article_no\": {\n                \"value\": \"GV-80\",\n                \"line\": \"p1L4\"\n            },\n            \"quantity\": null,\n            \"net_mass\": {\n                \"value\": \"2,250.00\",\n                \"unit\": \"kg\",\n                \"line\": \"p1L4\",\n                \"unit_line\": \"p1L2\"\n            },\n            \"gross_mass\": {\n                \"value\": \"2,390.00\",\n                \"unit\": \"kg\",\n                \"line\": \"p1L4\",\n                \"unit_line\": \"p1L2\"\n            },\n            \"packages_count\": {\n                \"value\": \"6\",\n                \"line\": \"p1L4\"\n            }\n        }\n    ]\n}",
+  "usage": {
+   "input_tokens": 666,
+   "output_tokens": 546
+  },
+  "finish_reason": "stop"
+ },
+ "recorded_at": "2026-10-17T18:52:26.952059Z"
+}
