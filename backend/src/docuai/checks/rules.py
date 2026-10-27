@@ -37,6 +37,7 @@ from docuai.checks.documents import (
     required_document_missing,
     statement_not_a_declaration,
 )
+from docuai.checks.plausibility import gross_mass_implausible, packages_implausible
 from docuai.checks.services import place_unknown, route_across_entry
 from docuai.checks.tariff import (
     code_incomplete,
@@ -317,4 +318,6 @@ RULES: tuple[Rule, ...] = (
     Rule("CIT-01", Severity.CHECK, (), value_not_on_cited_line),
     Rule("NUM-01", Severity.CHECK, (), number_reads_two_ways),
     Rule("MASS-04", Severity.CHECK, _MASS_FIELDS, mass_unit_unread),
+    Rule("MASS-05", Severity.CHECK, ("header.gross_mass_kg",), gross_mass_implausible),
+    Rule("PKG-03", Severity.CHECK, ("header.packages_count",), packages_implausible),
 )

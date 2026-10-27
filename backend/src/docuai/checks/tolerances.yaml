@@ -35,5 +35,18 @@ rules:
     codes: ["200", "215", "218", "219", "220", "223", "225", "228", "229", "240", "250",
             "300", "315", "318", "319", "320", "323", "325", "328", "329", "340", "350"]
     measure_types: ["142"]
+  MASS-05:  # a document's gross mass is implausible on its face: above what its transport
+            # carries (a road train's payload; a freighter aircraft's), or a whole number shaped
+            # like a commodity code (8 or 10 digits from chapter 01-97), or a code of the packet
+    document_types: [packing_list, cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill,
+                     commercial_invoice, proforma_invoice]
+    maximum: {cmr: "50000", air_waybill: "150000"}
+    code_digits: [8, 10]
+  PKG-03:  # a document's package count is implausible on its face: its packages would weigh
+           # less than `per_package` kg each, it equals the gross mass (one read for the other),
+           # or it is shaped like a commodity code (as MASS-05)
+    document_types: [packing_list, cmr, bill_of_lading, sea_waybill, air_waybill, rail_waybill]
+    per_package: "1"
+    code_digits: [8, 10]
   LINE-01:  # documents whose rows should each describe a goods line
     document_types: [packing_list]

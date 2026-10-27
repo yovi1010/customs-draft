@@ -414,10 +414,12 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 |---|---|
 | `PKG-01` | Package count disagrees across packing list / CMR / B/L |
 | `PKG-02` | Package kind missing or not mappable to CL017 |
+| `PKG-03` | A document's package count is implausible on its face: its packages would weigh under `per_package` kg each, it equals its gross mass, or it is shaped like a commodity code (check) |
 | `MASS-01` | Gross mass disagrees across documents (tolerance 2%) |
 | `MASS-02` | Net mass > gross mass (line or total) |
 | `MASS-03` | Σ line gross ≠ header gross (BG rule RBG022) |
 | `MASS-04` | A mass is printed in a unit the lexicon can't read; it is never used as kilograms, the printed value is shown on its field |
+| `MASS-05` | A document's gross mass is implausible on its face: above what its transport carries (`maximum` per document type), or a whole number shaped like a commodity code, or equal to a code printed in the packet (check) |
 | `VAL-01` | Σ line amounts ≠ invoice total (per invoice when several invoices each print one) |
 | `VAL-02` | Currency differs across invoice lines/totals |
 | `INC-01` | Incoterm requires freight/insurance addition (EXW, FCA, FAS, FOB…) and no amount is present |

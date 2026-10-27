@@ -36,6 +36,23 @@
 - **Silent errors stay high, even with Haiku: 44 of 293 values.** These are wrong values that aren't marked for a check. Several are implausible on their face, such as a package count of 1 920 001, or a gross mass that is an HS code (89429090). A plausibility check would catch them.
 - **The remaining gap to LlamaExtract** is in consignee names and gross mass.
 
+### Plausibility checks (MASS-05, PKG-03), re-scored from the recordings
+
+Two check-severity rules, with their limits in `checks/tolerances.yaml`:
+- **MASS-05**: a gross mass above what the document's transport carries (CMR 50 t, air waybill 150 t), or a whole number shaped like a commodity code (8 or 10 digits from chapter 01–97), or equal to a code printed in the packet.
+- **PKG-03**: packages that would weigh under 1 kg each, a count equal to the gross mass (both fields are flagged), or a count shaped like a code.
+
+| Variant | Silent errors before → after (76 reviewed CMRs, 293 values) | All 98 CMRs (381 values) | Correct values newly flagged |
+|---|---|---|---|
+| Default (Mistral OCR) | 90 → 86 | 96 → 91 | 0 |
+| Haiku page reading | 44 → 37 | 59 → 50 | 2 |
+
+- **Caught with Haiku:** 1 920 001 packages (twice), 84 930 and 10 000 packages, the HS code 89429090 read as the gross mass, 100 000 kg and 55 020 kg (5 500) on a CMR, and an 18 kg mass next to 18 packages.
+- **The 2 false flags** are the other half of "count equals mass": 10 000 kg next to 10 000 packages, and 18 packages next to 18 kg. Both fields are flagged because the rule can't tell which one was misread.
+- **Not caught:** plausible-looking misreads (packages 264 for 33, 42 for 1; masses 1 355 for 1 655, 6 177 for 6 777). Only a second document (PKG-01, MASS-01) or a re-read can catch these.
+- Two correct CMR masses (243 617 kg and 311 716 kg) are above the 50 t truck limit. They were already flagged for other reasons, so the rule added no false flag there. On other packets they would be flagged.
+- Corpus and synthetic corpus: unchanged (0.917 and 0.996; same findings).
+
 ## First holdout run
 
 Command: `uv run poe corpus --holdout --live`. These are 3 packets never used for tuning. Run on `main` plus the fix that stops invalid answers from being cached.

@@ -83,7 +83,7 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
   - a quantity in a packaging unit (bags, pallets) is the row's package count;
   - an origin stated once for all goods applies to every row.
 - **Shipment totals** ([derived.py](backend/src/docuai/draft/derived.py)): when the documents for the gross mass are partial (one packing list per container), the header totals are their sum. A header total no document gives is the sum of the lines.
-- **Checks:** net mass above gross mass (MASS-02), gross mass differing between documents by more than 2% (MASS-01), lines not adding up to the header gross mass (MASS-03, Bulgarian rule RBG022), package counts differing (PKG-01). Tolerances: [tolerances.yaml](backend/src/docuai/checks/tolerances.yaml).
+- **Checks:** net mass above gross mass (MASS-02), gross mass differing between documents by more than 2% (MASS-01), lines not adding up to the header gross mass (MASS-03, Bulgarian rule RBG022), package counts differing (PKG-01), and numbers that are wrong on their face (MASS-05, PKG-03: a mass a truck can't carry, more packages than kilograms, a count equal to the mass, a number shaped like a commodity code; checks, never blocking). Tolerances: [tolerances.yaml](backend/src/docuai/checks/tolerances.yaml).
 
 ### Origin
 
