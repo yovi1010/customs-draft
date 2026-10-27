@@ -1,0 +1,32 @@
+# Row matching (draft/matching.py, ARCHITECTURE.md §7). Data, not code: tune on the corpus.
+version: 1
+# Trigram similarity of the descriptions below which a description says nothing (an equal
+# article number still matches). Not higher: the real corpus has correct matches at 0.24
+# (a packing list printing the brand "STYROPEK BF 295 (800kg SS)" for the invoice's
+# "Expandable Polystyrene BF295", decided by the equal net mass) and at 0.27 (BF395M, by
+# the description alone). Ties are the danger, and the margin below handles them.
+min_description: 0.2
+# A row goes to the best line only when it beats the second best by this much; a tie
+# (three invoice grades, one packing-list wording) stays unmatched and LINE-01 says so.
+# The smallest correct margin in the corpus is 0.04.
+margin: 0.03
+# A row whose description starts with one of these word sequences is a total or a
+# packaging note, never a goods row: it is never matched to a line. Compared folded (case,
+# accents and punctuation ignored); "#" stands for any number.
+total_like:
+  - [total]
+  - [totals]
+  - [grand, total]
+  - [sub, total]
+  - [subtotal]
+  - [sum]
+  - ["on", "#", pallets]
+  - ["on", "#", pallet]
+  - [loaded, "on", "#", pallets]
+  - [toplam]        # tr
+  - [genel, toplam] # tr
+  - [gesamt]        # de
+  - [summe]         # de
+  - [общо]          # bg
+  - [всичко]        # bg
+  - [итого]         # ru
