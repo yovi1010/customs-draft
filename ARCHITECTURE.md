@@ -416,7 +416,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `MASS-01` | Gross mass disagrees across documents (tolerance 2%) |
 | `MASS-02` | Net mass > gross mass (line or total) |
 | `MASS-03` | Σ line gross ≠ header gross (BG rule RBG022) |
-| `VAL-01` | Σ line amounts ≠ invoice total |
+| `VAL-01` | Σ line amounts ≠ invoice total (per invoice when several invoices each print one) |
 | `VAL-02` | Currency differs across invoice lines/totals |
 | `INC-01` | Incoterm requires freight/insurance addition (EXW, FCA, FAS, FOB…) and no amount is present |
 | `SVC-01` | A carriage from outside the Union to a place inside it was added to the customs value in full (the part after the border can't be told yet) |

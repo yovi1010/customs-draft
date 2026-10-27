@@ -24,15 +24,16 @@ export function ledgerRows(
   const rows: LedgerRow[] = [
     {
       label: t("workspace.value.itemPrice"),
-      amount: formatMoney(line.item_price, valuation.invoice_currency, locale),
+      amount: formatMoney(line.item_price, line.currency, locale),
     },
   ];
-  if (valuation.invoice_currency !== national && valuation.rate) {
+  // A line is priced in its own invoice's currency: a packet may hold a USD and a EUR invoice.
+  if (line.currency !== national && line.rate) {
     rows.push({
       label: t("workspace.value.rate"),
-      amount: `1${NBSP}${national} = ${formatNumber(valuation.rate.per_eur, locale)}${NBSP}${valuation.invoice_currency}`,
-      ...(valuation.rate.published_on && {
-        note: t("workspace.value.rateSource", { date: formatDate(valuation.rate.published_on, locale) }),
+      amount: `1${NBSP}${national} = ${formatNumber(line.rate.per_eur, locale)}${NBSP}${line.currency}`,
+      ...(line.rate.published_on && {
+        note: t("workspace.value.rateSource", { date: formatDate(line.rate.published_on, locale) }),
       }),
     });
     rows.push({

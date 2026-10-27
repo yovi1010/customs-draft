@@ -556,6 +556,8 @@ export interface components {
             amount: string | null;
             /** Commodity Code */
             commodity_code: string | null;
+            /** Currency */
+            currency?: string | null;
             /** Customs Value */
             customs_value?: string | null;
             /** Description */
@@ -967,6 +969,8 @@ export interface components {
              * @default []
              */
             additions: components["schemas"]["Addition"][];
+            /** Currency */
+            currency: string;
             /** Customs Value */
             customs_value: string;
             /** Item Price */
@@ -975,6 +979,7 @@ export interface components {
             item_price_national: string;
             /** Line Key */
             line_key: string;
+            rate: components["schemas"]["ExchangeRate"] | null;
             /** Statistical Value */
             statistical_value: string;
         };

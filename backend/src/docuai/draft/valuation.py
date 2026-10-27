@@ -96,7 +96,9 @@ class LineValue(_Frozen):
     """The value ledger of one line: item price, additions, customs and statistical value."""
 
     line_key: str
-    item_price: Decimal  # invoice currency, after invoice deductions
+    item_price: Decimal  # in ``currency``, after invoice deductions
+    currency: str  # the currency of the line's own invoice (draft/currency.py)
+    rate: ExchangeRate | None  # that currency's customs rate; None for the national currency
     item_price_national: Decimal
     additions: tuple[Addition, ...] = ()
     customs_value: Decimal  # national currency
@@ -106,7 +108,7 @@ class LineValue(_Frozen):
 class Valuation(_Frozen):
     method: str
     currency: str  # national currency
-    invoice_currency: str
+    invoice_currency: str  # the header's; a line of another invoice has its own (LineValue)
     rate: ExchangeRate | None  # the invoice currency's customs rate
     incoterm: str | None
     missing_rates: tuple[str, ...] = ()  # currencies needed without a rate (VAL-03)

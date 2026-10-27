@@ -180,8 +180,8 @@ def _value_table(state: DraftState, t: Callable[[str], str]) -> Table:
             (
                 str(numbers.get(value.line_key, "")),
                 value.item_price,
-                valuation.invoice_currency if valuation is not None else None,
-                valuation.rate.per_eur if valuation is not None and valuation.rate else None,
+                value.currency,
+                value.rate.per_eur if value.rate is not None else None,
                 value.item_price_national,
                 added["freight"] or None,
                 added["insurance"] or None,

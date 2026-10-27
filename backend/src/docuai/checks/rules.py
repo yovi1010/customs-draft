@@ -36,6 +36,7 @@ from docuai.checks.tariff import (
     rate_missing,
     supplementary_missing,
 )
+from docuai.draft.currency import invoice_totals, line_currencies
 from docuai.draft.document_types import load_document_types
 from docuai.draft.findings import CommandTemplate, Finding, Severity
 from docuai.draft.model import OutcomeStatus
@@ -77,29 +78,76 @@ def net_exceeds_gross(rule: Rule, data: CheckInput) -> Iterator[Finding]:
 
 
 def line_amounts_vs_total(rule: Rule, data: CheckInput) -> Iterator[Finding]:
-    """VAL-01: the sum of line amounts differs from the invoice total."""
+    """VAL-01: the sum of line amounts differs from the invoice total.
+
+    With several invoices that each print a total, each invoice's lines are compared with
+    its own total, in its own currency; otherwise all lines with the header total.
+    """
+    lines = data.draft.lines
+    sources = list(dict.fromkeys(ln.source_document_id for ln in lines if ln.source_document_id))
+    totals = invoice_totals(data.draft)
+    if len(sources) > 1 and all(s in totals for s in sources):
+        currencies = line_currencies(data.draft)
+        for source in sources:
+            own = [ln for ln in lines if ln.source_document_id == source]
+            total, observation_ids = totals[source]
+            yield from _compare(
+                rule,
+                data,
+                [decimal(ln.fields.get("amount")) for ln in own],
+                total,
+                currencies.get(own[0].line_key) or "",
+                (f"documents[{source}]", "header.invoice_total"),
+                observation_ids,
+            )
+        return
     total_field = data.draft.header.get("invoice_total")
-    total = decimal(total_field)
-    amounts = [decimal(line.fields.get("amount")) for line in data.draft.lines]
-    if total is None or not amounts or any(a is None for a in amounts):
+    header_total = decimal(total_field)
+    if header_total is None:
+        return
+    currency = data.draft.header.get("invoice_currency")
+    yield from _compare(
+        rule,
+        data,
+        [decimal(ln.fields.get("amount")) for ln in lines],
+        header_total,
+        str(currency.value) if currency and currency.value else "",
+        ("header.invoice_total",),
+        ids(total_field),
+    )
+
+
+def _compare(
+    rule: Rule,
+    data: CheckInput,
+    amounts: list[Decimal | None],
+    total: Decimal,
+    currency: str,
+    targets: tuple[str, ...],
+    observation_ids: tuple[str, ...],
+) -> Iterator[Finding]:
+    if not amounts or any(a is None for a in amounts):
         return
     line_sum = sum((a for a in amounts if a is not None), Decimal(0))
     if data.tolerances.for_rule(rule.rule_id).allows(line_sum, total):
         return
-    currency = data.draft.header.get("invoice_currency")
     yield Finding(
         rule_id=rule.rule_id,
         severity=rule.severity,
-        targets=("header.invoice_total",),
-        observation_ids=ids(total_field),
+        targets=targets,
+        observation_ids=observation_ids,
         message_key=rule.message_key,
         params={
             "sum": str(line_sum),
             "total": str(total),
             "difference": str(line_sum - total),
-            "currency": str(currency.value) if currency and currency.value else "",
+            "currency": currency,
         },
-        actions=actions("header.invoice_total"),
+        actions=(
+            actions(targets[0])
+            if targets[0].startswith("header.")
+            else (CommandTemplate(kind="AcceptFinding", target=targets[0], label_key=KEEP_AS_IS),)
+        ),
         impact=abs(line_sum - total),
     )
 
