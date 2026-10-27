@@ -413,6 +413,26 @@ test("while files are read, each shows its progress", async () => {
   expect(screen.getByText("reading…")).toBeInTheDocument();
 });
 
+test("a document read again after a type change shows as reading", async () => {
+  const view = structuredClone(VIEW) as PacketView;
+  view.reading_documents = view.state.documents.map((document) => document.document_id);
+  stub();
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    const json = (body: unknown) => new Response(JSON.stringify(body), { headers: { "content-type": "application/json" } });
+    if (path === "/api/auth/me") return json({ username: "broker", role: "admin", locale: "en" });
+    if (path === "/api/meta") return json(META);
+    if (path === "/api/packets/pkt-1") return json(view);
+    return new Response(null, { status: 404 });
+  });  // prettier-ignore
+  renderWorkspace();
+  expect(await screen.findByText("Reading the documents…")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /1 document/ }));
+  const list = screen.getByRole("dialog", { name: "Documents" });
+  expect(within(list).getByText("Reading…")).toBeInTheDocument();
+  expect(within(list).getByRole("combobox", { name: "Change document type" })).toBeDisabled();
+});
+
 test("a disagreement lists each document's reading, and field names show as labels", async () => {
   const view = structuredClone(VIEW) as PacketView;
   view.state.findings = [{

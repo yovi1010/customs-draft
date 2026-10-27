@@ -13,15 +13,18 @@ from docuai.draft.precedence import load_precedence
 from docuai.facts.observations import Observation
 from docuai.projection.project import ProjectionInputs, project
 
+# Read by the invoice extractor: a type command keeps only its new type's extractor's facts.
+INVOICE = "extract_invoice"
+
 
 def invoice(document_id: str, number: str, date: str, total: str) -> tuple[Observation, ...]:
     return (
-        obs(document_id, "document.number", number),
-        obs(document_id, "document.date", date),
-        obs(document_id, "header.invoice_total", total),
-        obs(document_id, "row.description", "PVC granules S-70", row_number=1),
-        obs(document_id, "row.amount", total, row_number=1),
-        obs(document_id, "row.net_mass_kg", "10.000,00", row_number=1),
+        obs(document_id, "document.number", number, extractor=INVOICE),
+        obs(document_id, "document.date", date, extractor=INVOICE),
+        obs(document_id, "header.invoice_total", total, extractor=INVOICE),
+        obs(document_id, "row.description", "PVC granules S-70", row_number=1, extractor=INVOICE),
+        obs(document_id, "row.amount", total, row_number=1, extractor=INVOICE),
+        obs(document_id, "row.net_mass_kg", "10.000,00", row_number=1, extractor=INVOICE),
     )
 
 

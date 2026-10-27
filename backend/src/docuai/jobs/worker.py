@@ -17,9 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from docuai.core.settings import get_settings
 from docuai.db.engine import get_sessionmaker
 from docuai.db.stage_cache import DbRecorder
+from docuai.jobs.pipeline import PipelineDeps
 from docuai.jobs.process import mark_failed, process_packet
 from docuai.jobs.providers import build_deps
 from docuai.jobs.queue import ClaimedJob, claim, complete, fail, heartbeat
+from docuai.jobs.reextract import mark_document_failed, reextract_document
 
 logger = logging.getLogger("docuai.worker")
 
@@ -81,15 +83,39 @@ async def _work(
                 retry_after=timedelta(seconds=30 * job.attempts),
             )  # fmt: skip
         logger.warning("job %d failed (%s): %s", job.job_id, outcome, exc)
-        if outcome == "failed" and job.packet_id is not None:  # the user must not wait forever
+        if outcome == "failed":  # the user must not wait forever
             async with sessions() as db:
-                await mark_failed(
-                    db, company_id=job.company_id, packet_id=job.packet_id, error=error
-                )
+                await give_up(db, job, error)
     finally:
         beats.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await beats
+
+
+async def run_job(db: AsyncSession, deps: PipelineDeps, job: ClaimedJob) -> None:
+    """Run one claimed job's stage."""
+    if job.packet_id is None:
+        return
+    if job.stage == "process_packet":
+        await process_packet(db, deps, company_id=job.company_id, packet_id=job.packet_id)
+    elif job.document_id is not None and job.doc_type is not None:
+        await reextract_document(
+            db, deps, company_id=job.company_id, packet_id=job.packet_id,
+            document_id=job.document_id, doc_type=job.doc_type,
+        )  # fmt: skip
+
+
+async def give_up(db: AsyncSession, job: ClaimedJob, error: str) -> None:
+    """A job failed for good: what it was reading is marked failed, with the reason."""
+    if job.packet_id is None:
+        return
+    if job.stage == "process_packet":
+        await mark_failed(db, company_id=job.company_id, packet_id=job.packet_id, error=error)
+    elif job.document_id is not None:
+        await mark_document_failed(
+            db, company_id=job.company_id, packet_id=job.packet_id,
+            document_id=job.document_id, error=error,
+        )  # fmt: skip
 
 
 async def _main() -> None:
@@ -97,15 +123,13 @@ async def _main() -> None:
     sessions = get_sessionmaker()
 
     async def handle(db: AsyncSession, job: ClaimedJob) -> None:
-        if job.packet_id is None:
-            return
         deps = build_deps(
             settings,
             recorder=DbRecorder(sessions, job.company_id),  # the company's stage cache (§8)
             mode=settings.recording_mode,
             storage_root=settings.storage_root,
         )
-        await process_packet(db, deps, company_id=job.company_id, packet_id=job.packet_id)
+        await run_job(db, deps, job)
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()

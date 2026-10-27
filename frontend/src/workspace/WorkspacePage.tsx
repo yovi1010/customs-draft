@@ -124,6 +124,8 @@ export function WorkspacePage() {
   const processing = view.packet.status === "processing";
   const failed = view.packet.status === "failed";
   const files = view.files ?? [];
+  // Documents read again after a type change (ARCHITECTURE.md §5.2).
+  const reading = new Set(view.reading_documents ?? []);
   const fileState = (status: string): FileProgressState =>
     status === "unreadable" || status === "failed"
       ? status
@@ -147,7 +149,13 @@ export function WorkspacePage() {
       docType: document.doc_type,
       firstPage: first,
       lastPage: last,
-      state: document.excluded ? "excluded" : document.error ? "failed" : "ready",
+      state: reading.has(document.document_id)
+        ? "processing"
+        : document.excluded
+          ? "excluded"
+          : document.error
+            ? "failed"
+            : "ready",
       filename: filenames.get(shaOf(document.document_id)) ?? "",
       ...(role ? { role } : {}),
     };
@@ -357,7 +365,7 @@ export function WorkspacePage() {
       )}
 
       <section className={styles.draft} aria-label={view.packet.name}>
-        {processing && <Banner kind="info">{t("workspace.processing")}</Banner>}
+        {(processing || reading.size > 0) && <Banner kind="info">{t("workspace.processing")}</Banner>}
         {failed && <Banner kind="blocker">{t("workspace.failed")}</Banner>}
         {processing && files.length > 0 && (
           <FileProgress

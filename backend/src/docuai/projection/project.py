@@ -27,7 +27,12 @@ from docuai.draft.derived import (
     header_totals_from_lines,
     sum_partial_documents,
 )
-from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
+from docuai.draft.documents import (
+    DocumentInfo,
+    current_observations,
+    effective_commands,
+    resolve_documents,
+)
 from docuai.draft.duplicates import mark_duplicates
 from docuai.draft.duty import DutyRules, estimate_duty, further_measures, load_duty_rules
 from docuai.draft.findings import Finding
@@ -89,30 +94,29 @@ class ProjectionInputs(BaseModel):
 def project(inputs: ProjectionInputs) -> DraftState:
     commands = effective_commands(inputs.commands)
     documents, document_outcomes = resolve_documents(inputs.documents, commands)
+    observations = current_observations(inputs.observations, documents, inputs.commands)
     typed = {
         path.document_id
         for c in commands
         if isinstance(c, SetDocumentType) and isinstance(path := c.path, DocumentPath)
     }
-    documents = mark_upstream(documents, inputs.observations, typed)
-    documents = mark_duplicates(documents, inputs.observations, inputs.documents, typed)
-    slots = build_slots(inputs.observations, inputs.documents, documents, inputs.memory)
+    documents = mark_upstream(documents, observations, typed)
+    documents = mark_duplicates(documents, observations, inputs.documents, typed)
+    slots = build_slots(observations, inputs.documents, documents, inputs.memory)
     machine = header_totals_from_lines(
         sum_partial_documents(machine_draft(slots, inputs.precedence))
     )
     machine = allocate_deductions(
         apply_template(machine, inputs.template),
-        inputs.observations,
+        observations,
         inputs.documents,
     )
     machine = complete_codes(machine, inputs.code_lookups)
     machine = fill_suggested_codes(machine, inputs.hs_suggestions)
     machine = derive_supplementary(machine, inputs.supplementary_units, inputs.supplementary_rules)
-    statements = origin_statements(inputs.observations, inputs.origin_proof_rules)
-    supporting = supporting_documents(inputs.observations, inputs.documents, documents, statements)
-    charges = service_charges(
-        inputs.observations, inputs.documents, documents, inputs.service_rules
-    )
+    statements = origin_statements(observations, inputs.origin_proof_rules)
+    supporting = supporting_documents(observations, inputs.documents, documents, statements)
+    charges = service_charges(observations, inputs.documents, documents, inputs.service_rules)
     machine = machine.model_copy(
         update={
             "supporting_documents": supporting,

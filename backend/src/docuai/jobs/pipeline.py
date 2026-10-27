@@ -33,7 +33,7 @@ from docuai.extract.packing_list import extract_packing_list
 from docuai.extract.segment import segment_file
 from docuai.extract.services import extract_services
 from docuai.extract.transport import extract_transport
-from docuai.facts.layout import Page
+from docuai.facts.layout import IngestedFile, Page
 from docuai.facts.observations import Observation
 from docuai.hs.knowledge import KnowledgeSearch
 from docuai.ingest.ocr import OcrProvider, apply_ocr
@@ -208,10 +208,74 @@ async def run_packet(
     )
 
 
+class DocumentRead(BaseModel):
+    """One document read by the extractor its type uses (none for an unextracted type)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    document: DocumentRun
+    observations: tuple[Observation, ...] = ()
+    traces: tuple[CallTrace, ...] = ()
+    problems: tuple[str, ...] = ()
+    missing_recordings: int = 0
+
+
+async def read_document(
+    document: DocumentPages, name: str, deps: PipelineDeps, type_confidence: Decimal
+) -> DocumentRead:
+    """Extract one document; a failure is its ``error`` (DOC-05), never an exception (§8)."""
+    extractor_name = load_document_types().extractor(document.doc_type)
+    extractor = EXTRACTORS.get(extractor_name) if extractor_name else None
+    result: ExtractionResult | None = None
+    error: str | None = None
+    problems: list[str] = []
+    missing = 0
+    if extractor is not None:
+        try:
+            role = deps.services if extractor_name in SERVICES_ROLE else deps.extract
+            result = await extractor(document, role.client, role.model)
+        except RecordingMissingError:
+            missing += 1
+            problems.append(f"{name} {document.document_id}: no recording")
+        except (ProviderError, StructuredOutputError) as exc:
+            error = str(exc)
+        except Exception as exc:  # the document fails, the file's others go on (§8)
+            logger.exception("reading %s %s failed", name, document.document_id)
+            error = f"{type(exc).__name__}: {exc}"
+    if error is not None:
+        problems.append(f"{name} {document.document_id}: {error}")
+    if result is not None:
+        problems.extend(f"{name}: {p}" for p in result.problems)
+    return DocumentRead(
+        document=DocumentRun(
+            info=DocumentInfo(
+                document_id=document.document_id,
+                doc_type=document.doc_type,
+                decimal_separator=result.decimal_separator if result else None,
+                error=error,
+            ),
+            filename=name,
+            pages=(document.pages[0].number, document.pages[-1].number),
+            type_confidence=type_confidence,
+            extractor_version=result.extractor_version if result else None,
+            call_id=result.trace.call_id if result else None,
+        ),
+        observations=result.observations if result else (),
+        traces=(result.trace,) if result else (),
+        problems=tuple(problems),
+        missing_recordings=missing,
+    )
+
+
+async def read_pages(name: str, data: bytes, deps: PipelineDeps) -> IngestedFile:
+    """A file's pages and layout lines, OCR included (the OCR call replays from the cache)."""
+    ingested = await ingest_file(data, name, deps.storage)
+    return await apply_ocr(ingested, data, deps.ocr)
+
+
 async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
     try:
-        ingested = await ingest_file(data, name, deps.storage)
-        ingested = await apply_ocr(ingested, data, deps.ocr)
+        ingested = await read_pages(name, data, deps)
         segmentation = await segment_file(ingested, deps.segment.client, deps.segment.model)
     except RecordingMissingError:
         return _FileRun(problems=(f"{name}: no recording",), missing_recordings=1)
@@ -224,51 +288,18 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
         reason = f"{type(exc).__name__}: {exc}"
         return _FileRun(problems=(f"{name}: {reason}",), failed=reason)
 
-    types = load_document_types()
     documents: list[DocumentRun] = []
     observations: list[Observation] = []
     traces = [segmentation.trace] if segmentation.trace else []
     problems = [f"{name}: {p}" for p in segmentation.problems]
     missing = 0
     for segment in segmentation.segments:
-        document = segment.document
-        extractor_name = types.extractor(document.doc_type)
-        extractor = EXTRACTORS.get(extractor_name) if extractor_name else None
-        result: ExtractionResult | None = None
-        error: str | None = None
-        if extractor is not None:
-            try:
-                role = deps.services if extractor_name in SERVICES_ROLE else deps.extract
-                result = await extractor(document, role.client, role.model)
-            except RecordingMissingError:
-                missing += 1
-                problems.append(f"{name} {document.document_id}: no recording")
-            except (ProviderError, StructuredOutputError) as exc:
-                error = str(exc)
-            except Exception as exc:  # the document fails, the file's others go on (§8)
-                logger.exception("reading %s %s failed", name, document.document_id)
-                error = f"{type(exc).__name__}: {exc}"
-        if error is not None:
-            problems.append(f"{name} {document.document_id}: {error}")
-        if result is not None:
-            observations.extend(result.observations)
-            traces.append(result.trace)
-            problems.extend(f"{name}: {p}" for p in result.problems)
-        documents.append(
-            DocumentRun(
-                info=DocumentInfo(
-                    document_id=document.document_id,
-                    doc_type=document.doc_type,
-                    decimal_separator=result.decimal_separator if result else None,
-                    error=error,
-                ),
-                filename=name,
-                pages=(document.pages[0].number, document.pages[-1].number),
-                type_confidence=segment.type_confidence,
-                extractor_version=result.extractor_version if result else None,
-                call_id=result.trace.call_id if result else None,
-            )
-        )
+        read = await read_document(segment.document, name, deps, segment.type_confidence)
+        documents.append(read.document)
+        observations.extend(read.observations)
+        traces.extend(read.traces)
+        problems.extend(read.problems)
+        missing += read.missing_recordings
     return _FileRun(
         documents=tuple(documents),
         observations=tuple(observations),

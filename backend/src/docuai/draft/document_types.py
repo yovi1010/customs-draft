@@ -35,6 +35,11 @@ class DocumentTypes(BaseModel):
         found = self.types.get(doc_type)
         return found.extractor if found else None
 
+    def reads_with(self, doc_type: str, extractor: str) -> bool:
+        """Whether ``extractor`` (an observation's, without version) reads this type."""
+        name = self.extractor(doc_type)
+        return name is not None and name.partition(".")[0] == extractor
+
 
 @lru_cache(maxsize=1)
 def load_document_types() -> DocumentTypes:

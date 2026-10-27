@@ -366,6 +366,7 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 - **Durability.** A crash or restart re-claims expired leases. Nothing lives only in process memory.
 - **Events.** Stage completions `NOTIFY` the API, which pushes SSE events (`document.*`, `draft.updated{version}`, `findings.updated`, `hs.suggested`) to the browser. The browser never polls.
 - **Re-projection.** After every stage completion and every command, the draft is projected again and a version bumped.
+- **A type change re-reads one document.** A `SetDocumentType` whose new type has an extractor marks the document `processing` (the workspace shows it as reading) and queues an `extract_document` job (`jobs/reextract.py`). The job reads the stored file's pages again (the OCR call replays from the cache; segmentation is not repeated), extracts the document's page range with the new type's extractor and saves the new observations next to the old ones. A document a type command ever targeted uses only the observations of the extractor its current type reads with (`draft/documents.py`), so a `Revert` goes back to the first reading without another job.
 
 ### 8.1 Reading documents: text layer, OCR and handwriting
 - **Native PDFs:** use the text layer via PDFium (pypdfium2). It gives exact text and character coordinates for free, so no OCR is needed.

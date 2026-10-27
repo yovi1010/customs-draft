@@ -12,8 +12,10 @@ from docuai.draft.commands import (
     SetDocumentType,
     SupersedeDocument,
 )
+from docuai.draft.document_types import load_document_types
 from docuai.draft.model import ActiveDocument, CommandOutcome, OutcomeStatus
 from docuai.draft.paths import DocumentPath
+from docuai.facts.observations import Observation
 
 
 class DocumentInfo(BaseModel):
@@ -74,4 +76,27 @@ def resolve_documents(
 def _outcome(command: Command, status: OutcomeStatus) -> CommandOutcome:
     return CommandOutcome(
         command_id=command.command_id, kind=command.kind, target=command.target, status=status
+    )
+
+
+def current_observations(
+    observations: Iterable[Observation],
+    active: Iterable[ActiveDocument],
+    commands: Iterable[Command],
+) -> tuple[Observation, ...]:
+    """A document whose type a command ever set (reverted or not) uses only the observations
+    of the extractor its current type reads with: a re-read writes new observations next to
+    the old ones (§3 rule 1), and the old type's stay facts, unused. Other documents use all."""
+    retyped = {
+        path.document_id
+        for c in commands
+        if isinstance(c, SetDocumentType) and isinstance(path := c.path, DocumentPath)
+    }
+    types = load_document_types()
+    doc_type = {doc.document_id: doc.doc_type for doc in active}
+    return tuple(
+        o
+        for o in observations
+        if (document_id := o.source.document_id) not in retyped
+        or (document_id in doc_type and types.reads_with(doc_type[document_id], o.extractor))
     )

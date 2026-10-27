@@ -1141,6 +1141,11 @@ export interface components {
             files: components["schemas"]["FileSummary"][];
             packet: components["schemas"]["PacketSummary"];
             preparation: components["schemas"]["Preparation"];
+            /**
+             * Reading Documents
+             * @default []
+             */
+            reading_documents: string[];
             state: components["schemas"]["DraftState"];
         };
         /** Preparation */

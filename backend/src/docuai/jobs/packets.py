@@ -32,6 +32,7 @@ from docuai.jobs.memory import load_memory, remember
 from docuai.jobs.preparation import load_preparation
 from docuai.jobs.providers import knowledge, llm_role
 from docuai.jobs.queue import enqueue
+from docuai.jobs.reextract import queue_reextract, reading_documents
 from docuai.jobs.store import (
     PacketSummary,
     add_file,
@@ -69,6 +70,7 @@ class PacketView(BaseModel):
     state: DraftState
     preparation: Preparation
     files: tuple[FileSummary, ...] = ()
+    reading_documents: tuple[str, ...] = ()  # re-read after a type change (§5.2): "reading"
 
 
 class CommandRequest(BaseModel):
@@ -173,6 +175,7 @@ async def view_packet(db: AsyncSession, *, company_id: str, packet_id: str) -> P
         .order_by(File.created_at, File.filename)
     )
     return PacketView(
+        reading_documents=await reading_documents(db, company_id=company_id, packet_id=packet_id),
         files=tuple(
             FileSummary(sha256=f.sha256, filename=f.filename, status=f.status) for f in files
         ),
@@ -208,6 +211,7 @@ async def apply_command(
     )
     _ = command.path  # raises ValueError for an unknown or malformed target
     await append_command(db, company_id=company_id, command=command)
+    await queue_reextract(db, company_id=company_id, command=command)  # a type change re-reads
     data = await load_projection_data(db, company_id, packet_id)
     await remember(
         db,
