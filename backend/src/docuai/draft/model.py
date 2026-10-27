@@ -131,11 +131,18 @@ class ActiveDocument(_Frozen):
     excluded: bool = False
     superseded_by: str | None = None
     upstream_of: str | None = None  # an earlier purchase in the chain (draft/upstream.py)
+    duplicate_of: str | None = None  # the same document again, not used (draft/duplicates.py)
+    same_number_as: str | None = None  # another document of its type with its number, still used
     error: str | None = None  # reading it failed, so it gave no values (DOC-05)
 
     @property
     def usable(self) -> bool:
-        return not self.excluded and self.superseded_by is None and self.upstream_of is None
+        return (
+            not self.excluded
+            and self.superseded_by is None
+            and self.upstream_of is None
+            and self.duplicate_of is None
+        )
 
 
 class OutcomeStatus(StrEnum):

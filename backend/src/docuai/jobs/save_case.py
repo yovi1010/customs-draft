@@ -118,7 +118,7 @@ async def _documents(
             "type": document.doc_type if document else row.doc_type,
         }
         if document is not None and not document.usable:
-            entry["note"] = "not used for the draft (excluded, superseded or upstream)"
+            entry["note"] = "not used for the draft (excluded, superseded, upstream or duplicate)"
         found.append(entry)
     return found
 

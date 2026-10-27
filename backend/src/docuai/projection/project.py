@@ -27,6 +27,7 @@ from docuai.draft.derived import (
     sum_partial_documents,
 )
 from docuai.draft.documents import DocumentInfo, effective_commands, resolve_documents
+from docuai.draft.duplicates import mark_duplicates
 from docuai.draft.duty import DutyRules, estimate_duty, load_duty_rules
 from docuai.draft.findings import Finding
 from docuai.draft.grouping import group_lines, grouping_enabled
@@ -86,6 +87,7 @@ def project(inputs: ProjectionInputs) -> DraftState:
         if isinstance(c, SetDocumentType) and isinstance(path := c.path, DocumentPath)
     }
     documents = mark_upstream(documents, inputs.observations, typed)
+    documents = mark_duplicates(documents, inputs.observations, inputs.documents, typed)
     slots = build_slots(inputs.observations, inputs.documents, documents, inputs.memory)
     machine = header_totals_from_lines(
         sum_partial_documents(machine_draft(slots, inputs.precedence))

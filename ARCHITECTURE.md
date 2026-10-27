@@ -326,7 +326,7 @@ It runs in this order. Every step is deterministic, pure and unit-testable.
 
 1. **Documents.** Apply document commands (type, exclusion) to get the active documents.
 2. **Slots.** Normalise observations into slots: parse numbers (`ExactCustomsNumber`), units, currencies and countries.
-3. **Lines.** Build goods lines from driver rows. Match the rows of other documents (packing list, later B/L) to them by article number, description similarity (character trigrams of the folded text) and equal net mass (`draft/matching.py`). The matcher is deterministic. Several rows may match one line (lots, containers); their weights and package counts are summed per document type.
+3. **Lines.** Build goods lines from driver rows. Match the rows of other documents (packing list, later B/L) to them by article number, description similarity (character trigrams of the folded text) and equal net mass (`draft/matching.py`). The matcher is deterministic. Several rows may match one line (lots, containers); their weights and package counts are summed per document type. A row that resembles two lines about equally (best minus second best below the margin), or whose description is a total ("TOTAL", "ON 17 PALLETS"), stays unmatched; a sum of several rows on one line from a document type with no more rows than there are lines is marked *check*. Thresholds and the stop list are data (`draft/matching.yaml`).
 4. **Precedence.** Choose a value for each slot and field from the **single precedence table** (`draft/precedence.yaml`), per field and document type. A field no document fills takes the declaration template's default (`draft/template.yaml`, `H1 / IM / A`; per-company templates in M4).
 5. **Commands.** Apply field commands in order.
 6. **Derived values.**
@@ -429,6 +429,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `DOC-02` | A TARIC measure condition requires a document (certificate, licence) that isn't in the packet |
 | `DOC-04` | A readable file whose OCR or splitting failed (provider error, unexpected error); its documents are not in the draft |
 | `DOC-05` | A document was found and typed, but reading its values failed |
+| `DOC-06` | The same document twice (same number and date, or same totals and same rows): the later one is not used; or two documents of a type share a number (both used) |
 | `CIT-01` | A chosen value is not printed on the line it was read from (the citation check failed) |
 | `NUM-01` | A chosen number reads two ways (`22.000`: 22 or 22 000) and none of the document's numbers of its kind (amounts; quantities and masses) settle the decimal separator |
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
