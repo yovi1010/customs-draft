@@ -1,10 +1,12 @@
-"""CIT-01: the draft uses a value its cited line does not print (ARCHITECTURE.md §10).
+"""CIT-01 and NUM-01: the draft uses a value whose reading is in doubt (ARCHITECTURE.md §10).
 
-The citation check keeps such a value with low confidence; this rule puts it in the
-attention queue, so the user looks at the page instead of scanning for status dots.
+CIT-01: the cited line does not print the value. NUM-01: the printed number reads two ways
+("22.000": 22 or 22 000) and none of the document's numbers of its kind settle which.
+Extraction keeps such a value with low confidence; these rules put it in the attention
+queue, so the user looks at the page instead of scanning for status dots.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from docuai.checks.catalogue import CheckInput, Rule
 from docuai.checks.common import actions
@@ -13,6 +15,16 @@ from docuai.draft.model import Candidate, ChosenBy, DraftField
 
 
 def value_not_on_cited_line(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    return _doubtful(rule, data, lambda chosen: not chosen.verified)
+
+
+def number_reads_two_ways(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    return _doubtful(rule, data, lambda chosen: chosen.ambiguous_number)
+
+
+def _doubtful(
+    rule: Rule, data: CheckInput, in_doubt: Callable[[Candidate], bool]
+) -> Iterator[Finding]:
     fields = [(f"header.{name}", name, field) for name, field in data.draft.header.items()]
     for line in data.draft.lines:
         fields += [
@@ -20,7 +32,7 @@ def value_not_on_cited_line(rule: Rule, data: CheckInput) -> Iterator[Finding]:
         ]
     for target, name, field in fields:
         chosen = _chosen(field)
-        if chosen is None:
+        if chosen is None or not in_doubt(chosen):
             continue
         yield Finding(
             rule_id=rule.rule_id,
@@ -37,8 +49,8 @@ def value_not_on_cited_line(rule: Rule, data: CheckInput) -> Iterator[Finding]:
 
 
 def _chosen(field: DraftField) -> Candidate | None:
-    """The winning candidate when precedence chose it and its line does not print it."""
+    """The winning candidate when precedence chose it (not the user or company memory)."""
     candidates = field.decision.candidates
     if field.decision.chosen_by is not ChosenBy.RULE or not candidates:
         return None
-    return None if candidates[0].verified else candidates[0]
+    return candidates[0]

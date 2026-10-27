@@ -197,4 +197,5 @@ def _candidate(
         ),
         remembered=remembered,
         verified=observation.verified,
+        ambiguous_number=observation.ambiguous_number,
     )

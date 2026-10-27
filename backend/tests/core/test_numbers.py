@@ -2,7 +2,13 @@ from decimal import Decimal
 
 import pytest
 
-from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber, document_separator
+from docuai.core.numbers import (
+    DecimalSeparator,
+    ExactCustomsNumber,
+    document_separator,
+    reads_two_ways,
+    settled_separator,
+)
 
 
 @pytest.mark.parametrize(
@@ -82,3 +88,37 @@ def test_the_documents_own_numbers_decide_its_separator(
     printed: list[str], stated: DecimalSeparator | None, decided: DecimalSeparator | None
 ) -> None:
     assert document_separator(printed, stated) == decided
+
+
+@pytest.mark.parametrize(
+    ("printed", "settled"),
+    [
+        (["18,240.00", "30,080.00"], "."),
+        (["240", "22,5"], ","),
+        (["22.000", "1.226"], None),  # a single group of three settles nothing
+        (["18,240.00", "1.250,00"], None),  # the numbers contradict each other
+        (["240", "10"], None),
+        ([], None),
+    ],
+)  # fmt: skip
+def test_numbers_settle_a_separator_only_when_they_agree(
+    printed: list[str], settled: DecimalSeparator | None
+) -> None:
+    assert settled_separator(printed) == settled
+
+
+@pytest.mark.parametrize(
+    ("token", "two_ways"),
+    [
+        ("22.000", True),  # 22 or 22 000
+        ("1,226", True),
+        ("(1.226)", True),
+        ("22.000,00", False),
+        ("22000", False),
+        ("22.5", False),
+        ("1.234.567", False),
+        ("abc", False),
+    ],
+)
+def test_a_single_group_of_three_reads_two_ways(token: str, two_ways: bool) -> None:
+    assert reads_two_ways(token) is two_ways

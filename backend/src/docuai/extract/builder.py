@@ -2,8 +2,12 @@
 
 Checks each citation against its line (extract/citations.py), converts masses to kg
 (the unit is only known here), and records the lineage of values code derives from
-printed ones. A citation to a line that doesn't exist is dropped and reported; one that
-doesn't match its line is kept with low confidence.
+printed ones. Numbers are read per family: amounts with the separator the amounts settle,
+quantities and masses with the one they settle (an invoice may print "18,240.00 USD" and
+"22.000,50 KG"). A number that reads two ways ("22.000") in a family nothing settles is read
+with the document's separator, with low confidence, and flagged for NUM-01. A citation to a
+line that doesn't exist is dropped and reported; one that doesn't match its line is kept with
+low confidence.
 """
 
 from collections.abc import Callable, Sequence
@@ -11,7 +15,13 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
-from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
+from docuai.core.numbers import (
+    DecimalSeparator,
+    ExactCustomsNumber,
+    document_separator,
+    reads_two_ways,
+    settled_separator,
+)
 from docuai.core.units import UnitFamily, to_kg, unit_family
 from docuai.draft.field_keys import is_registered
 from docuai.extract.citations import Citation, cite
@@ -28,6 +38,7 @@ from docuai.llm.client import CallTrace
 
 MASS_KEYS = {"header.gross_mass_kg", "row.net_mass_kg", "row.gross_mass_kg"}
 ONLY_ROW = "total_of_its_only_row"
+TWO_WAYS_CONFIDENCE = Decimal("0.50")  # a number nothing in its family settles: check it
 
 # Document-level values a row takes when it prints none itself: (row key, operation).
 type RowDefault = tuple[Observation, str]
@@ -43,15 +54,40 @@ class ExtractionResult(BaseModel):
     problems: tuple[str, ...]  # e.g. citations to lines that don't exist
 
 
-def printed_numbers(answer: BaseModel) -> list[str]:
-    """Every number the answer cites (quantities and amounts), for document_separator()."""
+class Separators(BaseModel):
+    """Decimal separators per value family. ``amounts`` and ``quantities`` are what each
+    family's own numbers settle (None when nothing does); ``document`` is the fallback, and
+    what the projection reads amounts with."""
+
+    model_config = ConfigDict(frozen=True)
+
+    document: DecimalSeparator | None
+    amounts: DecimalSeparator | None = None
+    quantities: DecimalSeparator | None = None
+
+    @classmethod
+    def of(cls, answer: BaseModel, stated: DecimalSeparator | None) -> "Separators":
+        amounts = printed_numbers(answer, CitedAmount)
+        quantities = printed_numbers(answer, CitedQuantity)
+        settled = settled_separator(amounts)
+        return cls(
+            document=settled or document_separator([*amounts, *quantities], stated),
+            amounts=settled,
+            quantities=settled_separator(quantities),
+        )
+
+
+def printed_numbers(
+    answer: BaseModel, family: type[CitedQuantity] | type[CitedAmount]
+) -> list[str]:
+    """Every number of one family (quantities or amounts) the answer cites."""
     found: list[str] = []
     for _, value in answer:
         for item in value if isinstance(value, list | tuple) else (value,):
-            if isinstance(item, CitedQuantity | CitedAmount):
+            if isinstance(item, family):
                 found.append(item.value)
-            elif isinstance(item, BaseModel):
-                found.extend(printed_numbers(item))
+            elif isinstance(item, BaseModel) and not isinstance(item, CitedQuantity | CitedAmount):
+                found.extend(printed_numbers(item, family))
     return found
 
 
@@ -60,7 +96,7 @@ class ObservationBuilder:
         self,
         document: DocumentPages,
         evidence: Evidence,
-        separator: DecimalSeparator | None,
+        separators: Separators,
         *,
         extractor: str,
         version: str,
@@ -68,7 +104,7 @@ class ObservationBuilder:
     ) -> None:
         self.document = document
         self.evidence = evidence
-        self.separator = separator
+        self.separators = separators
         self.extractor = extractor
         self.version = version
         self.config = config
@@ -93,7 +129,12 @@ class ObservationBuilder:
             return None
         normalized, confidence = self._normalize(key, cited, citation)
         normalized = reading if reading is not None else normalized
-        observation = self._observation(key, cited.value, normalized, confidence, citation, row_id)
+        two_ways = self._reads_two_ways(cited)
+        if two_ways:
+            confidence = min(confidence, TWO_WAYS_CONFIDENCE)
+        observation = self._observation(
+            key, cited.value, normalized, confidence, citation, row_id, two_ways
+        )
         if emit:
             self.observations.append(observation)
         if isinstance(cited, CitedQuantity) and cited.unit and key == "row.quantity":
@@ -169,6 +210,7 @@ class ObservationBuilder:
                 normalized_value=parent.normalized_value,
                 confidence=parent.confidence,
                 verified=parent.verified,
+                ambiguous_number=parent.ambiguous_number,
                 extractor=self.extractor,
                 extractor_version=self.version,
                 config_sha256=self.config,
@@ -193,10 +235,10 @@ class ObservationBuilder:
                 )
         return None
 
-    def result(self, separator: DecimalSeparator | None, trace: CallTrace) -> ExtractionResult:
+    def result(self, trace: CallTrace) -> ExtractionResult:
         return ExtractionResult(
             observations=tuple(self.observations),
-            decimal_separator=separator,
+            decimal_separator=self.separators.document,
             extractor_version=self.version,
             trace=trace,
             problems=tuple(self.problems),
@@ -214,20 +256,46 @@ class ObservationBuilder:
         return citation
 
     def _normalize(self, key: str, cited: Value, citation: Citation) -> tuple[str | None, Decimal]:
-        """Masses become kg here, because the unit is only known at extraction."""
+        """Quantities are read here with their family's separator, and masses become kg,
+        because the unit is only known at extraction. Amounts are read in the projection."""
         confidence = citation.confidence
-        if key not in MASS_KEYS or not isinstance(cited, CitedQuantity) or not cited.unit:
+        if not isinstance(cited, CitedQuantity):
             return None, confidence
-        unit_citation = self._cite_unit(key, cited)
-        if unit_citation is None or unit_family(cited.unit) is not UnitFamily.MASS:
-            return None, min(confidence, Decimal("0.50"))
-        confidence = min(confidence, unit_citation.confidence)
+        unit = cited.unit if key in MASS_KEYS else None
+        if unit:
+            unit_citation = self._cite_unit(key, cited)
+            if unit_citation is None or unit_family(unit) is not UnitFamily.MASS:
+                return None, min(confidence, Decimal("0.50"))
+            confidence = min(confidence, unit_citation.confidence)
         try:
-            number = ExactCustomsNumber.parse(cited.value, decimal_separator=self.separator)
+            number = self._quantity(cited.value)
         except ValueError:
-            return None, min(confidence, Decimal("0.50"))
-        kg = to_kg(number.value, cited.unit) if number.value is not None else None
+            return None, min(confidence, Decimal("0.50")) if unit else confidence
+        if number is None:
+            return None, confidence
+        if not unit:  # a count, or a mass whose unit isn't printed: as printed, in kg
+            return format(number, "f"), confidence
+        kg = to_kg(number, unit)
         return (format(kg.normalize(), "f") if kg is not None else None), confidence
+
+    def _quantity(self, text: str) -> Decimal | None:
+        """With the quantities' separator (else the document's); a number that doesn't fit
+        it but reads only one way on its own is read that way. Raises on a non-number."""
+        separator = self.separators.quantities or self.separators.document
+        value = ExactCustomsNumber.parse(text, decimal_separator=separator).value
+        if value is None and separator is not None:
+            value = ExactCustomsNumber.parse(text, decimal_separator=None).value
+        return value
+
+    def _reads_two_ways(self, cited: Value) -> bool:
+        """A single group of three ("22.000") in a family whose numbers settle nothing."""
+        if isinstance(cited, CitedQuantity):
+            settled = self.separators.quantities
+        elif isinstance(cited, CitedAmount):
+            settled = self.separators.amounts
+        else:
+            return False
+        return settled is None and reads_two_ways(cited.value)
 
     def _observation(
         self,
@@ -237,6 +305,7 @@ class ObservationBuilder:
         confidence: Decimal,
         citation: Citation,
         row_id: str | None,
+        ambiguous_number: bool = False,
     ) -> Observation:
         line = citation.line
         return Observation.create(
@@ -257,6 +326,7 @@ class ObservationBuilder:
             normalized_value=normalized,
             confidence=confidence,
             verified=citation.verified,
+            ambiguous_number=ambiguous_number,
             extractor=self.extractor,
             extractor_version=self.version,
             config_sha256=self.config,

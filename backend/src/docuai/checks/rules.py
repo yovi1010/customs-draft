@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from decimal import Decimal
 
 from docuai.checks.catalogue import CheckInput, Rule
-from docuai.checks.citations import value_not_on_cited_line
+from docuai.checks.citations import number_reads_two_ways, value_not_on_cited_line
 from docuai.checks.coherence import (
     currencies_differ,
     gross_mass_disagrees,
@@ -225,4 +225,5 @@ RULES: tuple[Rule, ...] = (
     Rule("VAL-03", Severity.CHECK, ("header.invoice_currency",), rate_missing),
     Rule("SUP-01", Severity.DECISION, ("row.supplementary_units",), supplementary_missing),
     Rule("CIT-01", Severity.CHECK, (), value_not_on_cited_line),
+    Rule("NUM-01", Severity.CHECK, (), number_reads_two_ways),
 )

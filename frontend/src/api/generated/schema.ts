@@ -408,6 +408,11 @@ export interface components {
          * @description One source's normalised value for a field.
          */
         Candidate: {
+            /**
+             * Ambiguous Number
+             * @default false
+             */
+            ambiguous_number: boolean;
             /** Confidence */
             confidence: string;
             /** Doc Type */
