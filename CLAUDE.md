@@ -77,6 +77,7 @@ uv run poe corpus        # replay the development packets through the pipeline a
 uv run poe corpus-record # live provider calls, refresh recordings (needs keys in .env)
 uv run poe synth        # render corpus/synthetic/specs/*.yaml into synthetic packets
 uv run poe corpus-synthetic  # score the synthetic packets on their own (add --live to record)
+uv run poe cmr-eval --gold <gold_labels.json> [--llama <csv>] [--limit N] [--live] [--ocr provider:model] --data <dir>   # CMR accuracy vs a hand-labelled set
 uv run poe seed-cache    # load the corpus recordings into the app cache (dropping corpus files then costs nothing)
 uv run poe hs-import     # import HS knowledge (notes, CN notes, BTI) from ../customs_automation into hs_passages
 uv run poe hs-embed      # fill the knowledge vectors with the local model (about 3 h for all; resumable)
