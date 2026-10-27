@@ -22,13 +22,23 @@ from docuai.core.countries import country_code, country_of_place, is_country_cod
         ("Mexico", "MX"),
         ("México", "MX"),
         ("United States of America", "US"),
+        ("Hong Kong", "HK"),
+        ("Republic of Korea", "KR"),
+        ("Taiwan R.O.C.", "TW"),
+        ("R.O.C.", "TW"),
+        ("Made in Taiwan R.O.C.", "TW"),
+        ("Made in Turkey", "TR"),
+        ("Macedonia", "MK"),
+        ("T.C.", "TR"),  # Türkiye Cumhuriyeti
     ],
 )
 def test_printed_names_map_to_iso_codes(printed: str, code: str) -> None:
     assert country_code(printed) == code
 
 
-@pytest.mark.parametrize("printed", ["EU", "European Union", "Europe", "XX", "Atlantis", ""])
+@pytest.mark.parametrize(
+    "printed", ["EU", "European Union", "Europe", "XX", "Atlantis", "", "Made in"]
+)
 def test_unknown_or_non_country_names_are_not_guessed(printed: str) -> None:
     assert country_code(printed) is None
 
