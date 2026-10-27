@@ -216,6 +216,7 @@ class DeclarationItem(_Frozen):
     net_mass_kg: Decimal | None
     packages_count: Decimal | None
     amount: Decimal | None
+    currency: str | None = None  # of ``amount``: the lines' invoice currency
     supplementary_units: Decimal | None = None
     customs_value: Decimal | None = None  # national currency (draft/value.py)
     statistical_value: Decimal | None = None

@@ -4,11 +4,12 @@ Every code on the lines (chosen values and candidates, so a code the user typed 
 too) is looked up on the declaration date; the answers go into the projection as
 ``code_lookups``. Lookups go through the call cache, so a repeat costs nothing. A lookup
 that can't be made (service down, no recording) is left out: the draft then shows the
-code as printed, without HS findings, rather than failing. Rates are fetched for the invoice
-currency and every supporting document's currency; a missing rate shows as VAL-03. Measures
-are fetched for each line's declarable code (as TARIC completed it) and origin, for the
-indicative duty, with the document conditions of the same (code, origin) pairs (DOC-02),
-and the required supplementary unit for each declarable code.
+code as printed, without HS findings, rather than failing. Rates are fetched for the
+invoice currencies (each invoice's own) and every supporting document's currency; a
+missing rate shows as VAL-03. Measures are fetched for each line's declarable code (as
+TARIC completed it) and origin, for the indicative duty, with the document conditions of
+the same (code, origin) pairs (DOC-02), and the required supplementary unit for each
+declarable code.
 """
 
 import asyncio
@@ -58,8 +59,11 @@ async def code_lookups(client: TaricClient, state: DraftState, on: date) -> tupl
 
 
 def currencies(state: DraftState) -> tuple[str, ...]:
+    """The header currency, every invoice's own (a line is converted from its own invoice's
+    currency) and every supporting document's."""
     invoice = state.draft.header.get("invoice_currency")
     found = [invoice.value if invoice is not None else None]
+    found += [c.value for c in invoice.decision.candidates] if invoice is not None else []
     found += [d.currency for d in state.draft.supporting_documents]
     return tuple(sorted({c for c in found if isinstance(c, str) and c}))
 

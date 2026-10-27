@@ -6,8 +6,9 @@ national currency at the customs rate. Each service line of a service invoice
 is added when the Incoterm leaves it out of the price (freight by gross mass, insurance by
 value, as valuation.yaml says) under one code; a cost after entry goes into the VAT base
 only (draft/vat.py), unless the invoice already charges VAT on it; some go into neither.
-A line without a currency is read in the invoice currency. The statistical value equals
-the customs value for now.
+Each line is converted from its own invoice's currency (draft/currency.py); when a line's
+currency can't be told, no value is computed rather than mixing currencies (VAL-02 asks).
+The statistical value equals the customs value for now.
 
 Rates are per euro, so the national currency is the euro (Bulgaria from 2026). Without a
 rate for a currency that is needed, no value is computed and the missing currencies are
@@ -18,6 +19,7 @@ from collections.abc import Sequence
 from decimal import Decimal
 from typing import Literal
 
+from docuai.draft.currency import line_currencies
 from docuai.draft.derived import CENT, allocate
 from docuai.draft.model import DraftField, GoodsLine, ImportDeclarationDraft
 from docuai.draft.services import ServiceRules
@@ -61,7 +63,12 @@ def value_goods(
     counted = [
         c for c, (treatment, _, _) in zip(charges, placed, strict=True) if treatment != "neither"
     ]
-    needed = {currency, *(c.currency or currency for c in counted if c.amount is not None)}
+    per_line = line_currencies(draft)
+    priced = {c for c in per_line.values() if c is not None}
+    needed = {
+        *(priced or {currency}),
+        *(c.currency or currency for c in counted if c.amount is not None),
+    }
     missing = tuple(sorted(c for c in needed if c not in by_currency))
     values = tuple(
         ServiceValue(
@@ -92,7 +99,7 @@ def value_goods(
         services=values,
     )
     known = [p for p in prices if p is not None]
-    if missing or not draft.lines or len(known) != len(prices):
+    if missing or not draft.lines or len(known) != len(prices) or None in per_line.values():
         return valuation
 
     freight_total = _added(values, "freight")
@@ -111,12 +118,15 @@ def value_goods(
             found.append(Addition(code=rules.addition_code, kind=kind, amount=share))
     lines = []
     for line, price, additions in zip(draft.lines, known, shares, strict=True):
-        base = to_national(price, currency)
+        unit = per_line[line.line_key] or currency
+        base = to_national(price, unit)
         value = base + sum((a.amount for a in additions), Decimal(0))
         lines.append(
             LineValue(
                 line_key=line.line_key,
                 item_price=price,
+                currency=unit,
+                rate=by_currency[unit] if unit != national else None,
                 item_price_national=base,
                 additions=tuple(additions),
                 customs_value=value,

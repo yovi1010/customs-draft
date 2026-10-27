@@ -19,6 +19,7 @@ from docuai.draft.conditions import (
     load_condition_rules,
     with_item_documents,
 )
+from docuai.draft.currency import line_currencies
 from docuai.draft.derived import (
     allocate_deductions,
     complete_codes,
@@ -132,7 +133,8 @@ def project(inputs: ProjectionInputs) -> DraftState:
         draft, documents, inputs.measure_conditions, inputs.condition_rules
     )
     items = with_item_documents(
-        group_lines(draft.lines, grouping_enabled(commands), valuation), requirements
+        group_lines(draft.lines, grouping_enabled(commands), valuation, line_currencies(draft)),
+        requirements,
     )
     draft = draft.model_copy(
         update={"items": items, "valuation": valuation, "document_requirements": requirements}

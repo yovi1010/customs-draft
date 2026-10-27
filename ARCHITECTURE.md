@@ -417,7 +417,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `MASS-02` | Net mass > gross mass (line or total) |
 | `MASS-03` | Σ line gross ≠ header gross (BG rule RBG022) |
 | `MASS-04` | A mass is printed in a unit the lexicon can't read; it is never used as kilograms, the printed value is shown on its field |
-| `VAL-01` | Σ line amounts ≠ invoice total |
+| `VAL-01` | Σ line amounts ≠ invoice total (per invoice when several invoices each print one) |
 | `VAL-02` | Currency differs across invoice lines/totals |
 | `INC-01` | Incoterm requires freight/insurance addition (EXW, FCA, FAS, FOB…) and no amount is present |
 | `SVC-01` | A carriage from outside the Union to a place inside it was added to the customs value in full (the part after the border can't be told yet) |
@@ -433,8 +433,10 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `DOC-06` | The same document twice (same number and date, or same totals and same rows): the later one is not used; or two documents of a type share a number (both used) |
 | `CIT-01` | A chosen value is not printed on the line it was read from (the citation check failed) |
 | `NUM-01` | A chosen number reads two ways (`22.000`: 22 or 22 000) and none of the document's numbers of its kind (amounts; quantities and masses) settle the decimal separator |
+| `HS-00` | A line has no declarable 10-digit code (none, too short, or an HS suggestion nobody confirmed); "Use suggested code" is the first action when there is one |
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
 | `HS-02` | Code incomplete (6/8 digits) → candidates offered |
+| `HS-03` | Info: the line's code was never checked in TARIC (the lookup failed or wasn't made) |
 | `SUP-01` | TARIC requires supplementary units that can't be derived |
 | `DUTY-01` | TARIC lists duty measures the estimate doesn't compute (anti-dumping, additional duties, additional codes) (info) |
 | `LINE-01` | Invoice row without packing-list match (and vice versa) |

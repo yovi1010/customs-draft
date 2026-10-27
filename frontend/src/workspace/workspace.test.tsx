@@ -85,7 +85,7 @@ const META: Meta = {
   document_types: [{ doc_type: "commercial_invoice", tier: 1 }, { doc_type: "packing_list", tier: 1 }],
 } as Meta;  // prettier-ignore
 
-function stub() {
+function stub(view: PacketView = VIEW) {
   const posted: unknown[] = [];
   vi.stubGlobal("fetch", async (request: Request) => {
     const path = new URL(request.url).pathname;
@@ -94,9 +94,9 @@ function stub() {
     if (path === "/api/meta") return json(META);
     if (path === "/api/packets/pkt-1/commands") {
       posted.push(await request.json());
-      return json(VIEW);
+      return json(view);
     }
-    if (path === "/api/packets/pkt-1") return json(VIEW);
+    if (path === "/api/packets/pkt-1") return json(view);
     if (path === "/api/packets/pkt-1/export") return json(READINESS);
     if (path === "/api/company/settings") {
       if (request.method === "PUT") posted.push(await request.json());
@@ -206,6 +206,28 @@ test("a blocker shows as a banner, not as a card in the queue", async () => {
   expect(screen.getByText("Nothing needs your attention")).toBeInTheDocument();
 });
 
+
+test("a missing code's card takes the suggested code with one click", async () => {
+  const missing = structuredClone(VIEW) as PacketView;
+  const target = "lines[row-1].commodity_code";
+  missing.state.findings = [{
+    finding_id: `HS-00:${target}`, rule_id: "HS-00", severity: "decision", targets: [target],
+    observation_ids: [], message_key: "workspace.finding.HS-00",
+    params: { code: "8481808190", description: "Ball valve DN50" },
+    actions: [
+      { kind: "SetValue", target, payload: { value: "8481808190" }, label_key: "workspace.action.use_suggested_code" },
+      { kind: "SetValue", target, payload: {}, label_key: "workspace.action.enter_value" },
+      { kind: "AcceptFinding", target, payload: {}, label_key: "workspace.action.keep_as_is" },
+    ],
+    impact: "0", accepted: false,
+  }];  // prettier-ignore
+  const posted = stub(missing);
+  renderWorkspace();
+  expect(await screen.findByText("Commodity code missing")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Use suggested code" }));
+  await waitFor(() => expect(posted).toHaveLength(1));
+  expect(posted[0]).toEqual({ kind: "SetValue", target, value: "8481808190", before: "8481808190" });
+});
 
 test("export dialog offers an incomplete XML, lists its gaps and saves company settings", async () => {
   const posted = stub();

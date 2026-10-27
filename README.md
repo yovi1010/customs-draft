@@ -101,7 +101,9 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
    - a 10-digit code that TARIC knows and that is declarable: *valid*;
    - a 6- or 8-digit code with exactly one declarable 10-digit code under it: *completed* to that code, with lineage;
    - several declarable codes under it: the line is marked *decision* and the candidates are offered (HS-02);
-   - a code TARIC doesn't know or that isn't declarable on that date: *decision* (HS-01).
+   - a code TARIC doesn't know or that isn't declarable on that date: *decision* (HS-01);
+   - a line still without a declarable 10-digit code (none printed, too short, or only a suggestion nobody confirmed): *decision* in the attention queue (HS-00), with "Use suggested code" as the first action when the suggester proposed one;
+   - a code TARIC could not be asked about (service down): *info* (HS-03), so the line isn't shown as checked.
 3. **Suggestion when no valid code exists** ([hs/suggest.py](backend/src/docuai/hs/suggest.py)). A fixed workflow, not a free agent:
    1. search the customs knowledge (EU section and chapter notes, CN explanatory notes, WCO explanatory notes, BTI rulings) by words and by meaning (multilingual vectors, so English descriptions also find German and French rulings);
    2. the model names up to 3 candidate headings, citing the passages;
@@ -117,8 +119,8 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 
 Rules: [valuation.yaml](backend/src/docuai/draft/valuation.yaml), code: [value.py](backend/src/docuai/draft/value.py).
 
-1. **Item price.** The row amount from the invoice. Invoice-level deductions (discount, rebate, credit note printed between the rows and the total) are spread over that invoice's lines in proportion to their amounts, rounded to the cent (the last line takes the remainder).
-2. **Currency.** Converted to euro (Bulgaria's national currency from 2026) at the customs rate: the ECB reference rate published on the penultimate Wednesday of the previous month (Implementing Regulation 2015/2447, Art. 146; the latest earlier rate when that day was a holiday). Without a rate, no value is computed and VAL-03 says which currency is missing.
+1. **Item price.** The row amount from the invoice. VAL-01 compares the lines with the invoice total; with several invoices that each print a total, each invoice's lines are compared with its own total. Invoice-level deductions (discount, rebate, credit note printed between the rows and the total) are spread over that invoice's lines in proportion to their amounts, rounded to the cent (the last line takes the remainder).
+2. **Currency.** Converted to euro (Bulgaria's national currency from 2026) at the customs rate: the ECB reference rate published on the penultimate Wednesday of the previous month (Implementing Regulation 2015/2447, Art. 146; the latest earlier rate when that day was a holiday). Without a rate, no value is computed and VAL-03 says which currency is missing. A packet with several invoices (a USD and a EUR one) converts each line from its own invoice's currency ([currency.py](backend/src/docuai/draft/currency.py)); when a line's currency can't be told (its invoice states two, or it states none and the invoices disagree), no value is computed rather than mixing currencies, and VAL-02 asks.
 3. **Additions by Incoterm.** When the Incoterm's price leaves out transport (EXW, FCA, FAS, FOB) or insurance (also CFR, CPT), the service costs that arise *before the goods enter the EU* are added (see the next section), spread over the lines by gross mass for transport and handling, by value for insurance, under addition code AK (*verify*). INC-01 flags an Incoterm that needs an addition when no amount is in the packet.
 4. **Statistical value** equals the customs value for now (*verify*).
 5. **Known limits:** freight for a route that crosses the EU border (Turkey → Bulgaria by road) is added in full, with a check (SVC-01), because the packet doesn't say how much of the route lies before the border (Implementing Regulation 2015/2447 Art. 138 allows a split by distance). The insured value on an insurance certificate is not a premium, so a certificate adds nothing; a premium printed on a service invoice is added.
@@ -159,4 +161,4 @@ When TARIC requires a supplementary unit for the code (measure 109, read from th
 
 ### Declaration items
 
-Lines with the same commodity code and origin become one declaration item; masses, packages, prices and values are summed ([grouping.py](backend/src/docuai/draft/grouping.py)). A line without a code or origin stays its own item. Grouping can be switched off per packet. Values no document states come from the declaration template `H1 / IM / A / 40 / 00 / 000` ([template.yaml](backend/src/docuai/draft/template.yaml)).
+Lines with the same commodity code, origin and invoice currency become one declaration item; masses, packages, prices and values are summed ([grouping.py](backend/src/docuai/draft/grouping.py)). Amounts in different currencies are never summed. A line without a code or origin stays its own item. Grouping can be switched off per packet. Values no document states come from the declaration template `H1 / IM / A / 40 / 00 / 000` ([template.yaml](backend/src/docuai/draft/template.yaml)).
