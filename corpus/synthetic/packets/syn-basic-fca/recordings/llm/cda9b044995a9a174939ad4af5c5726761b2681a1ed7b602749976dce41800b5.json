@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "cda9b044995a9a174939ad4af5c5726761b2681a1ed7b602749976dce41800b5",
+ "request": {
+  "provider": "mistral",
+  "model": "mistral-large-latest",
+  "prompt_hash": "144330723ebef4c473261de0a6f3c679b43994c7906769f97eeb59a72efb56ad",
+  "schema_hash": "272dbc42b3c128bbf0565d0f742b8eaccf8967e9fb43a11c9b089ceb9ee14b6b",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 4000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\n    \"decimal_separator\": \",\",\n    \"header\": {\n        \"taking_over_place\": {\n            \"value\": \"Istanbul / Turkey\",\n            \"line\": \"p1L6\"\n        },\n        \"taking_over_country\": null,\n        \"loading_place\": null,\n        \"loading_country\": null,\n        \"gross_mass\": {\n            \"value\": \"3,570.00\",\n            \"unit\": \"kg\",\n            \"line\": \"p1L8\",\n            \"unit_line\": \"p1L8\"\n        },\n        \"packages_count\": {\n            \"value\": \"10\",\n            \"line\": \"p1L7\"\n        },\n        \"packages_kind\": {\n            \"value\": \"pallets\",\n            \"line\": \"p1L7\"\n        },\n        \"shipper\": {\n            \"value\": \"Anatolia Polymer Ltd\",\n            \"line\": \"p1L2\"\n        },\n        \"consignee\": {\n            \"value\": \"Balkan Trade OOD\",\n            \"line\": \"p1L4\"\n        }\n    }\n}",
+  "usage": {
+   "input_tokens": 896,
+   "output_tokens": 237
+  },
+  "finish_reason": "stop"
+ },
+ "recorded_at": "2026-10-17T18:52:20.839795Z"
+}

@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "2d5b050bb1710673e6793eaaa72e13252e48649745fedaed306bc901f531e3c2",
+ "request": {
+  "provider": "mistral",
+  "model": "mistral-medium-latest",
+  "prompt_hash": "99bf7117074d95a4c6246c3abd0159173fb3fd90c9c9c7c4137e88c4a9d1d7d4",
+  "schema_hash": "99ed4443df2078c5b3f74f920f8d311352e85abf7dc5d3741f8a391a78f554d2",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 16000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\"documents\": [{\"first_page\": 1, \"last_page\": 1, \"doc_type\": \"cmr\", \"certainty\": \"high\"}]}",
+  "usage": {
+   "input_tokens": 1155,
+   "output_tokens": 36
+  },
+  "finish_reason": "stop"
+ },
+ "recorded_at": "2026-10-17T18:52:17.437397Z"
+}

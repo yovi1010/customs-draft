@@ -71,6 +71,7 @@ uv run poe web-typecheck # tsc --noEmit
 uv run poe web-lint      # eslint (no `style` prop) + stylelint (no raw colours outside tokens.css)
 uv run poe web-test      # vitest
 uv run poe web-e2e       # Playwright: /design screenshots in bg and en (DESIGN.md §2)
+uv run poe web-smoke     # Playwright end-to-end smoke: sign in, drop a synthetic packet, draft, BG415A (needs the db; own database docuai_e2e, replayed recordings, ports 8100/5175)
 ```
 
 uv run poe corpus        # replay the development packets through the pipeline and score them

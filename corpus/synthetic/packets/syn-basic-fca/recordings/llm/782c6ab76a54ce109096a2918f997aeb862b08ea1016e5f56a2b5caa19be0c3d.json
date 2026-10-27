@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "782c6ab76a54ce109096a2918f997aeb862b08ea1016e5f56a2b5caa19be0c3d",
+ "request": {
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "prompt_hash": "550943e19d57ee9002be0d2ceb6ef9bcbb3b77e96c0ed52e7b78f4ca11da1d18",
+  "schema_hash": "aea95cfc50a808c5646133ce9b5e3041cdf0ffc0d7e80db6ebc8cddb59de3cf6",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 4000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\"candidates\":[{\"code\":\"848180\",\"reasoning\":\"A gate valve is a hand-operated tap or valve for pipes, which heading 8481 covers, and it is not a special type with its own heading. The material is not stated, so the subheading is given rather than an 8-digit CN code.\",\"sources\":[\"P1\",\"P4\"]}]}",
+  "usage": {
+   "input_tokens": 6278,
+   "output_tokens": 860
+  },
+  "finish_reason": "end_turn"
+ },
+ "recorded_at": "2026-10-19T17:01:31.507981Z"
+}

@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "d2dc83435a34c9bf0678af1e3db7873bb0178942630e55f1c6c97f1a8062bbb4",
+ "request": {
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "prompt_hash": "2a1d45f3b80779256145461acaa84a9c40a85c9609c3509fb156bfa870e15ffa",
+  "schema_hash": "aea95cfc50a808c5646133ce9b5e3041cdf0ffc0d7e80db6ebc8cddb59de3cf6",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 4000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\"candidates\":[{\"code\":\"848180\",\"reasoning\":\"A ball valve is a tap, cock or valve for pipes that regulates flow by opening or closing an aperture with a ball, so it falls under heading 8481. The description gives no material, operation or pressure-reducing function, so the residual subheading 8481 80 (other appliances) applies; the exact 8-digit split depends on material and hand operation, which are not stated.\",\"sources\":[\"P1\",\"P12\"]}]}",
+  "usage": {
+   "input_tokens": 8300,
+   "output_tokens": 1056
+  },
+  "finish_reason": "end_turn"
+ },
+ "recorded_at": "2026-10-19T17:01:06.486347Z"
+}

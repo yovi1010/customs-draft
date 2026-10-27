@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "69b7722a6b540b61110b47926fa49bb87df22413d659f5e58fb261bfb9e6f743",
+ "request": {
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "prompt_hash": "f4506161cb176d8ccc5f3a46dcdd0c2dde358bf6241f932d8044113d0001d449",
+  "schema_hash": "4c46727b57745c75b764b538ac4f570fa201618d38645657089e17cc97fc8c51",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 4000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\"ranked\":[{\"code\":\"8481804090\",\"reasoning\":\"The description 'Gate valve DN80' is a valve for pipes, which heading 84.81 covers as a valve regulating fluid flow by opening or closing an aperture such as a gate. Nothing in the description states aircraft use, so the 'Other' subdivision applies rather than the aircraft-specific one.\",\"sources\":[\"P5\",\"P6\"]}]}",
+  "usage": {
+   "input_tokens": 8162,
+   "output_tokens": 377
+  },
+  "finish_reason": "end_turn"
+ },
+ "recorded_at": "2026-10-19T17:01:34.080421Z"
+}
