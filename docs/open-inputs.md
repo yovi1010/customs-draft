@@ -29,9 +29,9 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | What | Why |
 |---|---|
 | **Designer's review** of the screens (`data/screens/DocuAI-screens-2026-10-20.zip`, synthetic packets only). The six quick wins of PR #1 are in; the rest waits for the designer's notes. | Design decisions are yours and the designer's. |
-| **Push `extract-model-guard`** (Settings refuses an Anthropic extract model; the Codex review on PR #1) and open its PR. | Claude doesn't push. |
 | **If Claude should ever read documents** (e.g. Mistral out of credits): slim the invoice schema first, by removing a field or reading the origin statement in a separate call. | It changes what the app reads (extract/schemas/invoice.py). |
-| **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
+| **Switch OCR to Claude Haiku 5.5 page reading?** On 76 hand-checked CMRs it lifts DocuAI from 65 % to 83 % (handwriting 28 % → 71 %); docs/decisions/cmr-eval-2026-10.md. Before switching, repeat the development corpus with Haiku OCR and the decided Mistral segment/extract models (`uv run poe corpus --live --ocr anthropic:claude-haiku-5-5 --tag ocr-haiku55-mistral`, about $0.5 of Mistral). | A provider decision, and it costs a live run. |
+| **Unit and country choices made without you (2026-10-27):** Turkish `KOLİ` → CT (carton; PK is the alternative); `MTS` left unmapped (metric tons or metres), so such a weight raises MASS-04; `$` not mapped to USD; `R.O.C.` → Taiwan. | `core/units.py`, `core/currencies.py`, `core/countries.py` |
 
 ## Final step: before release (decided 2026-10-18 to do last)
 
@@ -62,6 +62,9 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 
 | What | Where |
 |---|---|
+| **Changing a document's type doesn't re-read it.** The holdout run (2026-10-27, field accuracy 0.780) lost every goods line of tr-soap-noodles-road-2020 because its commercial invoice was segmented as "other"; a user who corrects the type still gets no lines. Re-extract on `SetDocumentType` (ARCHITECTURE §5 promises it). | `jobs/`, `api/` |
+| **Implausible CMR numbers pass silently:** the CMR evaluation shows package counts such as 1 920 001 and a "gross mass" that is an HS code (89429090). A plausibility check (packages ≤ gross mass in kg, a mass that looks like a commodity code) would turn these into findings. | `checks/` |
+| **Further measures in the inspector:** DUTY-01 names anti-dumping and other measures the estimate leaves out, but the inspector doesn't list `draft.further_measures` yet (needs a component, a `/design` entry and a DESIGN.md section). | `frontend/src/workspace` |
 | **Three new cross-document checks**, proposed 2026-10-20 and not built: parties (invoice seller vs the CMR/B/L sender and certificates, buyer vs consignee), invoice references (a certificate or CMR naming another invoice number), and a "commercial invoice" whose lines look like services or match no packing list / CMR goods. | `checks/` |
 | **TARIC on the declaration date in mock mode:** the app asks TARIC for the packet's creation date, so replaying the corpus in the app has no duty, supplementary units or HS suggestions (the recordings are for the filed dates). Real use is unaffected. | `jobs/packets.py` |
 | **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK, RO), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
