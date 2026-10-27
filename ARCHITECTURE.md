@@ -366,6 +366,7 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 - **Durability.** A crash or restart re-claims expired leases. Nothing lives only in process memory.
 - **Events.** Stage completions `NOTIFY` the API, which pushes SSE events (`document.*`, `draft.updated{version}`, `findings.updated`, `hs.suggested`) to the browser. The browser never polls.
 - **Re-projection.** After every stage completion and every command, the draft is projected again and a version bumped.
+- **A type change re-reads one document.** A `SetDocumentType` whose new type has an extractor marks the document `processing` (the workspace shows it as reading) and queues an `extract_document` job (`jobs/reextract.py`). The job reads the stored file's pages again (the OCR call replays from the cache; segmentation is not repeated), extracts the document's page range with the new type's extractor and saves the new observations next to the old ones. A document a type command ever targeted uses only the observations of the extractor its current type reads with (`draft/documents.py`), so a `Revert` goes back to the first reading without another job.
 
 ### 8.1 Reading documents: text layer, OCR and handwriting
 - **Native PDFs:** use the text layer via PDFium (pypdfium2). It gives exact text and character coordinates for free, so no OCR is needed.
@@ -413,10 +414,12 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 |---|---|
 | `PKG-01` | Package count disagrees across packing list / CMR / B/L |
 | `PKG-02` | Package kind missing or not mappable to CL017 |
+| `PKG-03` | A document's package count is implausible on its face: its packages would weigh under `per_package` kg each, it equals its gross mass, or it is shaped like a commodity code (check) |
 | `MASS-01` | Gross mass disagrees across documents (tolerance 2%) |
 | `MASS-02` | Net mass > gross mass (line or total) |
 | `MASS-03` | Σ line gross ≠ header gross (BG rule RBG022) |
 | `MASS-04` | A mass is printed in a unit the lexicon can't read; it is never used as kilograms, the printed value is shown on its field |
+| `MASS-05` | A document's gross mass is implausible on its face: above what its transport carries (`maximum` per document type), or a whole number shaped like a commodity code, or equal to a code printed in the packet (check) |
 | `VAL-01` | Σ line amounts ≠ invoice total (per invoice when several invoices each print one) |
 | `VAL-02` | Currency differs across invoice lines/totals |
 | `INC-01` | Incoterm requires freight/insurance addition (EXW, FCA, FAS, FOB…) and no amount is present |

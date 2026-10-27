@@ -17,7 +17,7 @@ from docuai.facts.layout import MediaType
 from docuai.ingest.ocr import OcrLine, OcrPage, OcrResult
 from docuai.ingest.pdf import render_page_png
 from docuai.jobs.pipeline import LlmRole
-from docuai.llm.interface import GenerationParams, ImagePart, TextPart
+from docuai.llm.interface import Effort, GenerationParams, ImagePart, TextPart
 
 SYSTEM = """You transcribe one page image of a business document, for OCR.
 
@@ -55,8 +55,9 @@ def _clamp(value: float) -> float:
 
 
 class VisionOcr:
-    def __init__(self, role: LlmRole) -> None:
+    def __init__(self, role: LlmRole, effort: Effort | None = None) -> None:
         self._role = role
+        self._params = PARAMS.model_copy(update={"effort": effort})
         self.name = f"vision:{role.model}"
 
     async def read(
@@ -77,7 +78,7 @@ class VisionOcr:
             system=SYSTEM,
             user=(image, TextPart(text=f"Page {number}.")),
             response_model=VisionPage,
-            params=PARAMS,
+            params=self._params,
         )
         lines = []
         for line in answer.lines:

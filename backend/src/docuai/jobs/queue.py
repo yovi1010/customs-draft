@@ -14,7 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from docuai.db.tables import Job
 
-type Stage = Literal["process_packet"]
+type Stage = Literal["process_packet", "extract_document"]
+STAGES: tuple[Stage, ...] = ("process_packet", "extract_document")
 
 
 class ClaimedJob(BaseModel):
@@ -25,6 +26,8 @@ class ClaimedJob(BaseModel):
     packet_id: str | None
     stage: Stage
     attempts: int
+    document_id: str | None = None  # extract_document: the document to read again
+    doc_type: str | None = None  # extract_document: the type to read it as
 
 
 async def enqueue(
@@ -58,7 +61,8 @@ async def claim(db: AsyncSession, *, lease: timedelta) -> ClaimedJob | None:
     )
     if job is None:
         return None
-    if job.stage != "process_packet":
+    stage = next((s for s in STAGES if s == job.stage), None)
+    if stage is None:
         job.status = "failed"
         job.last_error = f"unknown stage {job.stage!r}"
         await db.commit()
@@ -68,13 +72,15 @@ async def claim(db: AsyncSession, *, lease: timedelta) -> ClaimedJob | None:
     job.lease_until = now + lease
     job.heartbeat_at = now
     await db.commit()
-    stage: Stage = "process_packet"
+    document_id, doc_type = job.payload.get("document_id"), job.payload.get("doc_type")
     return ClaimedJob(
         job_id=job.id,
         company_id=job.company_id,
         packet_id=job.packet_id,
         stage=stage,
         attempts=job.attempts,
+        document_id=document_id if isinstance(document_id, str) else None,
+        doc_type=doc_type if isinstance(doc_type, str) else None,
     )
 
 

@@ -32,6 +32,9 @@ class Tolerance(BaseModel):
     document_types: tuple[str, ...] = ()
     codes: tuple[str, ...] = ()  # e.g. the Incoterms a rule applies to
     measure_types: tuple[str, ...] = ()  # TARIC measure types, e.g. 142 tariff preference
+    maximum: Mapping[str, Decimal] = {}  # per document type: the largest plausible value
+    per_package: Decimal = Decimal(0)  # the least plausible gross mass of one package, kg
+    code_digits: tuple[int, ...] = ()  # lengths of a number read as a commodity code
 
     def allows(self, value: Decimal, reference: Decimal) -> bool:
         return abs(value - reference) <= max(self.absolute, self.relative * abs(reference))

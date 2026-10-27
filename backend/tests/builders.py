@@ -37,6 +37,7 @@ def obs(
     confidence: str = "0.95",
     page: int = 1,
     extractor_version: str = "v1",
+    extractor: str = "test",
     line_ids: tuple[str, ...] = ("L1",),
 ) -> Observation:
     return Observation.create(
@@ -55,7 +56,7 @@ def obs(
         raw_value=raw,
         normalized_value=normalized,
         confidence=Decimal(confidence),
-        extractor="test",
+        extractor=extractor,
         extractor_version=extractor_version,
         config_sha256=SHA,
         created_at=T0,

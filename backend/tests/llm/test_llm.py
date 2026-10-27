@@ -94,6 +94,19 @@ async def test_a_changed_prompt_is_a_different_recording(tmp_path: Path) -> None
         )
 
 
+async def test_effort_is_a_different_recording(tmp_path: Path) -> None:
+    answer = '{"amount": "1", "currency": null, "lines": []}'
+    supported = frozenset({"max_output_tokens", "temperature", "effort"})
+    await client(tmp_path, ScriptedProvider(answer, supported=supported)).structured(
+        model="m", system="s", user=(), response_model=Total, params=PARAMS
+    )
+    medium = PARAMS.model_copy(update={"effort": "medium"})
+    with pytest.raises(RecordingMissingError):
+        await client(
+            tmp_path, ScriptedProvider(supported=supported), RecordingMode.REPLAY
+        ).structured(model="m", system="s", user=(), response_model=Total, params=medium)
+
+
 async def test_unsupported_parameters_are_refused_not_dropped(tmp_path: Path) -> None:
     provider = ScriptedProvider("{}", supported=frozenset({"max_output_tokens"}))
     with pytest.raises(UnsupportedParameterError, match="temperature"):

@@ -12,15 +12,33 @@ from docuai.projection.project import ProjectionInputs, project
 
 MAKER = doc("maker", "commercial_invoice")  # manufacturer -> exporter
 SELLER = doc("seller", "commercial_invoice")  # exporter -> importer
+# Read by the invoice extractor: a type command keeps only its new type's extractor's facts.
+INVOICE = "extract_invoice"
 FACTS = (
-    obs("maker", "header.exporter_name", "Basell International Trading FZE"),
-    obs("maker", "header.importer_name", "PLASMAR PLASTIK VE KIMYA SAN. VE DIS. TIC. A.S"),
-    obs("maker", "header.invoice_total", "300.000,00"),
-    obs("maker", "row.description", "HOSTALEN CRP 100 BLACK", row_number=1),
-    obs("seller", "header.exporter_name", "PLASMAR PLASTİK VE KİMYA SANAYİ VE DIŞ TİCARET A.Ş."),
-    obs("seller", "header.importer_name", "SAİPOL LTD"),
-    obs("seller", "header.invoice_total", "30.000,00"),
-    obs("seller", "row.description", "PE - HDPE PIPE - HOSTALEN CRP100 BLACK", row_number=1),
+    obs("maker", "header.exporter_name", "Basell International Trading FZE", extractor=INVOICE),
+    obs(
+        "maker",
+        "header.importer_name",
+        "PLASMAR PLASTIK VE KIMYA SAN. VE DIS. TIC. A.S",
+        extractor=INVOICE,
+    ),
+    obs("maker", "header.invoice_total", "300.000,00", extractor=INVOICE),
+    obs("maker", "row.description", "HOSTALEN CRP 100 BLACK", row_number=1, extractor=INVOICE),
+    obs(
+        "seller",
+        "header.exporter_name",
+        "PLASMAR PLASTİK VE KİMYA SANAYİ VE DIŞ TİCARET A.Ş.",
+        extractor=INVOICE,
+    ),
+    obs("seller", "header.importer_name", "SAİPOL LTD", extractor=INVOICE),
+    obs("seller", "header.invoice_total", "30.000,00", extractor=INVOICE),
+    obs(
+        "seller",
+        "row.description",
+        "PE - HDPE PIPE - HOSTALEN CRP100 BLACK",
+        row_number=1,
+        extractor=INVOICE,
+    ),
 )
 
 
