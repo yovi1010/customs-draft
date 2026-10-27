@@ -117,3 +117,15 @@ async def test_missing_key_is_an_error() -> None:
     provider = AnthropicMessages(api_key=None, base_url="https://api.test")
     with pytest.raises(ProviderError, match="ANTHROPIC_API_KEY"):
         await provider.complete(REQUEST)
+
+
+async def test_effort_is_sent_only_when_set() -> None:
+    blocks: list[dict[str, JsonValue]] = [{"type": "text", "text": '{"amount": "1", "lines": 2}'}]
+    seen: list[JsonValue] = []
+    await adapter("end_turn", blocks, seen).complete(REQUEST)
+    medium = REQUEST.model_copy(
+        update={"params": GenerationParams(max_output_tokens=500, effort="medium")}
+    )
+    await adapter("end_turn", blocks, seen).complete(medium)
+    assert "effort" not in seen[0]["output_config"]  # type: ignore[call-overload,index,operator]
+    assert seen[1]["output_config"]["effort"] == "medium"  # type: ignore[call-overload,index]

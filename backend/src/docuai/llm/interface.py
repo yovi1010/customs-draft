@@ -10,6 +10,8 @@ from typing import Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
+type Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
 
 class _Frozen(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -36,6 +38,7 @@ class GenerationParams(_Frozen):
     max_output_tokens: int = Field(gt=0)
     temperature: Decimal | None = None
     seed: int | None = None
+    effort: Effort | None = None  # how hard the model thinks (Anthropic only)
 
     def set_names(self) -> frozenset[str]:
         return frozenset(name for name, value in self if value is not None)

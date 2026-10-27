@@ -53,6 +53,44 @@ Two check-severity rules, with their limits in `checks/tolerances.yaml`:
 - Two correct CMR masses (243 617 kg and 311 716 kg) are above the 50 t truck limit. They were already flagged for other reasons, so the rule added no false flag there. On other packets they would be flagged.
 - Corpus and synthetic corpus: unchanged (0.917 and 0.996; same findings).
 
+### Stronger page readers: Sonnet 5.5 and Opus 5.5 at medium effort
+
+The same 76 reviewed CMRs, with only the page reader changed. Segmenting and extraction stay
+on Mistral Medium and Large. Command: `uv run poe cmr-eval --gold … --live --ocr
+anthropic:claude-opus-5-5 --ocr-effort medium` (and the same for Sonnet). All four variants
+were re-scored from recordings on the same code, so the plausibility checks above apply to
+all of them.
+
+| Page reader | All | Sender | Consignee | Gross mass | Packages | Handwritten | Wrong and not flagged |
+|---|---|---|---|---|---|---|---|
+| Mistral OCR (default) | 65.2 % | 70.7 % | 68.1 % | 63.5 % | 58.3 % | 27.5 % | 86 |
+| Claude Haiku 5.5 | **82.6 %** | **90.7 %** | **86.1 %** | 79.7 % | 73.6 % | 68.6 % | **37** |
+| Claude Sonnet 5.5, medium | 75.8 % | 73.3 % | 70.8 % | 77.0 % | 81.9 % | 58.8 % | 62 |
+| Claude Opus 5.5, medium | 79.9 % | 78.7 % | 73.6 % | **85.1 %** | **81.9 %** | **70.6 %** | 45 |
+| LlamaExtract (earlier CMR app) | 86.7 % | 92.0 % | 94.4 % | 87.8 % | 72.2 % | – | – |
+
+- **The stronger models read numbers better but lose the names.** Opus is the best reader of
+  gross mass and package counts, and of handwriting. It loses 9 sender and 12 consignee names
+  that Haiku gets right, and wins back only 3.
+- **The cause is the layout of the transcript, not misreading.** Sonnet and Opus transcribe
+  line by line straight across the page, so a CMR's left column (box 2, consignee) and right
+  column (box 7, carrier) are interleaved: "2 Consignee", "Name", "UAB FANTRANSA", "BELRON
+  ITALY S.P.A.". Haiku writes each form box as one line, its printed label followed by its
+  contents. Mistral Large reads the transcript as a sequence of lines, and with interleaved
+  columns it picks the carrier or another party as the sender or consignee. Sonnet also often
+  leaves out the printed box labels: only 72 of 100 pages keep the sender box's label,
+  against 98 with Haiku and 94 with Opus.
+- **Next experiment:** ask the page reader to transcribe box by box, so each form box or
+  table cell comes out as one line with its printed label. That is a prompt change in
+  `tools/vision_ocr.py`. It needs a new live run of every reader, because the prompt is part
+  of the recording key. If Opus then keeps its number accuracy and gets Haiku's names back,
+  it would be the best reader. Until then Haiku is the best overall.
+- **Effort:** `GenerationParams.effort` is new, and only the Anthropic adapter sends it. An
+  unset effort stays out of the recording key, so the existing recordings still replay.
+- **Usage, Sonnet run:** 102 page reads, about 504k input and 448k output tokens. Mistral:
+  about 374k input and 31k output tokens on Medium and Large. Opus run: 102 page reads, about
+  504k input and 535k output tokens. Mistral: about 440k input and 31k output tokens.
+
 ## First holdout run
 
 Command: `uv run poe corpus --holdout --live`. These are 3 packets never used for tuning. Run on `main` plus the fix that stops invalid answers from being cached.

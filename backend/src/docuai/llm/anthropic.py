@@ -3,10 +3,10 @@
 ``output_config.format = json_schema``; the SDK's ``transform_schema`` moves constraints
 the API doesn't enforce into descriptions (the client validates the answer anyway).
 Streamed, because the extractors allow up to 32k output tokens. Only
-``max_output_tokens`` is supported: current Claude models reject non-default sampling
-parameters. Adaptive thinking stays on at the model's default effort; thinking blocks
-are skipped. An answer that stopped early or was refused is an error, never a partial
-result.
+``max_output_tokens`` and ``effort`` are supported: current Claude models reject
+non-default sampling parameters. Adaptive thinking stays on, at the model's default
+effort unless the request sets one; thinking blocks are skipped. An answer that stopped
+early or was refused is an error, never a partial result.
 """
 
 import anthropic
@@ -21,7 +21,7 @@ type ContentBlock = anthropic.types.TextBlockParam | anthropic.types.ImageBlockP
 
 class AnthropicMessages:
     name = "anthropic"
-    supported_params = frozenset({"max_output_tokens"})
+    supported_params = frozenset({"max_output_tokens", "effort"})
 
     def __init__(
         self,
@@ -46,18 +46,21 @@ class AnthropicMessages:
             max_retries=self._retry.attempts - 1,
             http_client=self._http_client,
         )
+        output_config: anthropic.types.OutputConfigParam = {
+            "format": {
+                "type": "json_schema",
+                "schema": anthropic.transform_schema(dict(request.json_schema)),
+            }
+        }
+        if request.params.effort is not None:
+            output_config["effort"] = request.params.effort
         try:
             async with client.messages.stream(
                 model=request.model,
                 max_tokens=request.params.max_output_tokens,
                 system=request.system,
                 messages=[{"role": "user", "content": _content(request)}],
-                output_config={
-                    "format": {
-                        "type": "json_schema",
-                        "schema": anthropic.transform_schema(dict(request.json_schema)),
-                    }
-                },
+                output_config=output_config,
             ) as stream:
                 message = await stream.get_final_message()
         except anthropic.APIStatusError as exc:

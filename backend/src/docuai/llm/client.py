@@ -86,7 +86,10 @@ class LlmClient:
             "prompt_hash": prompt_hash(system, user),
             "schema_hash": schema_hash(schema),
             "input_hash": input_hash(user),
-            "params": params.model_dump(mode="json"),
+            # Unset effort stays out of the key, so recordings made before it still match.
+            "params": params.model_dump(
+                mode="json", exclude={"effort"} if params.effort is None else None
+            ),
         }
         started = time.perf_counter()
         calls_made: list[bool] = []

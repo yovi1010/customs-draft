@@ -20,12 +20,14 @@ import tempfile
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
+from typing import get_args
 
 from docuai.core.recording import CallRecord, FileRecorder, RecordingMode
 from docuai.core.settings import Settings, get_settings
 from docuai.draft.model import DraftField, FieldStatus
 from docuai.jobs.pipeline import PacketRun, run_packet
 from docuai.jobs.providers import build_deps, llm_role
+from docuai.llm.interface import Effort
 from tools.cmr_eval_report import (
     Call,
     CmrResult,
@@ -110,11 +112,12 @@ async def run_cmr(
     recordings: Path,
     storage: Path,
     ocr: str | None,
+    effort: Effort | None,
 ) -> CmrResult:
     recorder = MeteredRecorder(recordings)
     deps = build_deps(settings, recorder=recorder, mode=mode, storage_root=storage)
     if ocr is not None:  # variant B: a vision model reads the page images
-        deps = replace(deps, ocr=VisionOcr(llm_role(settings, ocr, recorder, mode)))
+        deps = replace(deps, ocr=VisionOcr(llm_role(settings, ocr, recorder, mode), effort))
     files = [(Path(p).name, (gold_dir / p).read_bytes()) for p in item.page_images]
     base = CmrResult(case=item.case, file=item.file, reviewed=item.reviewed, status="scored")
     try:
@@ -142,6 +145,7 @@ async def run_all(
     mode: RecordingMode,
     recordings: Path,
     ocr: str | None,
+    effort: Effort | None,
     workers: int,
 ) -> list[CmrResult]:
     limit = asyncio.Semaphore(workers)
@@ -150,7 +154,7 @@ async def run_all(
         async def one(item: GoldCmr) -> CmrResult:
             async with limit:
                 result = await run_cmr(
-                    item, gold_dir, settings, mode, recordings, Path(storage), ocr
+                    item, gold_dir, settings, mode, recordings, Path(storage), ocr, effort
                 )
             print(f"  {item.case:18} {result.status:12} {','.join(result.doc_types) or '-'}")
             return result
@@ -158,8 +162,10 @@ async def run_all(
         return list(await asyncio.gather(*(one(item) for item in gold)))
 
 
-def variant_name(ocr: str | None) -> str:
-    return "default" if ocr is None else "ocr-" + ocr.replace(":", "-")
+def variant_name(ocr: str | None, effort: Effort | None = None) -> str:
+    if ocr is None:
+        return "default"
+    return "ocr-" + ocr.replace(":", "-") + (f"-{effort}" if effort else "")
 
 
 def main(argv: list[str]) -> int:
@@ -169,6 +175,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--limit", type=int, help="only the first N gold CMRs")
     parser.add_argument("--live", action="store_true", help="call providers for missing calls")
     parser.add_argument("--ocr", help="variant B: a vision model as OCR, provider:model")
+    parser.add_argument(
+        "--ocr-effort", choices=get_args(Effort.__value__), help="the vision model's effort"
+    )
     parser.add_argument("--variant", help="name of the run (default: from --ocr)")
     parser.add_argument("--data", type=Path, default=DATA, help="recordings and reports")
     parser.add_argument("--workers", type=int, default=4, help="CMRs run at once")
@@ -178,7 +187,7 @@ def main(argv: list[str]) -> int:
         name: Settings.model_fields[name].default for name in ("segment_model", "extract_model")
     }
     settings = get_settings().model_copy(update=decided)
-    variant = args.variant or variant_name(args.ocr)
+    variant = args.variant or variant_name(args.ocr, args.ocr_effort)
     gold = load_gold(args.gold, args.limit)
     print(f"{len(gold)} gold CMRs, variant {variant}, {mode.value}")
     results = asyncio.run(
@@ -189,6 +198,7 @@ def main(argv: list[str]) -> int:
             mode,
             args.data / "recordings" / variant,
             args.ocr,
+            args.ocr_effort,
             args.workers,
         )
     )
@@ -198,7 +208,8 @@ def main(argv: list[str]) -> int:
     out.mkdir(parents=True, exist_ok=True)
     write_rows(rows, out / "results.csv")
     models = {
-        "ocr": args.ocr or f"mistral:{settings.ocr_model}",
+        "ocr": (args.ocr or f"mistral:{settings.ocr_model}")
+        + (f" (effort {args.ocr_effort})" if args.ocr_effort else ""),
         "segment": settings.segment_model,
         "extract": settings.extract_model,
     }
