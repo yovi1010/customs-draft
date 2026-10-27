@@ -28,6 +28,7 @@ from docuai.checks.documents import (
     origin_disagrees_with_proof,
     preference_without_proof,
     required_document_missing,
+    statement_not_a_declaration,
 )
 from docuai.checks.services import place_unknown, route_across_entry
 from docuai.checks.tariff import (
@@ -206,6 +207,7 @@ RULES: tuple[Rule, ...] = (
     Rule("DOC-01", Severity.CHECK, (), no_transport_document),
     Rule("ORG-01", Severity.DECISION, ("row.origin",), origin_disagrees_with_proof),
     Rule("ORG-02", Severity.CHECK, ("row.preference",), preference_without_proof),
+    Rule("ORG-03", Severity.INFO, (), statement_not_a_declaration),
     Rule("DOC-02", Severity.CHECK, ("row.commodity_code",), required_document_missing),
     Rule(
         "PTY-01",

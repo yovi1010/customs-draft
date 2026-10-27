@@ -6,6 +6,8 @@ met when every document it names is in the packet, by the code -> document type 
 the documents of the first met option go onto the line's declaration item. A requirement
 with no met option is reported by DOC-02, honestly: "one of these", never "missing" when
 an option is the declarant's statement (a Y-code) or a condition no document shows.
+A supporting document meets a line's condition only when it is for that line
+(``line_documents``): a proof of origin states the line's origin and is for its invoice.
 """
 
 from collections.abc import Mapping, Sequence
@@ -63,9 +65,13 @@ def document_requirements(
         for condition in condition_set.conditions if condition_set is not None else ():
             if not required & set(condition.otherwise):
                 continue
-            met = next(
-                (m for o in condition.options if (m := _meet(o, usable, supporting, rules))), ()
-            )
+            own = {d.document_id for d in draft.line_documents if d.line_key == line.line_key}
+            others = {
+                (s.document_id, s.doc_type) for s in supporting.values() if s.document_id not in own
+            }
+            for_line = [d for d in usable if (d.document_id, d.doc_type) not in others]
+            mine = {k: s for k, s in supporting.items() if k in own}
+            met = next((m for o in condition.options if (m := _meet(o, for_line, mine, rules))), ())
             alternative = any(
                 o.unchecked or any(rules.statement(c) for c in o.documents)
                 for o in condition.options

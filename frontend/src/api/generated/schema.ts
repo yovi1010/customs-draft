@@ -896,8 +896,18 @@ export interface components {
              * @default []
              */
             items: components["schemas"]["DeclarationItem"][];
+            /**
+             * Line Documents
+             * @default []
+             */
+            line_documents: components["schemas"]["LineDocument"][];
             /** Lines */
             lines: components["schemas"]["GoodsLine"][];
+            /**
+             * Origin Statements
+             * @default []
+             */
+            origin_statements: components["schemas"]["OriginStatement"][];
             /**
              * Service Charges
              * @default []
@@ -936,6 +946,19 @@ export interface components {
             document_id: string;
             /** Number */
             number?: string | null;
+        };
+        /**
+         * LineDocument
+         * @description A supporting document that applies to one line: for a proof of origin, it states the
+         *     line's origin and is for the line's invoice (draft/origin_proofs.py).
+         */
+        LineDocument: {
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /** Line Key */
+            line_key: string;
         };
         /**
          * LineDuty
@@ -1011,6 +1034,21 @@ export interface components {
             provider: string;
             /** Stage */
             stage: string;
+        };
+        /**
+         * OriginStatement
+         * @description An origin text printed on a document, and whether it is an invoice declaration
+         *     (draft/origin_proofs.py). Only a declaration becomes a proof of origin (ORG-03).
+         */
+        OriginStatement: {
+            /** Declaration */
+            declaration: boolean;
+            /** Document Id */
+            document_id: string;
+            /** Observation Ids */
+            observation_ids: string[];
+            /** Text */
+            text: string;
         };
         /**
          * OutcomeStatus
@@ -1307,10 +1345,20 @@ export interface components {
             doc_type: string;
             /** Document Id */
             document_id: string;
+            /**
+             * Invoices
+             * @default []
+             */
+            invoices: string[];
             /** Issuer */
             issuer?: string | null;
             /** Number */
             number?: string | null;
+            /**
+             * Origins
+             * @default []
+             */
+            origins: string[];
         };
         /** TraceCall */
         TraceCall: {

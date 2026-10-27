@@ -2,8 +2,9 @@
 
 Informational only: MISV computes the real duty, and the XML carries none (ARCHITECTURE.md
 §11). For each line the TARIC measures of its code and origin are read: a preference
-(duty.yaml) applies when its proof of origin is among the packet's documents, otherwise the
-third-country duty. When several apply, the lowest ad valorem rate is used. Only an ad
+(duty.yaml) applies when its proof is among the documents for the line (``line_documents``:
+a proof of origin stating the line's origin, for its invoice), otherwise the third-country
+duty. When several apply, the lowest ad valorem rate is used. Only an ad
 valorem rate gives an amount (customs value times rate); a specific or compound duty is shown
 as TARIC writes it, without an amount.
 """
@@ -43,7 +44,9 @@ def estimate_duty(
     draft: ImportDeclarationDraft, measure_sets: Sequence[MeasureSet], rules: DutyRules
 ) -> tuple[LineDuty, ...]:
     by_key = {(m.code, m.origin): m for m in measure_sets}
-    proofs = {d.doc_type for d in draft.supporting_documents}
+    proofs: dict[str, set[str]] = {}
+    for document in draft.line_documents:
+        proofs.setdefault(document.line_key, set()).add(document.doc_type)
     values = {v.line_key: v.customs_value for v in draft.valuation.lines} if draft.valuation else {}
     found = []
     for line in draft.lines:
@@ -52,7 +55,7 @@ def estimate_duty(
         measure_set = by_key.get((code, origin or ""))
         if measure_set is None:
             continue
-        chosen = _choose(measure_set.measures, proofs, rules)
+        chosen = _choose(measure_set.measures, proofs.get(line.line_key, set()), rules)
         if chosen is None:
             continue
         measure, preference = chosen

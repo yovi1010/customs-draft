@@ -33,6 +33,12 @@ from docuai.draft.grouping import group_lines, grouping_enabled
 from docuai.draft.hs import HsSuggestion
 from docuai.draft.memory import CompanyMemory
 from docuai.draft.model import DraftField, DraftState, FileFailure, ImportDeclarationDraft
+from docuai.draft.origin_proofs import (
+    OriginProofRules,
+    line_documents,
+    load_origin_proof_rules,
+    origin_statements,
+)
 from docuai.draft.paths import DocumentPath, HeaderPath, LinePath, parse_target
 from docuai.draft.precedence import PrecedenceTable, machine_draft
 from docuai.draft.services import ServiceRules, load_service_rules, service_charges
@@ -69,6 +75,7 @@ class ProjectionInputs(BaseModel):
     service_rules: ServiceRules = Field(default_factory=load_service_rules)
     measures: tuple[MeasureSet, ...] = ()  # TARIC measures per code and origin
     duty_rules: DutyRules = Field(default_factory=load_duty_rules)
+    origin_proof_rules: OriginProofRules = Field(default_factory=load_origin_proof_rules)
     supplementary_units: tuple[SupplementaryUnit, ...] = ()  # required unit per code
     supplementary_rules: SupplementaryRules = Field(default_factory=load_supplementary_rules)
     hs_suggestions: tuple[HsSuggestion, ...] = ()  # codes for lines without one
@@ -98,14 +105,24 @@ def project(inputs: ProjectionInputs) -> DraftState:
     machine = complete_codes(machine, inputs.code_lookups)
     machine = fill_suggested_codes(machine, inputs.hs_suggestions)
     machine = derive_supplementary(machine, inputs.supplementary_units, inputs.supplementary_rules)
-    supporting = supporting_documents(inputs.observations, inputs.documents, documents)
+    statements = origin_statements(inputs.observations, inputs.origin_proof_rules)
+    supporting = supporting_documents(inputs.observations, inputs.documents, documents, statements)
     charges = service_charges(
         inputs.observations, inputs.documents, documents, inputs.service_rules
     )
     machine = machine.model_copy(
-        update={"supporting_documents": supporting, "service_charges": charges}
+        update={
+            "supporting_documents": supporting,
+            "origin_statements": statements,
+            "service_charges": charges,
+        }
     )
     draft, field_outcomes = apply_commands(machine, commands)
+    draft = draft.model_copy(
+        update={
+            "line_documents": line_documents(draft.lines, supporting, inputs.origin_proof_rules)
+        }
+    )
     valuation = value_goods(
         draft, inputs.exchange_rates, inputs.valuation_rules, charges, inputs.service_rules
     )

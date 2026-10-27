@@ -1,0 +1,48 @@
+# Proofs of origin per goods line (draft/origin_proofs.py). Rule data, not code.
+# Verify with a broker: the phrasing list below is a first draft (docs/open-inputs.md).
+version: 1
+
+# Proofs of preferential origin: one counts for a line only when the origin it states is
+# the line's origin. (An A.TR proves free circulation, not origin: it is not listed.)
+preferential_origin: [eur1, eur_med, origin_declaration]
+
+# An origin text printed on an invoice is an invoice declaration (origin declaration, N864)
+# only when it contains one of these phrases. Compared word by word, ignoring case,
+# accents and punctuation; the model reads only the statement's first line, so each
+# phrase is a short part of an opening line or a title. EU texts: Reg. (EU) 2015/2447
+# Annex 22-07 (statement on origin), 22-09 / PEM Convention (invoice declaration).
+invoice_declaration:
+  # English
+  - exporter of the products covered by
+  - except where otherwise clearly indicated these products are of
+  - customs or competent governmental authorisation
+  - customs or competent governmental authorization
+  - exporter reference no
+  - rex no
+  - rex number
+  - approved exporter
+  - authorised exporter
+  - authorized exporter
+  - statement on origin
+  - invoice declaration
+  # German
+  - der waren auf die sich dieses handelspapier bezieht
+  - ermächtigter ausführer
+  - erklärung zum ursprung
+  # French
+  - exportateur des produits couverts par
+  - exportateur agréé
+  # Spanish
+  - exportador de los productos incluidos en
+  - exportador autorizado
+  # Italian
+  - esportatore delle merci contemplate
+  - esportatore autorizzato
+  # Turkish (with and without the Turkish letters, as OCR often drops them)
+  - bu belge kapsamındaki ürünlerin ihracatçısı
+  - bu belge kapsamindaki urunlerin ihracatcisi
+  - onaylanmış ihracatçı
+  - onaylanmis ihracatci
+  # Bulgarian
+  - износителят на продуктите обхванати от този документ
+  - одобрен износител

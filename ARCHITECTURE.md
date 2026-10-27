@@ -422,7 +422,8 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `SVC-01` | A carriage from outside the Union to a place inside it was added to the customs value in full (the part after the border can't be told yet) |
 | `SVC-02` | A service whose place can't be told was added to the customs value as a cost before entry |
 | `ORG-01` | Origin on invoice ≠ origin on proof of origin |
-| `ORG-02` | Preference claimed without proof of origin |
+| `ORG-02` | Preference claimed without a proof of origin for the line (its origin, its invoice) |
+| `ORG-03` | Origin text on an invoice not worded as an invoice declaration: not taken as proof (info) |
 | `PTY-01` | Declarant/importer EORI missing or malformed |
 | `DOC-01` | No transport document |
 | `DOC-02` | A TARIC measure condition requires a document (certificate, licence) that isn't in the packet |
