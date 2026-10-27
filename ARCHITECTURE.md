@@ -428,6 +428,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `DOC-02` | A TARIC measure condition requires a document (certificate, licence) that isn't in the packet |
 | `DOC-04` | A readable file whose OCR or splitting failed (provider error, unexpected error); its documents are not in the draft |
 | `DOC-05` | A document was found and typed, but reading its values failed |
+| `DOC-06` | The same document twice (same number and date, or same totals and same rows): the later one is not used; or two documents of a type share a number (both used) |
 | `CIT-01` | A chosen value is not printed on the line it was read from (the citation check failed) |
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
 | `HS-02` | Code incomplete (6/8 digits) → candidates offered |

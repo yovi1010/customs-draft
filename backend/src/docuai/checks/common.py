@@ -8,6 +8,7 @@ from docuai.draft.model import DraftField
 ENTER_VALUE = "workspace.action.enter_value"
 KEEP_AS_IS = "workspace.action.keep_as_is"
 USE_DOCUMENT_VALUE = "workspace.action.use_document_value"
+USE_BOTH = "workspace.action.use_both_documents"
 
 
 def decimal(field: DraftField | None) -> Decimal | None:

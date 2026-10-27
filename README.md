@@ -73,6 +73,7 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 ### Goods lines and masses
 
 - **Goods lines** come from the rows of the invoice (or the proforma when there is no invoice). Rows of other documents (packing lists, later bills of lading) are matched to them by article number, description similarity and equal net mass. Several matched rows (lots, containers) are summed per document type.
+- **The same document twice** ([draft/duplicates.py](backend/src/docuai/draft/duplicates.py)): a later document of the same type that prints the same number (and no different date), or that prints the same header totals (amount, gross mass, packages) and the same rows, is a duplicate and is not used, so its rows are never counted twice. DOC-06 (decision) says so and offers *Use both*. Two documents of a type that share a number but not a date are both used, with the same finding.
 - **Rules for missing row values** (each recorded with its lineage, [extract/builder.py](backend/src/docuai/extract/builder.py)):
   - an invoice with a single goods row: the row takes the invoice's total gross mass, net mass and package count;
   - a quantity in a mass unit (kg, t) is the row's net mass;

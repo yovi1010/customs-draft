@@ -16,7 +16,14 @@ from docuai.checks.coherence import (
     packages_disagree,
     rows_without_match,
 )
-from docuai.checks.common import KEEP_AS_IS, USE_DOCUMENT_VALUE, actions, decimal, ids
+from docuai.checks.common import (
+    KEEP_AS_IS,
+    USE_BOTH,
+    USE_DOCUMENT_VALUE,
+    actions,
+    decimal,
+    ids,
+)
 from docuai.checks.documents import (
     addition_without_amount,
     documents_not_read,
@@ -180,6 +187,31 @@ def upstream_invoices(rule: Rule, data: CheckInput) -> Iterator[Finding]:
             )
 
 
+def duplicate_documents(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """DOC-06: the same document twice (one is not used), or two of a type share a number."""
+    for document in data.documents:
+        twin = document.duplicate_of or document.same_number_as
+        if twin is None or document.excluded:
+            continue
+        target = f"documents[{document.document_id}]"
+        keep = CommandTemplate(kind="AcceptFinding", target=target, label_key=KEEP_AS_IS)
+        use_both = CommandTemplate(
+            kind="SetDocumentType",
+            target=f"{target}.type",
+            payload={"doc_type": document.doc_type},
+            label_key=USE_BOTH,
+        )
+        duplicate = document.duplicate_of is not None
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=(target,),
+            message_key=rule.message_key,
+            params={"kind": "duplicate" if duplicate else "number", "type": document.doc_type},
+            actions=(use_both, keep) if duplicate else (keep,),
+        )
+
+
 _MASS_FIELDS = ("row.net_mass_kg", "row.gross_mass_kg", "header.gross_mass_kg")
 _VALUE_FIELDS = ("row.amount", "header.invoice_total")
 _GROSS_FIELDS = ("row.gross_mass_kg", "header.gross_mass_kg")
@@ -192,6 +224,7 @@ RULES: tuple[Rule, ...] = (
     Rule("CMD-01", Severity.DECISION, (), orphaned_commands),
     Rule("CMD-02", Severity.DECISION, (), stale_edits),
     Rule("DOC-03", Severity.INFO, (), upstream_invoices),
+    Rule("DOC-06", Severity.DECISION, (), duplicate_documents),
     Rule("BLK-02", Severity.BLOCKER, (), no_goods_lines),
     Rule("PKG-01", Severity.DECISION, ("header.packages_count",), packages_disagree),
     Rule("PKG-02", Severity.CHECK, ("header.packages_kind",), package_kind_missing),

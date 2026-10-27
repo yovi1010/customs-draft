@@ -331,6 +331,8 @@ export interface components {
             doc_type: string;
             /** Document Id */
             document_id: string;
+            /** Duplicate Of */
+            duplicate_of?: string | null;
             /** Error */
             error?: string | null;
             /**
@@ -338,6 +340,8 @@ export interface components {
              * @default false
              */
             excluded: boolean;
+            /** Same Number As */
+            same_number_as?: string | null;
             /** Superseded By */
             superseded_by?: string | null;
             /** Upstream Of */

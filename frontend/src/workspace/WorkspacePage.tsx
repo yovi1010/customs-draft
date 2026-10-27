@@ -135,11 +135,13 @@ export function WorkspacePage() {
   const lineSources = new Set(draft.lines.map((line) => line.source_document_id));
   const documentItems: DocumentListItem[] = documents.map((document) => {
     const [first, last] = pagesOf(document.document_id);
-    const role = document.upstream_of
-      ? t("workspace.documents.role.upstream")
-      : lineSources.has(document.document_id)
-        ? t("workspace.documents.role.lines")
-        : undefined;
+    const role = document.duplicate_of
+      ? t("workspace.documents.role.duplicate")
+      : document.upstream_of
+        ? t("workspace.documents.role.upstream")
+        : lineSources.has(document.document_id)
+          ? t("workspace.documents.role.lines")
+          : undefined;
     return {
       id: document.document_id,
       docType: document.doc_type,
