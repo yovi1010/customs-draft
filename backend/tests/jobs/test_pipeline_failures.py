@@ -20,7 +20,7 @@ from docuai.ingest.ocr import OcrResult
 from docuai.ingest.storage import LocalDiskStorage
 from docuai.jobs.pipeline import LlmRole, PipelineDeps, run_packet
 from docuai.llm.client import LlmClient
-from docuai.llm.interface import LlmCompletion, LlmRequest, Usage
+from docuai.llm.interface import LlmCompletion, LlmRequest, TextPart, Usage
 from docuai.reference.conditions import ConditionsClient
 from docuai.reference.rates import RatesClient
 from docuai.reference.supplementary import SupplementaryClient
@@ -41,12 +41,14 @@ class Scripted:
     name = "scripted"
     supported_params = frozenset({"max_output_tokens", "temperature"})
 
-    def __init__(self, raise_on: dict[str, Exception] | None = None) -> None:
+    def __init__(self, raise_on: dict[str, Exception] | None = None, *, only_for: str = "") -> None:
         self.raise_on = raise_on or {}  # schema name -> the exception to raise, once
+        self.only_for = only_for  # raise only on a request whose text contains this
 
     async def complete(self, request: LlmRequest) -> LlmCompletion:
-        if (exc := self.raise_on.pop(request.schema_name, None)) is not None:
-            raise exc
+        text = " ".join(part.text for part in request.user if isinstance(part, TextPart))
+        if request.schema_name in self.raise_on and self.only_for in text:
+            raise self.raise_on.pop(request.schema_name)
         if request.schema_name == "SegmentationAnswer":
             invoice = {"first_page": 1, "last_page": 1, "doc_type": "commercial_invoice"}
             answer: object = {"documents": [invoice | {"certainty": "high"}]}
@@ -101,7 +103,8 @@ def deps(tmp_path: Path, provider: Scripted) -> PipelineDeps:
 
 
 async def test_an_unexpected_error_in_one_file_fails_that_file_only(tmp_path: Path) -> None:
-    provider = Scripted({"SegmentationAnswer": KeyError("p9L1")})  # the first file's split
+    # a.pdf's split fails; files run concurrently, so pick it by its text, not by call order
+    provider = Scripted({"SegmentationAnswer": KeyError("p9L1")}, only_for="PACKING LIST")
     run = await run_packet([("a.pdf", OTHER_PDF), ("b.pdf", INVOICE_PDF)], deps(tmp_path, provider))
     assert [(f.name, f.reason) for f in run.failed_files] == [("a.pdf", "KeyError: 'p9L1'")]
     assert not run.unreadable_files

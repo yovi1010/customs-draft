@@ -71,12 +71,14 @@ uv run poe web-typecheck # tsc --noEmit
 uv run poe web-lint      # eslint (no `style` prop) + stylelint (no raw colours outside tokens.css)
 uv run poe web-test      # vitest
 uv run poe web-e2e       # Playwright: /design screenshots in bg and en (DESIGN.md §2)
+uv run poe web-smoke     # Playwright end-to-end smoke: sign in, drop a synthetic packet, draft, BG415A (needs the db; own database docuai_e2e, replayed recordings, ports 8100/5175)
 ```
 
 uv run poe corpus        # replay the development packets through the pipeline and score them
 uv run poe corpus-record # live provider calls, refresh recordings (needs keys in .env)
 uv run poe synth        # render corpus/synthetic/specs/*.yaml into synthetic packets
 uv run poe corpus-synthetic  # score the synthetic packets on their own (add --live to record)
+uv run poe cmr-eval --gold <gold_labels.json> [--llama <csv>] [--limit N] [--live] [--ocr provider:model] --data <dir>   # CMR accuracy vs a hand-labelled set
 uv run poe seed-cache    # load the corpus recordings into the app cache (dropping corpus files then costs nothing)
 uv run poe hs-import     # import HS knowledge (notes, CN notes, BTI) from ../customs_automation into hs_passages
 uv run poe hs-embed      # fill the knowledge vectors with the local model (about 3 h for all; resumable)

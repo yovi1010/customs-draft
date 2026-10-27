@@ -2,8 +2,9 @@
 
 Documents print countries in any language and form ("Turkey", "Türkiye", "Турция",
 "Republic of Türkiye", "P.R. China"). The lookup covers CLDR's territory names in the
-locales below plus a short alias list (data). An unknown name returns None: the value
-stays as printed and the field is not filled, rather than guessed.
+locales below plus a short alias list (data); a lead-in such as "Made in" is skipped.
+An unknown name returns None: the value stays as printed and the field is not filled,
+rather than guessed.
 """
 
 from functools import lru_cache
@@ -26,7 +27,14 @@ ALIASES: Final[dict[str, str]] = {
     "uk": "GB", "great britain": "GB", "england": "GB",
     "usa": "US", "us": "US", "united states of america": "US",
     "holland": "NL", "korea": "KR", "south korea": "KR", "russia": "RU",
+    "republic of korea": "KR", "korea republic of": "KR", "hong kong": "HK",
+    "taiwan roc": "TW", "roc": "TW", "republic of china": "TW",
+    "macedonia": "MK", "republic of macedonia": "MK", "македония": "MK",
+    "tc": "TR",  # T.C., Türkiye Cumhuriyeti
 }  # fmt: skip
+
+# Words printed before a country name ("Made in Taiwan"). Compared after folding.
+LEAD_INS: Final = ("made in", "product of", "country of origin")
 
 # Not countries: CLDR also lists regions (001, 150), EU, EZ, UN, QO, XA/XB …
 _EXCLUDED: Final = frozenset({"EU", "EZ", "UN", "QO", "XA", "XB", "XK", "ZZ"})
@@ -63,7 +71,12 @@ def country_code(printed: str) -> str | None:
     stripped = printed.strip()
     if len(stripped) == 2 and stripped.isalpha() and is_country_code(stripped):
         return stripped.upper()
-    return _names().get(fold(stripped))
+    folded = fold(stripped)
+    for lead_in in LEAD_INS:
+        if folded.startswith(f"{lead_in} "):
+            folded = folded.removeprefix(f"{lead_in} ")
+            break
+    return _names().get(folded)
 
 
 def _trailing_country(printed: str) -> tuple[str, str] | None:

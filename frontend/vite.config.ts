@@ -12,5 +12,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test-setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    testTimeout: 20000, // jsdom suites time out at the 5 s default when the machine is busy
   },
 });

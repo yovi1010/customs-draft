@@ -3,12 +3,14 @@
 Lines that share commodity code and origin (and, once known, preference and procedure)
 become one item; masses, packages, item price, customs and statistical value and the
 additions are summed by code. A line without a
-code or an origin can't be grouped safely and stays an item on its own. Edits stay on the
+code or an origin can't be grouped safely and stays an item on its own. Amounts in
+different currencies are never summed: lines of a USD and a EUR invoice are separate items,
+and a line whose currency can't be told stays on its own. Edits stay on the
 lines, so regrouping never orphans one. ``SetGrouping(enabled=false)`` turns it off: then
 every line is its own item.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 
 from docuai.draft.commands import Command, SetGrouping
@@ -27,22 +29,33 @@ def grouping_enabled(commands: Sequence[Command]) -> bool:
 
 
 def group_lines(
-    lines: Sequence[GoodsLine], enabled: bool, valuation: Valuation | None = None
+    lines: Sequence[GoodsLine],
+    enabled: bool,
+    valuation: Valuation | None = None,
+    currencies: Mapping[str, str | None] | None = None,
 ) -> tuple[DeclarationItem, ...]:
+    """``currencies``: each line's currency (draft/currency.py); none given, one currency."""
     values = {v.line_key: v for v in valuation.lines} if valuation is not None else {}
-    groups: dict[tuple[str, str] | str, list[GoodsLine]] = {}
+    found = currencies or {}
+    any_known = any(found.values())
+    groups: dict[tuple[str, str, str | None] | str, list[GoodsLine]] = {}
     for line in lines:
         code, origin = _text(line.fields.get("commodity_code")), _text(line.fields.get("origin"))
-        key: tuple[str, str] | str = (
-            (code, origin) if enabled and code and origin else line.line_key
+        currency = found.get(line.line_key)
+        safe = enabled and code and origin and (currency is not None or not any_known)
+        key: tuple[str, str, str | None] | str = (
+            (code, origin, currency) if safe and code and origin else line.line_key
         )
         groups.setdefault(key, []).append(line)
     return tuple(
-        _item(number, members, values) for number, members in enumerate(groups.values(), 1)
+        _item(number, members, values, found.get(members[0].line_key))
+        for number, members in enumerate(groups.values(), 1)
     )
 
 
-def _item(number: int, members: list[GoodsLine], values: dict[str, LineValue]) -> DeclarationItem:
+def _item(
+    number: int, members: list[GoodsLine], values: dict[str, LineValue], currency: str | None
+) -> DeclarationItem:
     valued = [values[m.line_key] for m in members if m.line_key in values]
     complete = len(valued) == len(members)
     first = members[0].fields
@@ -60,6 +73,7 @@ def _item(number: int, members: list[GoodsLine], values: dict[str, LineValue]) -
         net_mass_kg=sums["net_mass_kg"],
         packages_count=sums["packages_count"],
         amount=sums["amount"],
+        currency=currency,
         supplementary_units=sums["supplementary_units"],
         customs_value=sum((v.customs_value for v in valued), Decimal(0)) if complete else None,
         statistical_value=(

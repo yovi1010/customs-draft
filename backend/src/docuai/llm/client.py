@@ -94,6 +94,7 @@ class LlmClient:
         async def call() -> JsonValue:
             calls_made.append(True)
             completion = await self._provider.complete(request)
+            _parse(completion, response_model, model)  # an invalid answer is never stored
             dumped: JsonValue = completion.model_dump(mode="json")
             return dumped
 
@@ -101,13 +102,7 @@ class LlmClient:
             self._recorder, self._mode, kind="llm", request=identity, call=call
         )
         completion = LlmCompletion.model_validate(raw)
-        try:
-            value = response_model.model_validate_json(completion.text)
-        except ValidationError as exc:
-            name = response_model.__name__
-            raise StructuredOutputError(
-                f"{model} answer does not match {name}: {exc.error_count()} errors"
-            ) from exc
+        value = _parse(completion, response_model, model)
         trace = CallTrace(
             call_id=f"call-{call_key({'kind': 'llm', 'request': identity})[:24]}",
             provider=self._provider.name,
@@ -122,3 +117,13 @@ class LlmClient:
             output=completion.text,
         )
         return value, trace
+
+
+def _parse[T: BaseModel](completion: LlmCompletion, response_model: type[T], model: str) -> T:
+    try:
+        return response_model.model_validate_json(completion.text)
+    except ValidationError as exc:
+        name = response_model.__name__
+        raise StructuredOutputError(
+            f"{model} answer does not match {name}: {exc.error_count()} errors"
+        ) from exc

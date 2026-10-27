@@ -134,11 +134,17 @@ async def test_upload_process_view_and_edit(
             recorder=FileRecorder(tmp_path / "rec"), mode=RecordingMode.REPLAY
         ),
     )  # fmt: skip
-    assert (
-        await process_packet(db, deps, company_id=admin.company_id, packet_id=packet_id) == "ready"
-    )
+    # The invoice prints no commodity code, so its line needs one (HS-00, a decision).
+    status = await process_packet(db, deps, company_id=admin.company_id, packet_id=packet_id)
+    assert status == "needs_attention"
 
     view = (await client.get(f"/api/packets/{packet_id}")).json()
+    decisions = {
+        f["rule_id"]
+        for f in view["state"]["findings"]
+        if f["severity"] in ("blocker", "decision") and not f["accepted"]
+    }
+    assert decisions == {"HS-00"}
     candidate = view["state"]["draft"]["header"]["invoice_total"]["decision"]["candidates"][0]
     evidence = candidate["evidence"]
     assert (evidence["page_number"], evidence["printed"]) == (1, "18.240,00")
@@ -149,7 +155,7 @@ async def test_upload_process_view_and_edit(
     assert (await client.get(f"/api/packets/{packet_id}/files/{'0' * 64}")).status_code == 404
     header = view["state"]["draft"]["header"]
     assert Decimal(header["invoice_total"]["value"]) == Decimal("18240.00")
-    assert view["packet"]["status"] == "ready"
+    assert view["packet"]["status"] == "needs_attention"
     assert [(f["filename"], f["status"]) for f in view["files"]] == [("invoice.pdf", "read")]
 
     trace = (await client.get(f"/api/debug/packets/{packet_id}")).json()  # the admin's view

@@ -96,7 +96,9 @@ class LineValue(_Frozen):
     """The value ledger of one line: item price, additions, customs and statistical value."""
 
     line_key: str
-    item_price: Decimal  # invoice currency, after invoice deductions
+    item_price: Decimal  # in ``currency``, after invoice deductions
+    currency: str  # the currency of the line's own invoice (draft/currency.py)
+    rate: ExchangeRate | None  # that currency's customs rate; None for the national currency
     item_price_national: Decimal
     additions: tuple[Addition, ...] = ()
     customs_value: Decimal  # national currency
@@ -106,7 +108,7 @@ class LineValue(_Frozen):
 class Valuation(_Frozen):
     method: str
     currency: str  # national currency
-    invoice_currency: str
+    invoice_currency: str  # the header's; a line of another invoice has its own (LineValue)
     rate: ExchangeRate | None  # the invoice currency's customs rate
     incoterm: str | None
     missing_rates: tuple[str, ...] = ()  # currencies needed without a rate (VAL-03)
@@ -137,3 +139,14 @@ class LineDuty(_Frozen):
     percent: Decimal | None
     preference: bool
     amount: Decimal | None  # national currency; None without a customs value or a percent
+
+
+class FurtherMeasure(_Frozen):
+    """A TARIC duty measure for a line that the estimate does not compute (draft/duty.py):
+    anti-dumping, additional duties, or a rate for one producer (an additional code)."""
+
+    line_key: str
+    measure_type: str
+    name: str  # duty.yaml names, else TARIC's description
+    duty_rate: str | None  # as TARIC writes it
+    additional_code: str | None

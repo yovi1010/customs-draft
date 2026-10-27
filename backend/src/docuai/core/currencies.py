@@ -18,6 +18,7 @@ from docuai.core.text import fold
 SYMBOLS: Final[dict[str, str]] = {
     "€": "EUR", "£": "GBP", "₺": "TRY", "лв": "BGN", "₽": "RUB", "₴": "UAH", "zł": "PLN",
     "kč": "CZK", "₹": "INR", "₩": "KRW", "us$": "USD", "usd$": "USD",
+    "tl": "TRY", "rmb": "CNY",
 }  # fmt: skip
 
 

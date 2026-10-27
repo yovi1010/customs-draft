@@ -10,7 +10,12 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from docuai.draft.field_keys import HEADER_FIELDS, LINE_FIELDS, is_registered
 from docuai.draft.lines import driver_rows
-from docuai.draft.matching import match_rows, merged_candidates
+from docuai.draft.matching import (
+    crowded_types,
+    match_rows,
+    merged_candidates,
+    with_crowded_sums,
+)
 from docuai.draft.model import (
     Candidate,
     ChosenBy,
@@ -132,7 +137,9 @@ def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraf
     }
     drivers = driver_rows(slots, table.line_drivers)
     driver_ids = {row.row_id for row in drivers}
-    matched = match_rows(drivers, (row for row in slots.rows if row.row_id not in driver_ids))
+    others = tuple(row for row in slots.rows if row.row_id not in driver_ids)
+    matched = match_rows(drivers, others)
+    crowded = crowded_types(matched, others)
     taken = {r.row_id for rows in matched.values() for r in rows}
     unmatched = tuple(
         _ref(row) for row in slots.rows if row.row_id not in driver_ids and row.row_id not in taken
@@ -152,6 +159,8 @@ def machine_draft(slots: Slots, table: PrecedenceTable) -> ImportDeclarationDraf
             )
             for spec in LINE_FIELDS
         }
+        if row.row_id in crowded:
+            fields = with_crowded_sums(fields, crowded[row.row_id])
         lines.append(
             GoodsLine(
                 line_key=row.row_id,

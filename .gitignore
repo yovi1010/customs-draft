@@ -30,7 +30,10 @@ Thumbs.db
 # Playwright output
 test-results/
 playwright-report/
-corpus/synthetic/packets/*/recordings/
+corpus/synthetic/packets/*/recordings/*
+# The end-to-end smoke test (frontend/smoke) replays this packet's model answers: synthetic
+# documents, model output only. Knowledge (unlicensed WCO notes), TARIC and XI stay local.
+!corpus/synthetic/packets/syn-basic-fca/recordings/llm/
 corpus/synthetic/report*.json
 corpus/hs_eval/recordings/
 corpus/hs_eval/report*.json

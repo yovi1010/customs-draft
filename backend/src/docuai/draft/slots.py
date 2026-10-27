@@ -23,9 +23,17 @@ from docuai.draft.field_keys import (
     ValueKind,
     line_spec,
     spec_for_observation_key,
+    spec_for_unit_unread_key,
 )
 from docuai.draft.memory import CompanyMemory
-from docuai.draft.model import ActiveDocument, Candidate, Evidence, EvidencePoint, FieldValue
+from docuai.draft.model import (
+    ActiveDocument,
+    Candidate,
+    Evidence,
+    EvidencePoint,
+    FieldValue,
+    UnreadValue,
+)
 from docuai.facts.observations import Observation
 
 _ORIGIN = line_spec("origin")
@@ -52,6 +60,8 @@ class Slots(BaseModel):
     rows: tuple[RowSlots, ...]
     # An origin a document states for all its goods: a candidate for every goods line.
     document_origins: tuple[Candidate, ...] = ()
+    # Masses printed in a unit nobody could read: never candidates, shown by MASS-04.
+    unread: tuple[UnreadValue, ...] = ()
 
 
 def normalize(
@@ -125,12 +135,16 @@ def build_slots(
     rows: dict[str, dict[str, list[Candidate]]] = {}
     row_meta: dict[str, tuple[str, tuple[int, int, int]]] = {}
     document_origins: list[Candidate] = []
+    unread: list[UnreadValue] = []
     for index, observation in enumerate(observations):
         document_id = observation.source.document_id
         if observation.field_key == "document.origin" and document_id in order:
             origin = _candidate(ORIGIN, observation, info[document_id], doc_type[document_id])
             if origin is not None:
                 document_origins.append(origin)
+            continue
+        if (found := _unread(observation)) is not None and document_id in order:
+            unread.append(found)
             continue
         spec = spec_for_observation_key(observation.field_key)
         if document_id not in order or spec is None:
@@ -150,6 +164,7 @@ def build_slots(
     return Slots(
         header={name: tuple(found) for name, found in header.items()},
         document_origins=tuple(document_origins),
+        unread=tuple(unread),
         rows=tuple(
             sorted(
                 (
@@ -165,6 +180,20 @@ def build_slots(
                 key=lambda row: row.position,
             )
         ),
+    )
+
+
+def _unread(observation: Observation) -> UnreadValue | None:
+    """A mass the extractor kept under its unread-unit key (extract/builder.py)."""
+    spec = spec_for_unit_unread_key(observation.field_key)
+    if spec is None or (spec.scope is Scope.LINE) != (observation.row_id is not None):
+        return None
+    return UnreadValue(
+        field=spec.name,
+        row_id=observation.row_id,
+        document_id=observation.source.document_id,
+        observation_id=observation.observation_id,
+        printed=observation.raw_value,
     )
 
 
@@ -197,4 +226,5 @@ def _candidate(
         ),
         remembered=remembered,
         verified=observation.verified,
+        ambiguous_number=observation.ambiguous_number,
     )

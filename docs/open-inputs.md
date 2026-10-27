@@ -29,9 +29,9 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | What | Why |
 |---|---|
 | **Designer's review** of the screens (`data/screens/DocuAI-screens-2026-10-20.zip`, synthetic packets only). The six quick wins of PR #1 are in; the rest waits for the designer's notes. | Design decisions are yours and the designer's. |
-| **Push `extract-model-guard`** (Settings refuses an Anthropic extract model; the Codex review on PR #1) and open its PR. | Claude doesn't push. |
 | **If Claude should ever read documents** (e.g. Mistral out of credits): slim the invoice schema first, by removing a field or reading the origin statement in a separate call. | It changes what the app reads (extract/schemas/invoice.py). |
-| **Holdout run** (`uv run poe corpus --holdout --live`) | The M1/M2 exit check on the 3 holdout packets needs live calls (33 files); not run to save costs until you say so. |
+| **Switch OCR to Claude Haiku 5.5 page reading?** On 76 hand-checked CMRs it lifts DocuAI from 65 % to 83 % (handwriting 28 % → 71 %); docs/decisions/cmr-eval-2026-10.md. Before switching, repeat the development corpus with Haiku OCR and the decided Mistral segment/extract models (`uv run poe corpus --live --ocr anthropic:claude-haiku-5-5 --tag ocr-haiku55-mistral`, about $0.5 of Mistral). | A provider decision, and it costs a live run. |
+| **Unit and country choices made without you (2026-10-27):** Turkish `KOLİ` → CT (carton; PK is the alternative); `MTS` left unmapped (metric tons or metres), so such a weight raises MASS-04; `$` not mapped to USD; `R.O.C.` → Taiwan. | `core/units.py`, `core/currencies.py`, `core/countries.py` |
 
 ## Final step: before release (decided 2026-10-18 to do last)
 
@@ -50,7 +50,8 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 | **Insurance premium:** insurance certificates give the insured value, not the premium, so a certificate adds nothing. A premium printed on a service invoice is added when the Incoterm leaves insurance out. | `draft/services.yaml` |
 | **TARIC conditions (DOC-02):** which fallback actions make a condition a requirement (04, 06, 08, 09), Y-codes treated as the declarant's statement, and the document code → packet document mapping (N851 phytosanitary, N954 EUR.1, N955 EUR-MED, N864 origin declaration). CHED codes (C085 …) and the organic certificate C644 have no packet type yet, so they are always named as required. | `draft/document_codes.yaml` |
 | **Preference codes (ORG-02)** that need a proof of preferential origin: 2xx and 3xx; 1xx (none) and 4xx (customs union, A.TR) don't. | `checks/tolerances.yaml` |
-| **Duty estimate rules:** third-country duty 103, or a preference only with its proof in the packet (106 with an A.TR; 142 with an EUR.1, EUR-MED or origin declaration). | `draft/duty.yaml` |
+| **Invoice declaration wording (ORG-03):** the phrasings that make an origin text printed on an invoice a statement on origin (proof of preferential origin, N864). A first draft lists the EU texts' opening words, REX / approved-exporter references and the titles, in EN, DE, FR, ES, IT, TR and BG. Confirm them, and add the wordings your suppliers actually print. Also confirm that a proof naming an invoice not in the packet should count for every line. | `draft/origin_proofs.yaml` |
+| **Duty estimate rules:** third-country duty 103, or a preference only with its proof in the packet (106 with an A.TR; 142 with an EUR.1, EUR-MED or origin declaration). The measure types named but not computed (DUTY-01: 551–555 anti-dumping and countervailing, 651/652/695 additional duties, 696 safeguard) and their names: complete the list, and say whether any of them should be computed. | `draft/duty.yaml` |
 | **The 10 corpus `expected.json` files**, verified and set to `"status": "verified"`. Until then the corpus score measures against drafts. Recurring doubts: package kind (filed PC vs documents' JB/PX), origin (filed EU vs BE/DE), the SET_4 second CMR, SET_3 `DOC-01` (are transit declarations transport documents?), SET_7 being an H2 warehousing declaration, and whether a credit note's amount belongs in the invoice total (SET_6). | each packet's `notes.md` |
 | **HS evaluation case `urea-fertilizer`:** changed on 2026-10-20 from 3102 10 12 (its own line reads "in aqueous solution, 31,8-33,2 % urea") to 3102 10 19 for granular 46 % N urea. Confirm. | `corpus/hs_eval/cases.yaml` |
 | **Bulgarian UI glossary** (DESIGN.md §8) and the bg catalogue wording | `frontend/src/i18n/bg.json` |
@@ -61,9 +62,12 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 
 | What | Where |
 |---|---|
+| **Changing a document's type doesn't re-read it.** The holdout run (2026-10-27, field accuracy 0.780) lost every goods line of tr-soap-noodles-road-2020 because its commercial invoice was segmented as "other"; a user who corrects the type still gets no lines. Re-extract on `SetDocumentType` (ARCHITECTURE §5 promises it). | `jobs/`, `api/` |
+| **Implausible CMR numbers pass silently:** the CMR evaluation shows package counts such as 1 920 001 and a "gross mass" that is an HS code (89429090). A plausibility check (packages ≤ gross mass in kg, a mass that looks like a commodity code) would turn these into findings. | `checks/` |
+| **Further measures in the inspector:** DUTY-01 names anti-dumping and other measures the estimate leaves out, but the inspector doesn't list `draft.further_measures` yet (needs a component, a `/design` entry and a DESIGN.md section). | `frontend/src/workspace` |
 | **Three new cross-document checks**, proposed 2026-10-20 and not built: parties (invoice seller vs the CMR/B/L sender and certificates, buyer vs consignee), invoice references (a certificate or CMR naming another invoice number), and a "commercial invoice" whose lines look like services or match no packing list / CMR goods. | `checks/` |
 | **TARIC on the declaration date in mock mode:** the app asks TARIC for the packet's creation date, so replaying the corpus in the app has no duty, supplementary units or HS suggestions (the recordings are for the filed dates). Real use is unaffected. | `jobs/packets.py` |
-| **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
+| **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK, RO), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
 | **The commercial invoice (N380) is never written to the BG415A document list**: the export lists supporting documents with a number, and invoices weren't one (spotted 2026-10-20; the invoice now reports its number, but is still kept off the list). | `export/declaration.py`, `draft/supporting.py` |
 
 ## Housekeeping

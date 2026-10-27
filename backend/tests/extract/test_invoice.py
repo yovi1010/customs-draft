@@ -9,10 +9,11 @@ from pdf_fixtures import text_pdf
 from docuai.checks.catalogue import load_tolerances
 from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.draft.documents import DocumentInfo
-from docuai.draft.model import FieldStatus
+from docuai.draft.model import DraftState, FieldStatus
 from docuai.draft.precedence import load_precedence
 from docuai.extract.evidence import DocumentPages
 from docuai.extract.invoice import extract_invoice, extractor_version
+from docuai.facts.observations import Observation
 from docuai.ingest.service import ingest_file
 from docuai.ingest.storage import LocalDiskStorage
 from docuai.llm.client import LlmClient
@@ -177,6 +178,49 @@ async def test_a_quantity_in_tonnes_is_the_row_net_mass(tmp_path: Path) -> None:
     assert net[0].derivation.operation == "row_quantity_in_mass_unit"
 
 
+async def test_a_mass_in_a_unit_nobody_can_read_never_becomes_kilograms(tmp_path: Path) -> None:
+    """Zentner ("Ztr", 50 or 100 kg) is not in the lexicon: 1,226 must not become 1.226 kg."""
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    gross = {"value": "1,226", "unit": "Ztr", "line": "p1L6", "unit_line": "p1L6"}
+    header = ANSWER["header"] | {"gross_mass": gross}  # type: ignore[operator]
+    answer = ANSWER | {"header": header, "rows": [row("p1L4", "Ball valve", "240", "18.240,00")]}
+    client = LlmClient(Scripted(answer), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
+    result = await extract_invoice(document, client, model="test-model")
+    keys = {o.field_key: o for o in result.observations}
+    assert "header.gross_mass_kg" not in keys
+    assert "row.gross_mass_kg" not in keys
+    assert keys["header.gross_mass_kg.unit_unread"].raw_value == "1,226 Ztr"
+
+    info = DocumentInfo(
+        document_id=document.document_id,
+        doc_type="commercial_invoice",
+        decimal_separator=result.decimal_separator,
+    )
+    state = project(
+        ProjectionInputs(
+            documents=(info,),
+            observations=result.observations,
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+        )
+    )
+    assert state.draft.header["gross_mass_kg"].status is FieldStatus.MISSING
+    (line,) = state.draft.lines
+    assert line.fields["gross_mass_kg"].value is None  # the only row's default is not taken
+    found = {f.finding_id: f for f in state.findings if f.rule_id == "MASS-04"}
+    line_target = f"lines[{line.line_key}].gross_mass_kg"
+    assert set(found) == {"MASS-04:header.gross_mass_kg", f"MASS-04:{line_target}"}
+    assert found["MASS-04:header.gross_mass_kg"].params["printed"] == "1,226 Ztr"
+
+
 async def test_a_quantity_in_bags_is_the_row_package_count(tmp_path: Path) -> None:
     ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
     document = DocumentPages(
@@ -301,3 +345,88 @@ async def test_same_document_gives_same_observations_and_row_ids(tmp_path: Path)
     assert [o.observation_id for o in first.observations] == [
         o.observation_id for o in second.observations
     ]
+
+
+MIXED_LINES = [
+    "COMMERCIAL INVOICE No 7336",  # p1L1
+    "Ball valve DN50 240 PCS 18,240.00 USD",  # p1L2
+    "Net weight 22.000 KG",  # p1L3
+    "Gross weight 22.640,50 KG",  # p1L4
+    "Total 18,240.00 USD",  # p1L5
+]
+
+
+def mixed_answer(gross: bool) -> dict[str, object]:
+    """Amounts printed US-style, weights EU-style (common on Turkish and Balkan invoices)."""
+    header = ANSWER["header"] | {  # type: ignore[operator]
+        "invoice_number": {"value": "7336", "line": "p1L1"},
+        "currency": {"value": "USD", "line": "p1L5"},
+        "total_amount": {"value": "18,240.00", "currency": "USD", "line": "p1L5"},
+        "incoterm": None, "incoterm_place": None, "country_of_origin": None,
+        "packages_count": None,
+        "net_mass": {"value": "22.000", "unit": "KG", "line": "p1L3", "unit_line": "p1L3"},
+        "gross_mass": (
+            {"value": "22.640,50", "unit": "KG", "line": "p1L4", "unit_line": "p1L4"}
+            if gross else None
+        ),
+    }  # fmt: skip
+    goods = row("p1L2", "Ball valve DN50", "240", "18,240.00")
+    goods["amount"] = {"value": "18,240.00", "currency": "USD", "line": "p1L2"}
+    return ANSWER | {"decimal_separator": ".", "header": header, "rows": [goods]}
+
+
+async def mixed_draft(tmp_path: Path, gross: bool) -> tuple[list[Observation], DraftState]:
+    pdf = text_pdf(MIXED_LINES)
+    ingested = await ingest_file(pdf, "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    client = LlmClient(
+        Scripted(mixed_answer(gross)), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE
+    )
+    result = await extract_invoice(document, client, model="test-model")
+    info = DocumentInfo(
+        document_id=document.document_id,
+        doc_type="commercial_invoice",
+        decimal_separator=result.decimal_separator,
+    )
+    state = project(
+        ProjectionInputs(
+            documents=(info,),
+            observations=result.observations,
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+        )
+    )
+    return list(result.observations), state
+
+
+async def test_weights_settle_their_own_separator_apart_from_the_amounts(
+    tmp_path: Path,
+) -> None:
+    observations, state = await mixed_draft(tmp_path, gross=True)
+    net = next(o for o in observations if o.field_key == "row.net_mass_kg")
+    assert (net.normalized_value, net.ambiguous_number) == ("22000", False)
+    assert net.confidence == Decimal("0.95")
+    first = state.draft.lines[0]
+    assert first.fields["net_mass_kg"].value == Decimal(22000)
+    assert first.fields["gross_mass_kg"].value == Decimal("22640.50")
+    assert first.fields["amount"].value == Decimal("18240.00")
+    assert not [f for f in state.findings if f.rule_id == "NUM-01"]
+
+
+async def test_a_weight_nothing_settles_is_read_but_never_automatic(tmp_path: Path) -> None:
+    observations, state = await mixed_draft(tmp_path, gross=False)
+    net = next(o for o in observations if o.field_key == "row.net_mass_kg")
+    assert net.ambiguous_number  # 22.000 KG: 22 kg or 22 000 kg; the amounts can't tell
+    assert net.confidence == Decimal("0.50")
+    field = state.draft.lines[0].fields["net_mass_kg"]
+    assert field.status is FieldStatus.CHECK
+    found = [f for f in state.findings if f.rule_id == "NUM-01"]
+    assert [f.params["value"] for f in found] == ["22.000"]
+    assert state.draft.lines[0].fields["amount"].value == Decimal("18240.00")

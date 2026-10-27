@@ -331,6 +331,8 @@ export interface components {
             doc_type: string;
             /** Document Id */
             document_id: string;
+            /** Duplicate Of */
+            duplicate_of?: string | null;
             /** Error */
             error?: string | null;
             /**
@@ -338,6 +340,8 @@ export interface components {
              * @default false
              */
             excluded: boolean;
+            /** Same Number As */
+            same_number_as?: string | null;
             /** Superseded By */
             superseded_by?: string | null;
             /** Upstream Of */
@@ -408,6 +412,11 @@ export interface components {
          * @description One source's normalised value for a field.
          */
         Candidate: {
+            /**
+             * Ambiguous Number
+             * @default false
+             */
+            ambiguous_number: boolean;
             /** Confidence */
             confidence: string;
             /** Doc Type */
@@ -556,6 +565,8 @@ export interface components {
             amount: string | null;
             /** Commodity Code */
             commodity_code: string | null;
+            /** Currency */
+            currency?: string | null;
             /** Customs Value */
             customs_value?: string | null;
             /** Description */
@@ -830,6 +841,23 @@ export interface components {
          */
         FoundIn: "candidate" | "cited" | "nearby" | "elsewhere" | "nowhere";
         /**
+         * FurtherMeasure
+         * @description A TARIC duty measure for a line that the estimate does not compute (draft/duty.py):
+         *     anti-dumping, additional duties, or a rate for one producer (an additional code).
+         */
+        FurtherMeasure: {
+            /** Additional Code */
+            additional_code: string | null;
+            /** Duty Rate */
+            duty_rate: string | null;
+            /** Line Key */
+            line_key: string;
+            /** Measure Type */
+            measure_type: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * GoodsLine
          * @description One driver row (normally an invoice row). Line commands target ``line_key``.
          */
@@ -882,6 +910,11 @@ export interface components {
              * @default []
              */
             duties: components["schemas"]["LineDuty"][];
+            /**
+             * Further Measures
+             * @default []
+             */
+            further_measures: components["schemas"]["FurtherMeasure"][];
             /** Header */
             header: {
                 [key: string]: components["schemas"]["DraftField"];
@@ -896,8 +929,18 @@ export interface components {
              * @default []
              */
             items: components["schemas"]["DeclarationItem"][];
+            /**
+             * Line Documents
+             * @default []
+             */
+            line_documents: components["schemas"]["LineDocument"][];
             /** Lines */
             lines: components["schemas"]["GoodsLine"][];
+            /**
+             * Origin Statements
+             * @default []
+             */
+            origin_statements: components["schemas"]["OriginStatement"][];
             /**
              * Service Charges
              * @default []
@@ -938,6 +981,19 @@ export interface components {
             number?: string | null;
         };
         /**
+         * LineDocument
+         * @description A supporting document that applies to one line: for a proof of origin, it states the
+         *     line's origin and is for the line's invoice (draft/origin_proofs.py).
+         */
+        LineDocument: {
+            /** Doc Type */
+            doc_type: string;
+            /** Document Id */
+            document_id: string;
+            /** Line Key */
+            line_key: string;
+        };
+        /**
          * LineDuty
          * @description The indicative duty of one line (draft/duty.py); MISV computes the real one.
          */
@@ -967,6 +1023,8 @@ export interface components {
              * @default []
              */
             additions: components["schemas"]["Addition"][];
+            /** Currency */
+            currency: string;
             /** Customs Value */
             customs_value: string;
             /** Item Price */
@@ -975,6 +1033,7 @@ export interface components {
             item_price_national: string;
             /** Line Key */
             line_key: string;
+            rate: components["schemas"]["ExchangeRate"] | null;
             /** Statistical Value */
             statistical_value: string;
         };
@@ -1011,6 +1070,21 @@ export interface components {
             provider: string;
             /** Stage */
             stage: string;
+        };
+        /**
+         * OriginStatement
+         * @description An origin text printed on a document, and whether it is an invoice declaration
+         *     (draft/origin_proofs.py). Only a declaration becomes a proof of origin (ORG-03).
+         */
+        OriginStatement: {
+            /** Declaration */
+            declaration: boolean;
+            /** Document Id */
+            document_id: string;
+            /** Observation Ids */
+            observation_ids: string[];
+            /** Text */
+            text: string;
         };
         /**
          * OutcomeStatus
@@ -1307,10 +1381,20 @@ export interface components {
             doc_type: string;
             /** Document Id */
             document_id: string;
+            /**
+             * Invoices
+             * @default []
+             */
+            invoices: string[];
             /** Issuer */
             issuer?: string | null;
             /** Number */
             number?: string | null;
+            /**
+             * Origins
+             * @default []
+             */
+            origins: string[];
         };
         /** TraceCall */
         TraceCall: {

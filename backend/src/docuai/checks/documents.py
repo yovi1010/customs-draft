@@ -46,6 +46,23 @@ def origin_disagrees_with_proof(rule: Rule, data: CheckInput) -> Iterator[Findin
             )
 
 
+def statement_not_a_declaration(rule: Rule, data: CheckInput) -> Iterator[Finding]:
+    """ORG-03: an origin text on an invoice is not worded as an invoice declaration, so it
+    is not taken as a proof of preferential origin (draft/origin_proofs.py)."""
+    usable = {d.document_id for d in data.documents if d.usable}
+    for statement in data.draft.origin_statements:
+        if statement.declaration or statement.document_id not in usable:
+            continue
+        yield Finding(
+            rule_id=rule.rule_id,
+            severity=rule.severity,
+            targets=(f"documents[{statement.document_id}]",),
+            observation_ids=statement.observation_ids,
+            message_key=rule.message_key,
+            params={"statement": statement.text},
+        )
+
+
 def eori_missing_or_malformed(rule: Rule, data: CheckInput) -> Iterator[Finding]:
     """PTY-01: the declarant's or importer's EORI is missing or not an EORI number."""
     for name in ("declarant_eori", "importer_eori"):
@@ -192,18 +209,19 @@ def _options(requirement: DocumentRequirement) -> str:
 
 
 def preference_without_proof(rule: Rule, data: CheckInput) -> Iterator[Finding]:
-    """ORG-02: a preference is claimed, and no proof of preferential origin is in the packet.
+    """ORG-02: a preference is claimed, and no proof of preferential origin is for the line.
 
     Claimed means a preference code (DE 14 11) that needs a proof of origin, or a
-    preferential duty in the estimate. An A.TR proves free circulation, not origin.
+    preferential duty in the estimate. A proof is for the line when it states the line's
+    origin and is for the line's invoice (``line_documents``, draft/origin_proofs.py), e.g.
+    an invoice declaration printed on it. An A.TR proves free circulation, not origin.
     """
     data_ = data.tolerances.for_rule(rule.rule_id)
-    if any(d.usable and d.doc_type in data_.document_types for d in data.documents):
-        return
-    if any(d.doc_type in data_.document_types for d in data.draft.supporting_documents):
-        return  # e.g. an origin statement printed on the invoice
+    proven = {d.line_key for d in data.draft.line_documents if d.doc_type in data_.document_types}
     duties = {d.line_key: d for d in data.draft.duties}
     for line in data.draft.lines:
+        if line.line_key in proven:
+            continue
         field = line.fields.get("preference")
         duty = duties.get(line.line_key)
         if field is not None and field.value is not None:

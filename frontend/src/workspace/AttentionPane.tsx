@@ -102,7 +102,8 @@ export function AttentionPane({
         const actions: FindingAction[] = finding.actions.map((action) => ({
           label: text(action.label_key),
           onClick: () => {
-            if (action.kind === "SetValue") {
+            // A SetValue that carries its value (e.g. "Use suggested code") is one click.
+            if (action.kind === "SetValue" && !action.payload?.value) {
               onSelect(finding.finding_id);
               setEditing({ findingId: finding.finding_id, target: action.target });
               return;
@@ -111,6 +112,7 @@ export function AttentionPane({
                   kind: action.kind,
                   target: action.target,
                   ...action.payload,
+                  ...(action.kind === "SetValue" ? { before: describe(action.target).value } : {}),
                   ...(action.kind === "AcceptFinding" ? { finding_id: finding.finding_id } : {}),
                 });
           },

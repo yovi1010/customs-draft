@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "f261dc0a95e4a5d7ef2d0f11dcfabc5f80a3f41460bf4bf13f170f150fbad52b",
+ "request": {
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "prompt_hash": "f354deeb39b27ec6c8c61cb4b5aa4df9f3b92d7ac4b6d9c5160910af3a6723ae",
+  "schema_hash": "4c46727b57745c75b764b538ac4f570fa201618d38645657089e17cc97fc8c51",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 4000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\"ranked\":[{\"code\":\"8481801990\",\"reasoning\":\"A ball valve is a flow-regulating appliance for pipes that opens and closes an aperture with a ball, which heading 8481 covers (P6, P5). The description gives no material, no operating method and no aircraft use, so the residual 'Other' line under 8481 80 applies, as with the similar generic valve in P13. A different code would apply if the documents showed aircraft use (the 8481 80 aircraft lines), a thermostatic or pressure-regulating function, or a cast-iron or other specific material.\",\"sources\":[\"P6\",\"P5\",\"P13\"]}]}",
+  "usage": {
+   "input_tokens": 10842,
+   "output_tokens": 1625
+  },
+  "finish_reason": "end_turn"
+ },
+ "recorded_at": "2026-10-20T10:12:39.301451Z"
+}

@@ -326,7 +326,7 @@ It runs in this order. Every step is deterministic, pure and unit-testable.
 
 1. **Documents.** Apply document commands (type, exclusion) to get the active documents.
 2. **Slots.** Normalise observations into slots: parse numbers (`ExactCustomsNumber`), units, currencies and countries.
-3. **Lines.** Build goods lines from driver rows. Match the rows of other documents (packing list, later B/L) to them by article number, description similarity (character trigrams of the folded text) and equal net mass (`draft/matching.py`). The matcher is deterministic. Several rows may match one line (lots, containers); their weights and package counts are summed per document type.
+3. **Lines.** Build goods lines from driver rows. Match the rows of other documents (packing list, later B/L) to them by article number, description similarity (character trigrams of the folded text) and equal net mass (`draft/matching.py`). The matcher is deterministic. Several rows may match one line (lots, containers); their weights and package counts are summed per document type. A row that resembles two lines about equally (best minus second best below the margin), or whose description is a total ("TOTAL", "ON 17 PALLETS"), stays unmatched; a sum of several rows on one line from a document type with no more rows than there are lines is marked *check*. Thresholds and the stop list are data (`draft/matching.yaml`).
 4. **Precedence.** Choose a value for each slot and field from the **single precedence table** (`draft/precedence.yaml`), per field and document type. A field no document fills takes the declaration template's default (`draft/template.yaml`, `H1 / IM / A`; per-company templates in M4).
 5. **Commands.** Apply field commands in order.
 6. **Derived values.**
@@ -416,22 +416,29 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `MASS-01` | Gross mass disagrees across documents (tolerance 2%) |
 | `MASS-02` | Net mass > gross mass (line or total) |
 | `MASS-03` | Σ line gross ≠ header gross (BG rule RBG022) |
-| `VAL-01` | Σ line amounts ≠ invoice total |
+| `MASS-04` | A mass is printed in a unit the lexicon can't read; it is never used as kilograms, the printed value is shown on its field |
+| `VAL-01` | Σ line amounts ≠ invoice total (per invoice when several invoices each print one) |
 | `VAL-02` | Currency differs across invoice lines/totals |
 | `INC-01` | Incoterm requires freight/insurance addition (EXW, FCA, FAS, FOB…) and no amount is present |
 | `SVC-01` | A carriage from outside the Union to a place inside it was added to the customs value in full (the part after the border can't be told yet) |
 | `SVC-02` | A service whose place can't be told was added to the customs value as a cost before entry |
 | `ORG-01` | Origin on invoice ≠ origin on proof of origin |
-| `ORG-02` | Preference claimed without proof of origin |
+| `ORG-02` | Preference claimed without a proof of origin for the line (its origin, its invoice) |
+| `ORG-03` | Origin text on an invoice not worded as an invoice declaration: not taken as proof (info) |
 | `PTY-01` | Declarant/importer EORI missing or malformed |
 | `DOC-01` | No transport document |
 | `DOC-02` | A TARIC measure condition requires a document (certificate, licence) that isn't in the packet |
 | `DOC-04` | A readable file whose OCR or splitting failed (provider error, unexpected error); its documents are not in the draft |
 | `DOC-05` | A document was found and typed, but reading its values failed |
+| `DOC-06` | The same document twice (same number and date, or same totals and same rows): the later one is not used; or two documents of a type share a number (both used) |
 | `CIT-01` | A chosen value is not printed on the line it was read from (the citation check failed) |
+| `NUM-01` | A chosen number reads two ways (`22.000`: 22 or 22 000) and none of the document's numbers of its kind (amounts; quantities and masses) settle the decimal separator |
+| `HS-00` | A line has no declarable 10-digit code (none, too short, or an HS suggestion nobody confirmed); "Use suggested code" is the first action when there is one |
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
 | `HS-02` | Code incomplete (6/8 digits) → candidates offered |
+| `HS-03` | Info: the line's code was never checked in TARIC (the lookup failed or wasn't made) |
 | `SUP-01` | TARIC requires supplementary units that can't be derived |
+| `DUTY-01` | TARIC lists duty measures the estimate doesn't compute (anti-dumping, additional duties, additional codes) (info) |
 | `LINE-01` | Invoice row without packing-list match (and vice versa) |
 | `CMD-01` | Orphaned command (§6.5) |
 | `CMD-02` | Stale edit (§6.5) |
@@ -672,7 +679,7 @@ checks → draft (model and field keys only) · llm ← {extract, hs}; jobs only
    - **CI fails if the score drops against `main`.**
    - The format is in `docs/test-packets.md`.
 3. **Live corpus run** (manual or nightly). Real providers, recordings refreshed, and a score diff report.
-4. **E2E** (Playwright): drop a packet, the draft appears, change a document type, edit a value, export.
+4. **E2E** (Playwright): drop a packet, the draft appears, change a document type, edit a value, export. Built so far: one smoke test (`frontend/smoke`, `uv run poe web-smoke`, in CI): sign in, drop the synthetic `syn-basic-fca`, the worker drafts it from replayed recordings (`tools/e2e_stack.py`, own database `docuai_e2e`), the goods lines and the attention queue show, the XML review opens and the BG415A file downloads.
 
 **Snapshots** are never updated just to make a test pass. A score-report diff has to justify every change to an expected value.
 

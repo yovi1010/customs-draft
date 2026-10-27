@@ -156,6 +156,18 @@ def test_cit01_flags_a_chosen_value_its_line_does_not_print() -> None:
     assert state.draft.header["invoice_total"].status is FieldStatus.CHECK
 
 
+def test_num01_flags_a_chosen_number_that_reads_two_ways() -> None:
+    two_ways = obs("inv", "header.gross_mass_kg", "22.000").model_copy(
+        update={"ambiguous_number": True, "confidence": Decimal("0.50")}
+    )
+    state = run([*line(1, "20,00"), two_ways])
+    found = {f.finding_id: f for f in state.findings if f.rule_id == "NUM-01"}
+    assert list(found) == ["NUM-01:header.gross_mass_kg"]
+    assert found["NUM-01:header.gross_mass_kg"].params["value"] == "22.000"
+    quiet = run([*line(1, "20,00"), obs("inv", "header.gross_mass_kg", "22.000")])
+    assert not [f for f in quiet.findings if f.rule_id == "NUM-01"]
+
+
 def test_cit01_is_quiet_when_the_user_or_a_verified_source_decides() -> None:
     state = run([*line(1, "20,00"), obs("inv", "header.invoice_total", "20,00")])
     assert not [f for f in state.findings if f.rule_id == "CIT-01"]

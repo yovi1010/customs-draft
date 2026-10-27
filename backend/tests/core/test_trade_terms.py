@@ -11,6 +11,7 @@ from docuai.core.incoterms import incoterm_code
         ("EUR", "EUR"), ("eur", "EUR"), ("EURO", "EUR"), ("euros", "EUR"), ("евро", "EUR"),
         ("€", "EUR"), ("US$", "USD"), ("US dollars", "USD"), ("лв.", "BGN"), ("BGN", "BGN"),
         ("$", None),  # USD, CAD, AUD, MXN … all print it
+        ("TL", "TRY"), ("RMB", "CNY"),
         ("CIF", None), ("", None),
     ],
 )  # fmt: skip

@@ -33,6 +33,8 @@ Every document is read with live provider calls, which cost money (roughly a few
 
 For development without Docker for the app itself: `docker compose up -d db`, then `uv run poe api` and `uv run poe web` in two terminals (http://localhost:5173).
 
+To check the whole path in a browser without provider keys: `uv run poe web-smoke` (needs `docker compose up -d db`; the first time also `cd frontend && npx playwright install chromium`). It signs in, drops a synthetic packet, waits for the draft and downloads the BG415A file, on its own database (`docuai_e2e`, rebuilt each run) with recorded model answers.
+
 Successor to `customs_automation`. That repo stays frozen as a read-only reference until this one passes it on the corpus (milestone M3).
 
 ## How DocuAI decides
@@ -52,7 +54,7 @@ This section is the reference for how every value in the draft is found or calcu
 1. **Text.** A PDF page with a real text layer (at least 10 words, at most 2% unreadable characters) is read directly, with exact positions. Other pages, scans and photos go to OCR (Mistral OCR).
 2. **Splitting and type.** One model call per file splits it into documents and gives each a type from the registry ([document_types.yaml](backend/src/docuai/draft/document_types.yaml)). The type decides how much is extracted: tier 1 (invoices, packing lists, transport documents) in full; tier 2 (proofs of origin, A.TR, freight and insurance documents, transit, certificates) key fields only; tier 3 (analyses, data sheets, other) classified and stored, not extracted.
 3. **Extraction.** One model call per document, with the prompt for its type ([backend/src/docuai/llm/prompts/](backend/src/docuai/llm/prompts/)). The model copies values exactly as printed and cites their line. Code checks the value is really in that line (a number only whole, never inside a longer number); if not, the value is kept with low confidence, marked *check*, and CIT-01 asks for a look at the page.
-4. **Normalisation (code).** Numbers are parsed with the document's own decimal separator, units mapped to UN/ECE codes (kg, t, pallets, bags…), currencies to ISO 4217, country names in any language to ISO 3166 codes (CLDR data). A name or unit that isn't known stays as printed and is not guessed.
+4. **Normalisation (code).** Numbers are parsed with the decimal separator the document's own numbers settle, separately for amounts and for quantities and masses (an invoice may print `18,240.00 USD` and `22.000,50 KG`). A number that reads two ways (`22.000`: 22 or 22 000) when nothing of its kind settles which is read with the document's separator, marked *check*, and NUM-01 asks for a look at the page. Units are mapped to UN/ECE codes (kg, t, pallets, bags…), currencies to ISO 4217, country names in any language to ISO 3166 codes (CLDR data). A name or unit that isn't known stays as printed and is not guessed.
 
 ### Choosing between documents (precedence)
 
@@ -72,10 +74,12 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 
 ### Goods lines and masses
 
-- **Goods lines** come from the rows of the invoice (or the proforma when there is no invoice). Rows of other documents (packing lists, later bills of lading) are matched to them by article number, description similarity and equal net mass. Several matched rows (lots, containers) are summed per document type.
+- **Goods lines** come from the rows of the invoice (or the proforma when there is no invoice). Rows of other documents (packing lists, later bills of lading) are matched to them by article number, description similarity and equal net mass. Several matched rows (lots, containers) are summed per document type. A row that resembles two lines about equally is left unmatched rather than guessed (three invoice grades and one packing-list wording would otherwise all land on the first line), and so is a total row such as "TOTAL" or "ON 17 PALLETS"; LINE-01 then lists them. A sum of several rows on one line, from a document with no more rows than the invoice has lines, is marked *check*. Thresholds and the stop list: [matching.yaml](backend/src/docuai/draft/matching.yaml).
+- **The same document twice** ([draft/duplicates.py](backend/src/docuai/draft/duplicates.py)): a later document of the same type that prints the same number (and no different date), or that prints the same header totals (amount, gross mass, packages) and the same rows, is a duplicate and is not used, so its rows are never counted twice. DOC-06 (decision) says so and offers *Use both*. Two documents of a type that share a number but not a date are both used, with the same finding.
 - **Rules for missing row values** (each recorded with its lineage, [extract/builder.py](backend/src/docuai/extract/builder.py)):
   - an invoice with a single goods row: the row takes the invoice's total gross mass, net mass and package count;
   - a quantity in a mass unit (kg, t) is the row's net mass;
+  - a mass printed in a unit the lexicon ([core/units.py](backend/src/docuai/core/units.py)) can't read is never taken as kilograms: the field stays empty (or takes another document's value) and MASS-04 shows what was printed;
   - a quantity in a packaging unit (bags, pallets) is the row's package count;
   - an origin stated once for all goods applies to every row.
 - **Shipment totals** ([derived.py](backend/src/docuai/draft/derived.py)): when the documents for the gross mass are partial (one packing list per container), the header totals are their sum. A header total no document gives is the sum of the lines.
@@ -86,9 +90,10 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 - **Where origin comes from.** Only proofs of origin and the invoice may give a line's origin, in this order: EUR.1, EUR-MED, origin declaration (statement on origin), certificate of origin, then the invoice. A proof of origin that names one country for the whole document gives that origin to every line.
 - **An A.TR is never a proof of origin.** It proves that the goods are in free circulation in the EU–Turkey customs union, which gives a duty exemption, but it says nothing about where the goods were made.
 - **Disagreement.** When the proof of origin and the invoice give different countries, the proof wins, the line is marked *decision* and ORG-01 explains it.
-- **Preference** (duty estimate only, [duty.yaml](backend/src/docuai/draft/duty.yaml)): the EU–Turkey preference (TARIC measure type 106) applies only with an A.TR in the packet; a tariff preference (142) only with an EUR.1, EUR-MED or origin declaration. Otherwise the third-country duty (103) is used.
-- **Origin statement on the invoice** ([supporting.py](backend/src/docuai/draft/supporting.py)). An exporter's statement on preferential origin printed on the invoice (an invoice declaration) counts as an origin declaration (N864) with the invoice's number and date: it proves a tariff preference for the duty estimate, ORG-02 and the TARIC conditions, and goes onto the declaration's document list. The invoice itself is not listed there.
-- **Preference without proof (ORG-02, check).** A line's preference code (EUCDM 14 11) of 2xx or 3xx needs an EUR.1, EUR-MED or origin declaration in the packet; 100 (no preference) and 4xx (customs union, proven by an A.TR) don't. ORG-02 also fires if the duty estimate ever used a tariff preference without its proof.
+- **Preference** (duty estimate only, [duty.yaml](backend/src/docuai/draft/duty.yaml)): the EU–Turkey preference (TARIC measure type 106) applies only with an A.TR in the packet (for the line's invoice when it names one); a tariff preference (142) only with an EUR.1, EUR-MED or origin declaration. Otherwise the third-country duty (103) is used.
+- **A proof of origin is for certain lines only** ([origin_proofs.py](backend/src/docuai/draft/origin_proofs.py)). An EUR.1, EUR-MED or origin declaration counts for a line only when the origin it states is the line's origin. A document that names an invoice of the packet (its invoice reference, matched to the invoice number ignoring spaces, dashes and case) is for that invoice's lines only; one that names none of the packet's invoices is for every line. The duty estimate, ORG-02 and the TARIC conditions all use this.
+- **Origin statement on the invoice** ([supporting.py](backend/src/docuai/draft/supporting.py)). An exporter's statement on preferential origin printed on the invoice (an invoice declaration) counts as an origin declaration (N864) with the invoice's number and date, for that invoice's lines: it proves a tariff preference for the duty estimate, ORG-02 and the TARIC conditions, and goes onto the declaration's document list. The invoice itself is not listed there. Only a text worded as a declaration counts: it must contain one of the phrasings in [origin_proofs.yaml](backend/src/docuai/draft/origin_proofs.yaml) (EN, DE, FR, ES, IT, TR, BG; compared word by word, ignoring case, accents and punctuation). Any other text ("Country of origin: China", "We certify this invoice to be true") is not a proof, and ORG-03 (information) says so.
+- **Preference without proof (ORG-02, check).** A line's preference code (EUCDM 14 11) of 2xx or 3xx needs an EUR.1, EUR-MED or origin declaration that is for the line (above); 100 (no preference) and 4xx (customs union, proven by an A.TR) don't. ORG-02 also fires if the duty estimate ever used a tariff preference without its proof.
 - *Verify:* whether the filed origin should be the country (DE, BE) or "EU" for EU-origin goods coming back through Turkey; the preference code lists. The preference is not written to the BG415A XML yet.
 
 ### HS / TARIC codes
@@ -98,7 +103,9 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
    - a 10-digit code that TARIC knows and that is declarable: *valid*;
    - a 6- or 8-digit code with exactly one declarable 10-digit code under it: *completed* to that code, with lineage;
    - several declarable codes under it: the line is marked *decision* and the candidates are offered (HS-02);
-   - a code TARIC doesn't know or that isn't declarable on that date: *decision* (HS-01).
+   - a code TARIC doesn't know or that isn't declarable on that date: *decision* (HS-01);
+   - a line still without a declarable 10-digit code (none printed, too short, or only a suggestion nobody confirmed): *decision* in the attention queue (HS-00), with "Use suggested code" as the first action when the suggester proposed one;
+   - a code TARIC could not be asked about (service down): *info* (HS-03), so the line isn't shown as checked.
 3. **Suggestion when no valid code exists** ([hs/suggest.py](backend/src/docuai/hs/suggest.py)). A fixed workflow, not a free agent:
    1. search the customs knowledge (EU section and chapter notes, CN explanatory notes, WCO explanatory notes, BTI rulings) by words and by meaning (multilingual vectors, so English descriptions also find German and French rulings);
    2. the model names up to 3 candidate headings, citing the passages;
@@ -114,8 +121,8 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
 
 Rules: [valuation.yaml](backend/src/docuai/draft/valuation.yaml), code: [value.py](backend/src/docuai/draft/value.py).
 
-1. **Item price.** The row amount from the invoice. Invoice-level deductions (discount, rebate, credit note printed between the rows and the total) are spread over that invoice's lines in proportion to their amounts, rounded to the cent (the last line takes the remainder).
-2. **Currency.** Converted to euro (Bulgaria's national currency from 2026) at the customs rate: the ECB reference rate published on the penultimate Wednesday of the previous month (Implementing Regulation 2015/2447, Art. 146; the latest earlier rate when that day was a holiday). Without a rate, no value is computed and VAL-03 says which currency is missing.
+1. **Item price.** The row amount from the invoice. VAL-01 compares the lines with the invoice total; with several invoices that each print a total, each invoice's lines are compared with its own total. Invoice-level deductions (discount, rebate, credit note printed between the rows and the total) are spread over that invoice's lines in proportion to their amounts, rounded to the cent (the last line takes the remainder).
+2. **Currency.** Converted to euro (Bulgaria's national currency from 2026) at the customs rate: the ECB reference rate published on the penultimate Wednesday of the previous month (Implementing Regulation 2015/2447, Art. 146; the latest earlier rate when that day was a holiday). Without a rate, no value is computed and VAL-03 says which currency is missing. A packet with several invoices (a USD and a EUR one) converts each line from its own invoice's currency ([currency.py](backend/src/docuai/draft/currency.py)); when a line's currency can't be told (its invoice states two, or it states none and the invoices disagree), no value is computed rather than mixing currencies, and VAL-02 asks.
 3. **Additions by Incoterm.** When the Incoterm's price leaves out transport (EXW, FCA, FAS, FOB) or insurance (also CFR, CPT), the service costs that arise *before the goods enter the EU* are added (see the next section), spread over the lines by gross mass for transport and handling, by value for insurance, under addition code AK (*verify*). INC-01 flags an Incoterm that needs an addition when no amount is in the packet.
 4. **Statistical value** equals the customs value for now (*verify*).
 5. **Known limits:** freight for a route that crosses the EU border (Turkey → Bulgaria by road) is added in full, with a check (SVC-01), because the packet doesn't say how much of the route lies before the border (Implementing Regulation 2015/2447 Art. 138 allows a split by distance). The insured value on an insurance certificate is not a premium, so a certificate adds nothing; a premium printed on a service invoice is added.
@@ -146,7 +153,9 @@ For each code, origin and date, the measures' conditions (read from the UK Trade
 
 ### Duty estimate
 
-Informational only: MISV computes the real duty and the XML carries none ([duty.py](backend/src/docuai/draft/duty.py)). Per line: the preferential measure when its proof of origin is in the packet (see Origin), otherwise the third-country duty. When several rates apply, the lowest ad valorem rate is used, times the customs value. A specific or compound duty is shown as TARIC writes it, without an amount.
+Informational only: MISV computes the real duty and the XML carries none ([duty.py](backend/src/docuai/draft/duty.py)). Per line: the preferential measure when a proof of origin is for the line (see Origin), otherwise the third-country duty. When several rates apply, the lowest ad valorem rate is used, times the customs value. A specific or compound duty is shown as TARIC writes it, without an amount.
+
+**Further duties are named, not computed (DUTY-01, information).** Anti-dumping and countervailing duties (551–555), additional duties (651, 652, 695) and safeguards (696), and any third-country or preferential rate that depends on the producer (a TARIC additional code), are left out of the amount, but never hidden: the line gets DUTY-01 listing each one with its additional codes, and the draft keeps them per line (`further_measures`) for the inspector. The types and their names are data in [duty.yaml](backend/src/docuai/draft/duty.yaml). The real duty can be higher than the estimate.
 
 ### Supplementary units
 
@@ -154,4 +163,4 @@ When TARIC requires a supplementary unit for the code (measure 109, read from th
 
 ### Declaration items
 
-Lines with the same commodity code and origin become one declaration item; masses, packages, prices and values are summed ([grouping.py](backend/src/docuai/draft/grouping.py)). A line without a code or origin stays its own item. Grouping can be switched off per packet. Values no document states come from the declaration template `H1 / IM / A / 40 / 00 / 000` ([template.yaml](backend/src/docuai/draft/template.yaml)).
+Lines with the same commodity code, origin and invoice currency become one declaration item; masses, packages, prices and values are summed ([grouping.py](backend/src/docuai/draft/grouping.py)). Amounts in different currencies are never summed. A line without a code or origin stays its own item. Grouping can be switched off per packet. Values no document states come from the declaration template `H1 / IM / A / 40 / 00 / 000` ([template.yaml](backend/src/docuai/draft/template.yaml)).

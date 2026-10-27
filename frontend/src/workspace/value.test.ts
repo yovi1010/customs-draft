@@ -23,6 +23,8 @@ const VALUATION: Valuation = {
     {
       line_key: "L1",
       item_price: "1000.00",
+      currency: "USD",
+      rate: { currency: "USD", per_eur: "1.25", published_on: "2026-09-23", source: "ECB" },
       item_price_national: "800.00",
       additions: [{ code: "AK", kind: "freight", amount: "150.00" }],
       customs_value: "950.00",
@@ -49,7 +51,8 @@ describe("value ledger", () => {
   });
 
   test("a euro invoice has no rate step, and a missing rate says so", () => {
-    const euro = { ...VALUATION, invoice_currency: "EUR", rate: null };
+    const lines = VALUATION.lines.map((line) => ({ ...line, currency: "EUR", rate: null }));
+    const euro = { ...VALUATION, invoice_currency: "EUR", rate: null, lines };
     expect(ledgerRows(euro, "L1", t, "en").map((r) => r.label)).not.toContain("Customs rate");
     expect(ledgerRows(VALUATION, "other", t, "en")).toEqual([]);
     const missing = { ...VALUATION, missing_rates: ["TRY"], lines: [] };
