@@ -178,6 +178,49 @@ async def test_a_quantity_in_tonnes_is_the_row_net_mass(tmp_path: Path) -> None:
     assert net[0].derivation.operation == "row_quantity_in_mass_unit"
 
 
+async def test_a_mass_in_a_unit_nobody_can_read_never_becomes_kilograms(tmp_path: Path) -> None:
+    """Zentner ("Ztr", 50 or 100 kg) is not in the lexicon: 1,226 must not become 1.226 kg."""
+    ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
+    document = DocumentPages(
+        document_id=f"{ingested.file.sha256}:1-1",
+        doc_type="commercial_invoice",
+        file_id=ingested.file.file_id,
+        file_sha256=ingested.file.sha256,
+        pages=ingested.pages,
+    )
+    gross = {"value": "1,226", "unit": "Ztr", "line": "p1L6", "unit_line": "p1L6"}
+    header = ANSWER["header"] | {"gross_mass": gross}  # type: ignore[operator]
+    answer = ANSWER | {"header": header, "rows": [row("p1L4", "Ball valve", "240", "18.240,00")]}
+    client = LlmClient(Scripted(answer), FileRecorder(tmp_path / "rec"), RecordingMode.LIVE)
+    result = await extract_invoice(document, client, model="test-model")
+    keys = {o.field_key: o for o in result.observations}
+    assert "header.gross_mass_kg" not in keys
+    assert "row.gross_mass_kg" not in keys
+    assert keys["header.gross_mass_kg.unit_unread"].raw_value == "1,226 Ztr"
+
+    info = DocumentInfo(
+        document_id=document.document_id,
+        doc_type="commercial_invoice",
+        decimal_separator=result.decimal_separator,
+    )
+    state = project(
+        ProjectionInputs(
+            documents=(info,),
+            observations=result.observations,
+            commands=(),
+            precedence=load_precedence(),
+            tolerances=load_tolerances(),
+        )
+    )
+    assert state.draft.header["gross_mass_kg"].status is FieldStatus.MISSING
+    (line,) = state.draft.lines
+    assert line.fields["gross_mass_kg"].value is None  # the only row's default is not taken
+    found = {f.finding_id: f for f in state.findings if f.rule_id == "MASS-04"}
+    line_target = f"lines[{line.line_key}].gross_mass_kg"
+    assert set(found) == {"MASS-04:header.gross_mass_kg", f"MASS-04:{line_target}"}
+    assert found["MASS-04:header.gross_mass_kg"].params["printed"] == "1,226 Ztr"
+
+
 async def test_a_quantity_in_bags_is_the_row_package_count(tmp_path: Path) -> None:
     ingested = await ingest_file(invoice_pdf(), "invoice.pdf", LocalDiskStorage(tmp_path / "f"))
     document = DocumentPages(

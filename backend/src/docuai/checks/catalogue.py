@@ -18,6 +18,7 @@ from docuai.draft.model import (
     CommandOutcome,
     FileFailure,
     ImportDeclarationDraft,
+    UnreadValue,
 )
 from docuai.draft.taric import CodeLookup
 
@@ -63,6 +64,7 @@ class CheckInput(BaseModel):
     unreadable_files: tuple[str, ...] = ()
     failed_files: tuple[FileFailure, ...] = ()
     code_lookups: tuple[CodeLookup, ...] = ()
+    unread_values: tuple[UnreadValue, ...] = ()  # masses in units nobody could read
 
 
 @dataclass(frozen=True)

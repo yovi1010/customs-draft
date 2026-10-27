@@ -63,7 +63,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 |---|---|
 | **Three new cross-document checks**, proposed 2026-10-20 and not built: parties (invoice seller vs the CMR/B/L sender and certificates, buyer vs consignee), invoice references (a certificate or CMR naming another invoice number), and a "commercial invoice" whose lines look like services or match no packing list / CMR goods. | `checks/` |
 | **TARIC on the declaration date in mock mode:** the app asks TARIC for the packet's creation date, so replaying the corpus in the app has no duty, supplementary units or HS suggestions (the recordings are for the filed dates). Real use is unaffected. | `jobs/packets.py` |
-| **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
+| **Package kinds the app accepts:** a user can only set the kinds the unit tables know (PX, BG, JB, CT, BX, CS, DR, PK, RO), so a super sack can't be declared as its own Rec. 21 code (e.g. 43). Supplier terms such as "SS6" are remembered per company once a user picks one of these (2026-10-20). | `core/units.py` |
 | **The commercial invoice (N380) is never written to the BG415A document list**: the export lists supporting documents with a number, and invoices weren't one (spotted 2026-10-20; the invoice now reports its number, but is still kept off the list). | `export/declaration.py`, `draft/supporting.py` |
 
 ## Housekeeping

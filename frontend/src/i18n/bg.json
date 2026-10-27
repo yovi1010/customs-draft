@@ -216,6 +216,8 @@
   "workspace.finding.MASS-01.body": "Документите дават различно брутно тегло.",
   "workspace.finding.MASS-03.title": "Брутните тегла на редовете не се сумират",
   "workspace.finding.MASS-03.body": "Брутните тегла на редовете дават общо {sum} кг; декларираното брутно тегло е {gross} кг.",
+  "workspace.finding.MASS-04.title": "Тегло в мерна единица, която DocuAI не разпознава",
+  "workspace.finding.MASS-04.body": "Документът показва „{printed}“. DocuAI не разпознава тази мерна единица, затова теглото не е прието за килограми. Отворете страницата и въведете теглото в кг.",
   "workspace.finding.VAL-02.title": "Различни валути във фактурите",
   "workspace.finding.VAL-02.body": "Фактурите посочват различни валути: {currencies}.",
   "workspace.finding.DOC-01.title": "Няма транспортен документ",

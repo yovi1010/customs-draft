@@ -135,6 +135,22 @@ SERVICE_KEYS = frozenset(
 )  # fmt: skip
 
 
+# A mass printed in a unit the lexicon can't read ("1,226 Ztr") is kept as a fact under its
+# field key plus this suffix: never a kilogram value, but shown to the user (MASS-04).
+UNIT_UNREAD = ".unit_unread"
+
+
+def unit_unread_key(field_key: str) -> str:
+    return f"{field_key}{UNIT_UNREAD}"
+
+
+def spec_for_unit_unread_key(field_key: str) -> FieldSpec | None:
+    """The field an unread-unit observation would have filled; None for any other key."""
+    if not field_key.endswith(UNIT_UNREAD):
+        return None
+    return spec_for_observation_key(field_key.removesuffix(UNIT_UNREAD))
+
+
 def is_registered(field_key: str) -> bool:
     return (
         field_key in _BY_OBSERVATION_KEY

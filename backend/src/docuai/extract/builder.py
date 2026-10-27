@@ -1,7 +1,8 @@
 """Answers -> observations, shared by every extractor (code decides, the model perceives).
 
 Checks each citation against its line (extract/citations.py), converts masses to kg
-(the unit is only known here), and records the lineage of values code derives from
+(the unit is only known here; a mass in a unit it can't read is kept under its key's
+``.unit_unread`` twin, never as kg), and records the lineage of values code derives from
 printed ones. Numbers are read per family: amounts with the separator the amounts settle,
 quantities and masses with the one they settle (an invoice may print "18,240.00 USD" and
 "22.000,50 KG"). A number that reads two ways ("22.000") in a family nothing settles is read
@@ -23,7 +24,7 @@ from docuai.core.numbers import (
     settled_separator,
 )
 from docuai.core.units import UnitFamily, to_kg, unit_family
-from docuai.draft.field_keys import is_registered
+from docuai.draft.field_keys import is_registered, unit_unread_key
 from docuai.extract.citations import Citation, cite
 from docuai.extract.evidence import DocumentPages, Evidence
 from docuai.extract.schemas.cited import CitedAmount, CitedQuantity, Value
@@ -132,8 +133,12 @@ class ObservationBuilder:
         two_ways = self._reads_two_ways(cited)
         if two_ways:
             confidence = min(confidence, TWO_WAYS_CONFIDENCE)
+        raw = cited.value
+        if isinstance(cited, CitedQuantity) and cited.unit and self._unit_unread(key, cited):
+            # Never kilograms: kept as printed, with its unit, and shown to the user (MASS-04).
+            key, raw = unit_unread_key(key), f"{cited.value} {cited.unit}"
         observation = self._observation(
-            key, cited.value, normalized, confidence, citation, row_id, two_ways
+            key, raw, normalized, confidence, citation, row_id, two_ways
         )
         if emit:
             self.observations.append(observation)
@@ -254,6 +259,15 @@ class ObservationBuilder:
         if citation is None and problem not in self.problems:
             self.problems.append(problem)
         return citation
+
+    def _unit_unread(self, key: str, cited: CitedQuantity) -> bool:
+        """A mass whose printed unit is not a mass unit we know, or is cited on no line."""
+        if key not in MASS_KEYS:
+            return False
+        line = cited.unit_line or cited.line
+        return (
+            unit_family(cited.unit or "") is not UnitFamily.MASS or line not in self.evidence.lines
+        )
 
     def _normalize(self, key: str, cited: Value, citation: Citation) -> tuple[str | None, Decimal]:
         """Quantities are read here with their family's separator, and masses become kg,
