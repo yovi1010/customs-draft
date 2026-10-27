@@ -429,8 +429,10 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `DOC-04` | A readable file whose OCR or splitting failed (provider error, unexpected error); its documents are not in the draft |
 | `DOC-05` | A document was found and typed, but reading its values failed |
 | `CIT-01` | A chosen value is not printed on the line it was read from (the citation check failed) |
+| `HS-00` | A line has no declarable 10-digit code (none, too short, or an HS suggestion nobody confirmed); "Use suggested code" is the first action when there is one |
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
 | `HS-02` | Code incomplete (6/8 digits) → candidates offered |
+| `HS-03` | Info: the line's code was never checked in TARIC (the lookup failed or wasn't made) |
 | `SUP-01` | TARIC requires supplementary units that can't be derived |
 | `LINE-01` | Invoice row without packing-list match (and vice versa) |
 | `CMD-01` | Orphaned command (§6.5) |

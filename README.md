@@ -98,7 +98,9 @@ If lower-ranked documents disagree with the chosen value, the field is marked *d
    - a 10-digit code that TARIC knows and that is declarable: *valid*;
    - a 6- or 8-digit code with exactly one declarable 10-digit code under it: *completed* to that code, with lineage;
    - several declarable codes under it: the line is marked *decision* and the candidates are offered (HS-02);
-   - a code TARIC doesn't know or that isn't declarable on that date: *decision* (HS-01).
+   - a code TARIC doesn't know or that isn't declarable on that date: *decision* (HS-01);
+   - a line still without a declarable 10-digit code (none printed, too short, or only a suggestion nobody confirmed): *decision* in the attention queue (HS-00), with "Use suggested code" as the first action when the suggester proposed one;
+   - a code TARIC could not be asked about (service down): *info* (HS-03), so the line isn't shown as checked.
 3. **Suggestion when no valid code exists** ([hs/suggest.py](backend/src/docuai/hs/suggest.py)). A fixed workflow, not a free agent:
    1. search the customs knowledge (EU section and chapter notes, CN explanatory notes, WCO explanatory notes, BTI rulings) by words and by meaning (multilingual vectors, so English descriptions also find German and French rulings);
    2. the model names up to 3 candidate headings, citing the passages;
