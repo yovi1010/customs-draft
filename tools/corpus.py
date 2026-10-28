@@ -152,6 +152,7 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
             else None
         ),
         "documents": {"correct": doc_correct, "total": doc_total},
+        "boundaries": _boundaries(scored),
         "findings": _findings(scored),
         "xml_ready": {
             "ready": sum(1 for r in scored if r.xml_problems == []),
@@ -183,6 +184,28 @@ def _total_by_model(results: list[PacketScore]) -> dict[str, object]:
             t.live_calls += u.live_calls
             t.live_latency_ms += u.live_latency_ms
     return {name: u.model_dump() for name, u in sorted(total.items())}
+
+
+def _boundaries(scored: list[PacketScore]) -> dict[str, object]:
+    """Where documents start inside files: precision, recall and files split exactly right."""
+    found = sum(r.boundaries_found for r in scored)
+    extra = sum(r.boundaries_extra for r in scored)
+    missed = sum(r.boundaries_missed for r in scored)
+    right = sum(r.files_split_right for r in scored)
+    files = sum(r.files_total for r in scored)
+    return {
+        "precision": str(_ratio(found, found + extra)) if found + extra else None,
+        "recall": str(_ratio(found, found + missed)) if found + missed else None,
+        "found": found,
+        "extra": extra,
+        "missed": missed,
+        "files_split_right": right,
+        "files": files,
+    }
+
+
+def _ratio(part: int, whole: int) -> Decimal:
+    return (Decimal(part) / whole).quantize(Decimal("0.001"))
 
 
 def _findings(scored: list[PacketScore]) -> dict[str, object]:
@@ -278,6 +301,7 @@ def main(argv: list[str]) -> int:
     where = f"{root.relative_to(ROOT)}/{name}"
     print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> {where}")
     print(f"document type accuracy: {summary['document_type_accuracy']}")
+    print(f"boundaries: {summary['boundaries']}")
     print(f"findings: {summary['findings']}")
     hs = [r.hs for r in results]
     total = sum(h.total for h in hs)

@@ -119,8 +119,8 @@ async def save_trace(
             )
     links: dict[str, tuple[str, str | None]] = {}
     for file in run.files:
-        if file.segment_call_id:
-            links[file.segment_call_id] = ("segment", None)
+        for call_id in file.segment_call_ids:
+            links[call_id] = ("segment", None)
         for call_id in file.ocr_call_ids:
             links[call_id] = ("ocr", None)
     for call_id in run.hs_call_ids:

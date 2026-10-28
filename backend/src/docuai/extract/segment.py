@@ -1,28 +1,37 @@
 """Segmentation: split one ingested file into typed documents (ARCHITECTURE.md §8, stage `segment`).
 
-The model classifies; code checks the answer: page ranges must cover every page once, in
-order, and types must be in the registry. An answer that fails the check is not repaired:
-the whole file becomes one `other` document and the problem is reported, so the packet
-still gets a draft (a blocker is raised later only if no invoice-like document exists).
+Page-stream segmentation in two steps (docs/decisions/segmentation-2026-10.md):
+1. The model perceives every page on its own: its type, whether it starts with a heading,
+   its printed page number, its own reference numbers, its issuer, continuation cues.
+   Long files go in windows of pages, so each page is seen with its head and its foot.
+2. Code groups the pages into contiguous documents from those cues (`boundaries.py`).
+
+An answer that fails the check (a page missing or repeated, a type outside the registry)
+is not repaired: the whole file becomes one `other` document and the problem is reported,
+so the packet still gets a draft (a blocker is raised later only if no invoice-like
+document exists).
 """
 
-import itertools
+import asyncio
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
 
 from docuai.draft.document_types import DocumentTypes, load_document_types
+from docuai.extract.boundaries import group_pages
 from docuai.extract.evidence import DocumentPages
-from docuai.extract.schemas.segment import SegmentationAnswer
-from docuai.facts.layout import IngestedFile
+from docuai.extract.schemas.segment import PagePerception, SegmentationAnswer
+from docuai.facts.layout import IngestedFile, Page
 from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import GenerationParams, TextPart
 from docuai.llm.prompts import load_prompt
 
-PROMPT = "segment_file.v1"
-PARAMS = GenerationParams(max_output_tokens=16000)
-LINES_PER_PAGE = 40  # 12 missed headings printed below the address block
-CERTAINTY = {"high": Decimal("0.90"), "low": Decimal("0.60")}
+PROMPT = "segment_pages.v1"
+PARAMS = GenerationParams(max_output_tokens=8000)
+HEAD_LINES = 45  # titles printed below a long letterhead or a bilingual form header
+FOOT_LINES = 10  # page numbers, "carried forward" and totals sit at the foot
+PAGES_PER_CALL = 6  # a window of pages per call: each page keeps its head and foot
+CERTAINTY = {True: Decimal("0.90"), False: Decimal("0.60")}
 
 
 class Segment(BaseModel):
@@ -36,16 +45,28 @@ class SegmentationResult(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     segments: tuple[Segment, ...]
-    trace: CallTrace | None
+    traces: tuple[CallTrace, ...]
     problems: tuple[str, ...]
 
 
-def file_preview(ingested: IngestedFile) -> str:
-    parts = []
-    for page in ingested.pages:
-        head = "\n".join(line.text for line in page.lines[:LINES_PER_PAGE]) or "(no text)"
-        parts.append(f"[page {page.number}]\n{head}")
-    return "\n".join(parts)
+def page_preview(page: Page) -> str:
+    texts = [line.text for line in page.lines]
+    if not texts:
+        return "(no text)"
+    if len(texts) <= HEAD_LINES + FOOT_LINES:
+        return "\n".join(texts)
+    skipped = len(texts) - HEAD_LINES - FOOT_LINES
+    return "\n".join([*texts[:HEAD_LINES], f"(... {skipped} lines ...)", *texts[-FOOT_LINES:]])
+
+
+def windows(pages: tuple[Page, ...]) -> list[tuple[Page, ...]]:
+    return [pages[i : i + PAGES_PER_CALL] for i in range(0, len(pages), PAGES_PER_CALL)]
+
+
+def window_text(window: tuple[Page, ...], page_count: int) -> str:
+    body = "\n".join(f"[page {page.number}]\n{page_preview(page)}" for page in window)
+    where = f"pages {window[0].number}-{window[-1].number} of a file of {page_count} pages"
+    return f"BEGIN_FILE ({where})\n{body}\nEND_FILE"
 
 
 def system_prompt(types: DocumentTypes) -> str:
@@ -55,67 +76,46 @@ def system_prompt(types: DocumentTypes) -> str:
 
 async def segment_file(ingested: IngestedFile, client: LlmClient, model: str) -> SegmentationResult:
     types = load_document_types()
-    answer, trace = await client.structured(
-        model=model,
-        system=system_prompt(types),
-        user=(TextPart(text=f"BEGIN_FILE\n{file_preview(ingested)}\nEND_FILE"),),
-        response_model=SegmentationAnswer,
-        params=PARAMS,
-    )
-    answer, notes = complete_trailing_pages(answer, len(ingested.pages))
-    problems = check_ranges(answer, len(ingested.pages), types)
-    if problems:
-        return SegmentationResult(
-            segments=(_segment(ingested, 1, len(ingested.pages), "other", Decimal("0.30")),),
-            trace=trace,
-            problems=tuple(problems),
-        )
-    return SegmentationResult(
-        segments=tuple(
-            _segment(ingested, d.first_page, d.last_page, d.doc_type, CERTAINTY[d.certainty])
-            for d in answer.documents
-        ),
-        trace=trace,
-        problems=tuple(notes),
-    )
-
-
-def complete_trailing_pages(
-    answer: SegmentationAnswer, page_count: int
-) -> tuple[SegmentationAnswer, list[str]]:
-    """Contiguous documents that stop early (or run past the end) get the last pages.
-
-    A page that continues the previous document belongs to it (prompt rule 3), so pages
-    after the last range join the last document instead of discarding the whole split.
-    """
-    documents = list(answer.documents)
-    if not documents or documents[0].first_page != 1:
-        return answer, []
-    for before, after in itertools.pairwise(documents):
-        if after.first_page != before.last_page + 1:
-            return answer, []
-    last = documents[-1]
-    if last.last_page == page_count or last.first_page > page_count:
-        return answer, []
-    documents[-1] = last.model_copy(update={"last_page": page_count})
-    note = f"pages up to {page_count} added to the last document (it ended at {last.last_page})"
-    return answer.model_copy(update={"documents": documents}), [note]
-
-
-def check_ranges(answer: SegmentationAnswer, page_count: int, types: DocumentTypes) -> list[str]:
-    problems: list[str] = []
-    expected_first = 1
-    for document in answer.documents:
-        if document.first_page != expected_first or document.last_page < document.first_page:
-            problems.append(
-                f"pages {document.first_page}-{document.last_page}: expected to start at "
-                f"{expected_first} and not end before it starts"
+    system = system_prompt(types)
+    page_count = len(ingested.pages)
+    calls = await asyncio.gather(
+        *(
+            client.structured(
+                model=model,
+                system=system,
+                user=(TextPart(text=window_text(window, page_count)),),
+                response_model=SegmentationAnswer,
+                params=PARAMS,
             )
-        if not types.known(document.doc_type):
-            problems.append(f"unknown document type {document.doc_type!r}")
-        expected_first = document.last_page + 1
-    if expected_first != page_count + 1:
-        problems.append(f"documents cover pages 1-{expected_first - 1} of {page_count}")
+            for window in windows(ingested.pages)
+        )
+    )
+    traces = tuple(trace for _, trace in calls)
+    perceptions = [page for answer, _ in calls for page in answer.pages]
+    problems = check_pages(perceptions, ingested, types)
+    if problems:
+        whole = _segment(ingested, 1, page_count, "other", Decimal("0.30"))
+        return SegmentationResult(segments=(whole,), traces=traces, problems=tuple(problems))
+    ordered = sorted(perceptions, key=lambda p: p.page)
+    segments = tuple(
+        _segment(ingested, d.first_page, d.last_page, d.doc_type, CERTAINTY[d.certain])
+        for d in group_pages(ordered)
+    )
+    return SegmentationResult(segments=segments, traces=traces, problems=())
+
+
+def check_pages(
+    perceptions: list[PagePerception], ingested: IngestedFile, types: DocumentTypes
+) -> list[str]:
+    problems: list[str] = []
+    wanted = [page.number for page in ingested.pages]
+    got = sorted(p.page for p in perceptions)
+    if got != wanted:
+        problems.append(f"answer describes pages {got}, the file has pages {wanted}")
+    for perception in perceptions:
+        if not types.known(perception.doc_type):
+            name = perception.doc_type
+            problems.append(f"page {perception.page}: unknown document type {name!r}")
     return problems
 
 

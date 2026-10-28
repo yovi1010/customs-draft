@@ -354,6 +354,8 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 |---|---|---|
 | `ingest` | file sha256 | pages + render + layout lines. Native text via PDFium (pypdfium2); a vision model reads the page image when the text layer is missing or poor (§8.1). |
 | `segment` | file sha256 + segmenter version | documents (page ranges + type) |
+
+**Segmentation** (`extract/segment.py`, docs/decisions/segmentation-2026-10.md). Page-stream segmentation in two steps. The segment model describes every page on its own (`segment_pages.v1`): the type of the document it belongs to, whether it starts with a heading, the printed page number and count, the document's own reference numbers, the issuer and a continuation cue. A page shows its first 45 and last 10 lines; files over 6 pages go in concurrent windows of 6 pages. Code then groups the pages (`extract/boundaries.py`): for each page the cues against the page before are weighed (`extract/segment_rules.yaml`, data) and a sum above the threshold starts a new document; the document's type is a vote of its pages. Documents are contiguous and cover every page once; an answer that misses a page or names an unknown type makes the file one `other` document.
 | `extract` | document id + doc type + extractor version | observations with citations |
 | `second_look` | document id + key fields + page images + extractor version | for a document read from page images: its key fields read once more by the page reader (§8.1); stored as `.second_reading` observations |
 | `reread` | document id + field + page region + extractor version | a focused second look at one field, triggered only by a check (§10.1) |

@@ -51,8 +51,12 @@ class MistypedInvoice:
 
     async def complete(self, request: LlmRequest) -> LlmCompletion:
         if request.schema_name == "SegmentationAnswer":
-            other = {"first_page": 1, "last_page": 1, "doc_type": "other", "certainty": "high"}
-            answer: object = {"documents": [other]}
+            other = {
+                "page": 1, "doc_type": "other", "certainty": "high", "heading": True,
+                "page_number": None, "page_total": None, "references": [], "issuer": None,
+                "continued": False,
+            }  # fmt: skip
+            answer: object = {"pages": [other]}
         else:
             self.extractions += 1
             header = dict.fromkeys(

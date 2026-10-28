@@ -1,0 +1,28 @@
+# How much each page cue counts when pages are grouped into documents (extract/boundaries.py,
+# docs/decisions/segmentation-2026-10.md). For every page after the first, the cues between
+# it and the page before are added up; a sum above `boundary_above` starts a new document.
+# Positive: evidence for a new document. Negative: evidence that the page continues one.
+# Printed page numbers and the document's own reference numbers are the strongest evidence.
+version: 1
+boundary_above: 0
+cues:
+  printed_first_page: 3          # the page prints page 1 (of N)
+  printed_page_sequence: -3      # it prints n and the page before printed n-1 (same count)
+  printed_later_page: -2         # it prints a page number above 1, without that sequence
+  previous_printed_last: 2       # the page before printed n of n
+  previous_printed_not_last: -2  # the page before printed n of N, n < N
+  shared_reference: -3           # both pages print one of the same own reference numbers
+  different_references: 2        # both print own reference numbers, none in common
+  type_change_with_heading: 3    # another document type, and the page has a heading
+  type_change_without_heading: 1 # another document type, but no heading (terms, annexes)
+  same_type: -1
+  heading: 1                     # letterhead, title or form header at the top
+  no_heading: -2
+  continued: -3                  # "continued", "carried forward", a running total brought over
+  different_issuer: 1
+  same_issuer: -1
+# The document's type: each page votes for the type it saw, the document's first page more.
+type_votes:
+  first_page: 3
+  high: 2
+  low: 1
