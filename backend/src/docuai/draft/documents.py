@@ -13,6 +13,7 @@ from docuai.draft.commands import (
     SupersedeDocument,
 )
 from docuai.draft.document_types import load_document_types
+from docuai.draft.field_keys import first_reading_key
 from docuai.draft.model import ActiveDocument, CommandOutcome, OutcomeStatus
 from docuai.draft.paths import DocumentPath
 from docuai.facts.observations import Observation
@@ -86,7 +87,9 @@ def current_observations(
 ) -> tuple[Observation, ...]:
     """A document whose type a command ever set (reverted or not) uses only the observations
     of the extractor its current type reads with: a re-read writes new observations next to
-    the old ones (§3 rule 1), and the old type's stay facts, unused. Other documents use all."""
+    the old ones (§3 rule 1), and the old type's stay facts, unused. Other documents use all.
+    A second reading (READ-01) reads the page, not the type: it stays, and is compared with
+    whatever the current extractor read for the same field."""
     retyped = {
         path.document_id
         for c in commands
@@ -98,5 +101,6 @@ def current_observations(
         o
         for o in observations
         if (document_id := o.source.document_id) not in retyped
+        or first_reading_key(o.field_key) is not None
         or (document_id in doc_type and types.reads_with(doc_type[document_id], o.extractor))
     )

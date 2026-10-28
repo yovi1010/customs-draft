@@ -1,6 +1,6 @@
 # CMR accuracy and the first holdout run (2026-10-27)
 
-**No decision yet.** These are measurements. The proposal that follows from them (Haiku 5.5 as the page reader) is listed in docs/open-inputs.md.
+These are measurements. The proposal that followed from them, Haiku 5.5 as the page reader, was decided on 2026-10-28 (docs/decisions/ocr-comparison-m1.md).
 
 ## CMR accuracy against a hand-checked set
 
@@ -82,7 +82,7 @@ all of them.
   against 98 with Haiku and 94 with Opus.
 - **Next experiment:** ask the page reader to transcribe box by box, so each form box or
   table cell comes out as one line with its printed label. That is a prompt change in
-  `tools/vision_ocr.py`. It needs a new live run of every reader, because the prompt is part
+  `ingest/vision_ocr.py` (then `tools/vision_ocr.py`). It needs a new live run of every reader, because the prompt is part
   of the recording key. If Opus then keeps its number accuracy and gets Haiku's names back,
   it would be the best reader. Until then Haiku is the best overall.
 - **Effort:** `GenerationParams.effort` is new, and only the Anthropic adapter sends it. An
@@ -90,6 +90,51 @@ all of them.
 - **Usage, Sonnet run:** 102 page reads, about 504k input and 448k output tokens. Mistral:
   about 374k input and 31k output tokens on Medium and Large. Opus run: 102 page reads, about
   504k input and 535k output tokens. Mistral: about 440k input and 31k output tokens.
+
+### Second reading of read pages (READ-01), 2026-10-28
+
+The silent errors with Haiku (37 of 293) are plausible misreads, so no plausibility rule
+catches them. After extraction, each CMR's key values (gross mass, package count and kind,
+sender, consignee; `extract/second_look.yaml`) are read once more by Haiku 5.5 from the page
+image plus a zoomed view around each value's line. Code compares the two readings; when
+they differ, the value is marked *check* (READ-01). Segmenting and extraction replayed from
+the recordings, since the second look runs after them; only the second-look calls were paid.
+Command: `uv run poe cmr-eval --gold … --llama … --live` (the page reader is now the default).
+
+| Variant (76 reviewed CMRs, 293 values) | Silent errors | Caught | Correct values newly flagged |
+|---|---|---|---|
+| Haiku page reading, plausibility checks (before) | 37 | – | – |
+| Second look shown the first reading, answers same / different | 30 | 7 | 4 |
+| Same, plus a zoomed view of each value's line | 30 | 7 | 4 |
+| **Blind second reading** (first reading not shown, code compares), zoomed views | **26** | **11** | **5** |
+
+- **Field accuracy is unchanged** (82.6 %): the second look flags, it never replaces a value.
+  Correct-or-flagged goes from 87.4 % to 91.1 %. On all 98 CMRs (381 values) the silent
+  errors go from 50 to 34.
+- **Shown the first reading, Haiku mostly agrees with it** (76 of 99 calls answered "same"
+  for every value). Not showing it removes that anchoring and leaves the comparison to code,
+  as rule 5 wants. Names are compared folded, and a name holding the other ("BRT Spa" in
+  "BRT Spa Fil 166") counts as the same, so a reading with more or less of the box isn't a
+  difference.
+- **Caught:** 4 package counts (20 for 24, 44 for 22, 42 for 1, 18 where none is printed),
+  3 gross masses (1 800 for 18 000, two invoice amounts read as the mass), and 4 names
+  (carrier or other party taken for the sender or consignee, "BIDMARCEI" for "BIOMARKET").
+- **The 5 newly flagged correct values:** two are real misreads the gold scoring accepts as
+  close enough ("Sud. Commerciа" with a Cyrillic а, "IDL Cressdock" for "Crossdock"); three
+  are second readings that took another box (a sender read as the principal named in the
+  box, "Polyblend" for "Poliblend").
+- **Still silent (26):** 10 are values that weren't read at all (an empty value; the second
+  look only checks values that exist). The rest are misreads Haiku repeats in the second
+  reading (1 355 for 1 655, 6 177 for 6 777, 264 for 33) and names with more or less of the
+  box than the gold label. A different model as second reader would decorrelate the
+  misreads: from the earlier Opus page-reading run, comparing its values with Haiku's would
+  have caught about 5 more numbers for 3 false flags, but at Opus prices.
+- **Usage:** 100 second-look calls per run on Haiku 5.5, about 714k input and 47k output
+  tokens (an image of the page and up to five zoomed views per call). Three runs were paid
+  while comparing the variants.
+- **Corpus:** development 0.910 and synthetic 0.996, unchanged. One READ-01 was raised on
+  the development corpus (tr-soap-noodles-sea: the invoice number read once as ASL20079 and
+  once as AKK2020000000174), not a forbidden finding.
 
 ## First holdout run
 

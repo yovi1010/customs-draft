@@ -18,6 +18,7 @@ from docuai.draft.model import (
     CommandOutcome,
     FileFailure,
     ImportDeclarationDraft,
+    SecondReading,
     UnreadValue,
 )
 from docuai.draft.taric import CodeLookup
@@ -68,6 +69,8 @@ class CheckInput(BaseModel):
     failed_files: tuple[FileFailure, ...] = ()
     code_lookups: tuple[CodeLookup, ...] = ()
     unread_values: tuple[UnreadValue, ...] = ()  # masses in units nobody could read
+    # document values that are no draft field, read differently twice (READ-01)
+    second_readings: tuple[SecondReading, ...] = ()
 
 
 @dataclass(frozen=True)

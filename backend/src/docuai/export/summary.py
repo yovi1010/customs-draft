@@ -116,7 +116,7 @@ def summarize(
     )
 
 
-STAGES = ("segment", "ocr", "extract", "hs_suggest")
+STAGES = ("segment", "ocr", "extract", "second_look", "hs_suggest")
 
 
 def _preparation_table(prepared: Preparation, t: Callable[[str], str]) -> Table:

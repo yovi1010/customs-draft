@@ -87,6 +87,7 @@ def deps(tmp_path: Path, provider: Scripted) -> PipelineDeps:
     return PipelineDeps(
         storage=LocalDiskStorage(tmp_path / "files"),
         ocr=NoOcr(),
+        reader=LlmRole(client=llm, model="r"),
         segment=LlmRole(client=llm, model="s"),
         extract=LlmRole(client=llm, model="e"),
         services=LlmRole(client=llm, model="v"),

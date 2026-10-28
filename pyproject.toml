@@ -210,16 +210,15 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-# jobs is the composition root: it builds the LLM client and hands it to extract/hs,
-# but never calls a model itself (ARCHITECTURE.md §13).
-name = "Only extract and hs use llm (jobs only wires it)"
+# jobs is the composition root: it builds the LLM client and hands it to ingest (the page
+# reader, OCR), extract and hs, but never calls a model itself (ARCHITECTURE.md §13).
+name = "Only ingest, extract and hs use llm (jobs only wires it)"
 type = "forbidden"
 # Direct imports only: api reaches llm through jobs' wiring, which is the point of jobs.
 allow_indirect_imports = true
 source_modules = [
     "docuai.core", "docuai.db", "docuai.facts", "docuai.draft", "docuai.checks",
-    "docuai.projection", "docuai.ingest", "docuai.reference", "docuai.export",
-    "docuai.accounts", "docuai.api",
+    "docuai.projection", "docuai.reference", "docuai.export", "docuai.accounts", "docuai.api",
 ]
 forbidden_modules = ["docuai.llm"]
 

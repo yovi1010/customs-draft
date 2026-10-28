@@ -151,7 +151,23 @@ def spec_for_unit_unread_key(field_key: str) -> FieldSpec | None:
     return spec_for_observation_key(field_key.removesuffix(UNIT_UNREAD))
 
 
+# A second look at a read page (extract/second_look.py) that sees another value than the
+# first reading is kept as a fact under the first one's key plus this suffix: never a
+# candidate itself, compared with the first reading by the projection (READ-01).
+SECOND_READING = ".second_reading"
+
+
+def second_reading_key(field_key: str) -> str:
+    return f"{field_key}{SECOND_READING}"
+
+
+def first_reading_key(field_key: str) -> str | None:
+    """The key a second reading checks; None for any other key."""
+    return field_key.removesuffix(SECOND_READING) if field_key.endswith(SECOND_READING) else None
+
+
 def is_registered(field_key: str) -> bool:
+    field_key = first_reading_key(field_key) or field_key
     return (
         field_key in _BY_OBSERVATION_KEY
         or field_key in ADJUSTMENT_KEYS

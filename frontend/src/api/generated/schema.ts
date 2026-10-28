@@ -432,6 +432,7 @@ export interface components {
              * @default false
              */
             remembered: boolean;
+            second_reading?: components["schemas"]["FieldValue"] | null;
             value: components["schemas"]["FieldValue"];
             /**
              * Verified

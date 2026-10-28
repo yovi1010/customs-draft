@@ -4,6 +4,13 @@ Each observation becomes at most one ``Candidate`` with a normalised value.
 Numbers go through ``ExactCustomsNumber`` with the document's decimal separator;
 an ambiguous reading ("1.226" with an unknown separator) gives no candidate
 rather than a guess. Comparison happens later, and only within one field.
+
+A second reading of a read page (extract/second_look.py) is no candidate: it is compared
+here with the first reading, under the same normalisation, and a real difference marks the
+candidate (``second_reading``, lower confidence, READ-01). Case, accents, spacing and
+punctuation of a name never count, nor does one reading holding the other ("BRT Spa" in
+"BRT Spa Fil 166"), nor "22 840" against "22.840,00"; a second reading that can't be read
+as a value of its field is no difference.
 """
 
 from collections.abc import Iterable, Mapping
@@ -15,6 +22,7 @@ from docuai.core.countries import country_of_place, place_without_country
 from docuai.core.currencies import currency_code
 from docuai.core.incoterms import incoterm_code
 from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber, number_and_word
+from docuai.core.text import compact
 from docuai.core.units import UnitFamily, canonical_unit, is_measure, unit_family
 from docuai.draft.currency_signs import INFERRED_CONFIDENCE, CurrencySigns, currency_signs
 from docuai.draft.documents import DocumentInfo
@@ -22,6 +30,7 @@ from docuai.draft.field_keys import (
     FieldSpec,
     Scope,
     ValueKind,
+    first_reading_key,
     line_spec,
     spec_for_observation_key,
     spec_for_unit_unread_key,
@@ -33,6 +42,7 @@ from docuai.draft.model import (
     Evidence,
     EvidencePoint,
     FieldValue,
+    SecondReading,
     UnreadValue,
 )
 from docuai.facts.observations import Observation
@@ -40,6 +50,9 @@ from docuai.facts.observations import Observation
 _ORIGIN = line_spec("origin")
 assert _ORIGIN is not None
 ORIGIN: FieldSpec = _ORIGIN
+SECOND_READING_CONFIDENCE = Decimal("0.50")  # two readings differ: check it
+_TEXT_KINDS = frozenset({ValueKind.TEXT, ValueKind.PLACE})
+type _ReadingKey = tuple[str, str, str | None]  # document, field key, row
 
 
 class RowSlots(BaseModel):
@@ -63,6 +76,8 @@ class Slots(BaseModel):
     document_origins: tuple[Candidate, ...] = ()
     # Masses printed in a unit nobody could read: never candidates, shown by MASS-04.
     unread: tuple[UnreadValue, ...] = ()
+    # Document values that are no draft field, read differently by a second look (READ-01).
+    second_readings: tuple[SecondReading, ...] = ()
 
 
 def normalize(
@@ -146,6 +161,13 @@ def build_slots(
     order = {doc.document_id: index for index, doc in enumerate(usable)}
     doc_type = {doc.document_id: doc.doc_type for doc in usable}
 
+    observations = tuple(observations)
+    seconds = {
+        _reading_key(o, key): o
+        for o in observations
+        if (key := first_reading_key(o.field_key)) is not None
+    }
+    firsts: dict[_ReadingKey, Observation] = {}
     header: dict[str, list[Candidate]] = {}
     rows: dict[str, dict[str, list[Candidate]]] = {}
     row_meta: dict[str, tuple[str, tuple[int, int, int]]] = {}
@@ -153,8 +175,14 @@ def build_slots(
     unread: list[UnreadValue] = []
     for index, observation in enumerate(observations):
         document_id = observation.source.document_id
+        reading = _reading_key(observation, observation.field_key)
+        if document_id in order:
+            firsts.setdefault(reading, observation)
+        second = seconds.get(reading)
         if observation.field_key == "document.origin" and document_id in order:
-            origin = _candidate(ORIGIN, observation, info[document_id], doc_type[document_id])
+            origin = _candidate(
+                ORIGIN, observation, info[document_id], doc_type[document_id], second=second
+            )
             if origin is not None:
                 document_origins.append(origin)
             continue
@@ -165,7 +193,7 @@ def build_slots(
         if document_id not in order or spec is None:
             continue
         candidate = _candidate(
-            spec, observation, info[document_id], doc_type[document_id], memory, signs
+            spec, observation, info[document_id], doc_type[document_id], memory, signs, second
         )
         if candidate is None:
             continue
@@ -182,6 +210,12 @@ def build_slots(
         header={name: tuple(found) for name, found in header.items()},
         document_origins=tuple(document_origins),
         unread=tuple(unread),
+        second_readings=tuple(
+            differs
+            for key, second in seconds.items()
+            if (first := firsts.get(key)) is not None
+            and (differs := _document_reading(first, second)) is not None
+        ),
         rows=tuple(
             sorted(
                 (
@@ -221,6 +255,7 @@ def _candidate(
     doc_type: str,
     memory: CompanyMemory | None = None,
     signs: CurrencySigns | None = None,
+    second: Observation | None = None,
 ) -> Candidate | None:
     value = normalize(spec.kind, observation, document.decimal_separator)
     remembered = False
@@ -237,6 +272,14 @@ def _candidate(
     if value is None:
         return None
     source = observation.source
+    other = (
+        None
+        if second is None
+        else second_value(spec.kind, observation, second, document.decimal_separator, value)
+    )
+    confidence = observation.confidence
+    if other is not None:
+        confidence = min(confidence, SECOND_READING_CONFIDENCE)
     return Candidate(
         value=value,
         observation_ids=(observation.observation_id,),
@@ -252,4 +295,59 @@ def _candidate(
         remembered=remembered,
         verified=observation.verified,
         ambiguous_number=observation.ambiguous_number,
+        second_reading=other,
     )
+
+
+def _reading_key(observation: Observation, field_key: str) -> _ReadingKey:
+    return (observation.source.document_id, field_key, observation.row_id)
+
+
+def second_value(
+    kind: ValueKind,
+    first: Observation,
+    second: Observation,
+    separator: DecimalSeparator | None,
+    first_value: FieldValue,
+) -> FieldValue | None:
+    """The second reading as a value of the field when it differs from the first reading;
+    None when both read the same. ``first_value`` is the candidate made of ``first`` (a
+    mass converted to kg): a numeric second reading gets the same conversion."""
+    if kind in _TEXT_KINDS:
+        if _same_text(first.raw_value, second.raw_value):
+            return None
+        return normalize_value(kind, second.raw_value, separator)
+    printed = normalize_value(kind, first.raw_value, separator)
+    read = normalize_value(kind, second.raw_value, separator)
+    if read is None or printed is None or read == printed:
+        return None
+    if printed == first_value or not isinstance(read, Decimal):
+        return read
+    if isinstance(printed, Decimal) and isinstance(first_value, Decimal) and printed != 0:
+        return (read * first_value / printed).normalize()  # the first reading's unit factor
+    return None
+
+
+def _document_reading(first: Observation, second: Observation) -> SecondReading | None:
+    """A document value that is no candidate (a CMR's shipper or consignee), read twice.
+    The origin is a candidate for every goods line, so it is compared there."""
+    key = first.field_key
+    if not key.startswith("document.") or key == "document.origin":
+        return None
+    if _same_text(first.raw_value, second.raw_value):
+        return None
+    return SecondReading(
+        document_id=first.source.document_id,
+        field=key.removeprefix("document."),
+        first=first.raw_value,
+        second=second.raw_value,
+        observation_ids=(first.observation_id, second.observation_id),
+    )
+
+
+def _same_text(first: str, second: str) -> bool:
+    """Two readings of a name agree when one holds the other once case, accents, spacing and
+    punctuation are folded away: "BRT Spa" and "BRT SpA Fil. 166" are one company, read with
+    less or more of its box."""
+    a, b = compact(first), compact(second)
+    return a in b or b in a

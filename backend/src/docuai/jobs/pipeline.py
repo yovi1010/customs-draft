@@ -1,4 +1,5 @@
-"""The packet pipeline: ingest -> OCR -> segment -> extract -> reference + HS -> project (§7, §8).
+"""The packet pipeline: ingest -> OCR -> segment -> extract -> second look -> reference + HS
+-> project (§7, §8).
 
 One path: the worker and the corpus runner both call ``run_packet``. Failures are isolated
 per file and per document, whatever the exception: a file whose OCR or splitting failed is
@@ -41,6 +42,7 @@ from docuai.ingest.pdf import UnreadableFileError
 from docuai.ingest.service import ingest_file
 from docuai.ingest.storage import Storage
 from docuai.jobs.enrich import HsServices, ReferenceServices, enriched_state
+from docuai.jobs.second_look import look_again
 from docuai.llm.client import CallTrace, LlmClient
 from docuai.llm.interface import StructuredOutputError
 from docuai.projection.project import ProjectionInputs
@@ -81,6 +83,7 @@ class PipelineDeps:
 
     storage: Storage
     ocr: OcrProvider
+    reader: LlmRole  # the page reader's model: OCR and the second look (§8.1)
     segment: LlmRole
     extract: LlmRole
     services: LlmRole  # service invoices (extract_services)
@@ -104,6 +107,7 @@ class DocumentRun(BaseModel):
     type_confidence: Decimal
     extractor_version: str | None = None
     call_id: str | None = None  # the extraction call (trace, §10.2)
+    second_look_call_id: str | None = None  # the second look at its read pages
 
 
 class FilePages(BaseModel):
@@ -114,6 +118,7 @@ class FilePages(BaseModel):
     filename: str
     pages: tuple[Page, ...]
     segment_call_id: str | None = None
+    ocr_call_ids: tuple[str, ...] = ()  # the page reader's calls
 
 
 class PacketRun(BaseModel):
@@ -267,15 +272,17 @@ async def read_document(
     )
 
 
-async def read_pages(name: str, data: bytes, deps: PipelineDeps) -> IngestedFile:
-    """A file's pages and layout lines, OCR included (the OCR call replays from the cache)."""
+async def read_pages(
+    name: str, data: bytes, deps: PipelineDeps
+) -> tuple[IngestedFile, tuple[CallTrace, ...]]:
+    """A file's pages and layout lines, OCR included (the OCR calls replay from the cache)."""
     ingested = await ingest_file(data, name, deps.storage)
     return await apply_ocr(ingested, data, deps.ocr)
 
 
 async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
     try:
-        ingested = await read_pages(name, data, deps)
+        ingested, ocr_traces = await read_pages(name, data, deps)
         segmentation = await segment_file(ingested, deps.segment.client, deps.segment.model)
     except RecordingMissingError:
         return _FileRun(problems=(f"{name}: no recording",), missing_recordings=1)
@@ -290,16 +297,21 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
 
     documents: list[DocumentRun] = []
     observations: list[Observation] = []
-    traces = [segmentation.trace] if segmentation.trace else []
+    traces = [*ocr_traces, *([segmentation.trace] if segmentation.trace else [])]
     problems = [f"{name}: {p}" for p in segmentation.problems]
     missing = 0
+    file = (name, data, ingested.file.media_type)
     for segment in segmentation.segments:
         read = await read_document(segment.document, name, deps, segment.type_confidence)
-        documents.append(read.document)
-        observations.extend(read.observations)
-        traces.extend(read.traces)
-        problems.extend(read.problems)
-        missing += read.missing_recordings
+        look = await look_again(
+            segment.document, read.observations, file, deps.reader.client, deps.reader.model
+        )
+        call_id = look.trace.call_id if look.trace else None
+        documents.append(read.document.model_copy(update={"second_look_call_id": call_id}))
+        observations.extend((*read.observations, *look.observations))
+        traces.extend((*read.traces, *((look.trace,) if look.trace else ())))
+        problems.extend((*read.problems, *look.problems))
+        missing += read.missing_recordings + look.missing_recordings
     return _FileRun(
         documents=tuple(documents),
         observations=tuple(observations),
@@ -310,5 +322,6 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
             filename=name,
             pages=ingested.pages,
             segment_call_id=segmentation.trace.call_id if segmentation.trace else None,
+            ocr_call_ids=tuple(t.call_id for t in ocr_traces),
         ),
     )
