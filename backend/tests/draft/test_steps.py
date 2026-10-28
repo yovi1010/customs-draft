@@ -124,3 +124,16 @@ def test_a_number_that_reads_one_way_survives_a_wrong_document_separator() -> No
     assert normalize_value(ValueKind.AMOUNT, "1250.00", ",") == Decimal("1250.00")
     assert normalize_value(ValueKind.AMOUNT, "20.250,00", ",") == Decimal("20250.00")
     assert normalize_value(ValueKind.MASS, "1.226", None) is None  # ambiguous stays unread
+
+
+def test_a_count_printed_with_a_word_keeps_its_number() -> None:
+    assert normalize_value(ValueKind.COUNT, "935 PACKAGES", None) == Decimal(935)
+    assert normalize_value(ValueKind.COUNT, "935 BAGS", None) == Decimal(935)
+    assert normalize_value(ValueKind.COUNT, "935BAGS", None) == Decimal(935)
+    assert normalize_value(ValueKind.COUNT, "1.250 Kolli", ",") == Decimal(1250)
+    assert normalize_value(ValueKind.COUNT, "40 big bags", None) == Decimal(40)
+    # A word that is a mass or volume unit is not a count; two numbers are not one count.
+    assert normalize_value(ValueKind.COUNT, "935 KGS", None) is None
+    assert normalize_value(ValueKind.COUNT, "935 BAGS ON 33 PALLETS", None) is None
+    assert normalize_value(ValueKind.COUNT, "PACKAGES", None) is None
+    assert normalize_value(ValueKind.AMOUNT, "935 BAGS", None) is None  # only counts

@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict
 from docuai.core.countries import country_of_place, place_without_country
 from docuai.core.currencies import currency_code
 from docuai.core.incoterms import incoterm_code
-from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber
+from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber, number_and_word
 from docuai.core.units import UnitFamily, canonical_unit, unit_family
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import (
@@ -102,12 +102,26 @@ def normalize_value(
 def _number(kind: ValueKind, text: str, separator: DecimalSeparator | None) -> Decimal | None:
     """With the document's separator; a number that doesn't fit it but reads only one way
     on its own ("1250.00" in a "1.250,00" document) is read that way. Ambiguous stays None."""
+    if kind is ValueKind.COUNT:
+        text = _count_number(text)
     value = _parse(text, separator)
     if value is None and separator is not None:
         value = _parse(text, None)
     if value is None or (kind is ValueKind.COUNT and value != value.to_integral_value()):
         return None
     return value
+
+
+# Words that name what was weighed or measured, not what was counted: "935 KGS" is no count.
+_NOT_COUNTED = frozenset({UnitFamily.MASS, UnitFamily.VOLUME})
+
+
+def _count_number(text: str) -> str:
+    """A count printed with what it counts ("935 PACKAGES", "40 big bags") is its number."""
+    split = number_and_word(text)
+    if split is None or unit_family(split[1]) in _NOT_COUNTED:
+        return text
+    return split[0]
 
 
 def _parse(text: str, separator: DecimalSeparator | None) -> Decimal | None:
