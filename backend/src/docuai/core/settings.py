@@ -66,22 +66,6 @@ class Settings(BaseSettings):
             raise ValueError(f"expected 'provider:model', got {value!r}")
         return value
 
-    @field_validator("extract_model")
-    @classmethod
-    def _extract_model_takes_the_invoice_schema(cls, value: str) -> str:
-        """Refused at start-up, not on every invoice: Anthropic compiles a structured-output
-        schema into a grammar, and the invoice schema is over its size limit ("The compiled
-        grammar is too large", extract/schemas/invoice.py), so every invoice would fail and
-        the draft would have no goods lines. Service invoices (services_model) and HS
-        suggestions (hs_model) fit and may use Anthropic."""
-        if value.partition(":")[0] == "anthropic":
-            raise ValueError(
-                "extract_model can't be an Anthropic model: the invoice schema is over "
-                "Anthropic's structured-output grammar limit (extract/schemas/invoice.py). "
-                "Use the decided mistral:mistral-large-latest, or shrink the schema first."
-            )
-        return value
-
 
 @lru_cache
 def get_settings() -> Settings:

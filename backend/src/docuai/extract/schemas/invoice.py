@@ -1,10 +1,9 @@
 """What the model returns for an invoice: printed values with citations (schemas/cited.py).
 
-Anthropic compiles this schema into a grammar for structured output, and it is at that
-grammar's size limit: one more optional field (even a list) is refused with "The compiled
-grammar is too large". ``origin_statement`` (2026-10-20) is that one more field: fine for
-the decided extract model (Mistral Large); Settings refuses an Anthropic extract model
-(core/settings.py) until a field is removed or the statement is read in a separate call.
+This schema is over Anthropic's structured-output grammar limit ("The compiled grammar is
+too large", since ``origin_statement`` on 2026-10-20). The Anthropic adapter therefore
+sends the schema in the prompt instead of as a grammar and the client validates the
+answer (llm/anthropic.py), so the schema's size doesn't limit which provider extracts.
 """
 
 from typing import Literal
