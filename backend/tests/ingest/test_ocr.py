@@ -1,189 +1,128 @@
-"""Mistral OCR adapter against a mock transport, plus record/replay and apply_ocr."""
+"""The vision page reader (ingest/vision_ocr.py) with a scripted model, and apply_ocr."""
 
+import base64
+import io
 import json
-from decimal import Decimal
 from pathlib import Path
 
-import httpx
 import pytest
-from pdf_fixtures import blank_pdf
-from pydantic import JsonValue, SecretStr
+from pdf_fixtures import blank_pdf, png_bytes
+from PIL import Image
 
 from docuai.core.recording import FileRecorder, RecordingMissingError, RecordingMode
-from docuai.core.retry import ProviderError, RetryPolicy
-from docuai.ingest.mistral_ocr import MistralOcr, parse_response
 from docuai.ingest.ocr import apply_ocr
 from docuai.ingest.service import ingest_file
 from docuai.ingest.storage import LocalDiskStorage
+from docuai.ingest.vision_ocr import (
+    MAX_EDGE,
+    SCALED_EDGE,
+    SYSTEM,
+    Box,
+    VisionOcr,
+    page_image,
+    polygon,
+)
+from docuai.llm.client import LlmClient
+from docuai.llm.interface import ImagePart, LlmCompletion, LlmRequest, TextPart, Usage
 
-FAST = RetryPolicy(call_timeout_s=5, attempts=3, base_delay_s=0.001, max_delay_s=0.002)
 
-RESPONSE: JsonValue = {
-    "pages": [
-        {
-            "index": 0,
-            "dimensions": {"width": 1000, "height": 2000, "dpi": 200},
-            "markdown": "COMMERCIAL INVOICE No 2024-118 (blocks cover it)",
-            "blocks": [
-                {
-                    "type": "text",
-                    "content": "COMMERCIAL INVOICE\nNo 2024-118",
-                    "bbox": {"x0": 100, "y0": 100, "x1": 500, "y1": 180},
-                    "confidence_scores": {"average_content_confidence_score": 0.9871},
-                },
-                {
-                    "type": "table",
-                    "content": "<table><tr><th>Item</th><th>Qty</th></tr>"
-                    "<tr><td>Ball valve DN50</td><td>240 PCS</td></tr></table>",
-                    "top_left_x": 100, "top_left_y": 400,
-                    "bottom_right_x": 900, "bottom_right_y": 480,
-                },
-            ],
-        },
-        {
-            "index": 1,
-            "dimensions": {"width": 1000, "height": 2000},
-            "markdown": "Total 48.320,00\n\nEUR",
-        },
+def _line(text: str, left: float, top: float, right: float, bottom: float) -> dict[str, object]:
+    return {"text": text, "box": {"left": left, "top": top, "right": right, "bottom": bottom}}
+
+
+ANSWER = {
+    "lines": [
+        _line("COMMERCIAL INVOICE", 0.1, 0.05, 0.5, 0.07),
+        _line("Ball valve DN50 | 240 PCS", -0.2, 0.2, 1.4, 0.22),
+        _line("no box", 0, 0, 0, 0),
+        _line("   ", 0.1, 0.3, 0.2, 0.31),
     ]
-}  # fmt: skip
+}
 
 
-def scan_pdf(pages: int = 2) -> bytes:
-    return blank_pdf(pages)
+class Scripted:
+    name = "scripted"
+    supported_params = frozenset({"max_output_tokens", "effort"})
+
+    def __init__(self) -> None:
+        self.requests: list[LlmRequest] = []
+
+    async def complete(self, request: LlmRequest) -> LlmCompletion:
+        self.requests.append(request)
+        return LlmCompletion(text=json.dumps(ANSWER), usage=Usage(input_tokens=9))
 
 
-def adapter(
-    tmp_path: Path, handler: object, mode: RecordingMode = RecordingMode.LIVE, key: str | None = "k"
-) -> MistralOcr:
-    return MistralOcr(
-        api_key=SecretStr(key) if key else None,
-        model="mistral-ocr-latest",
-        base_url="https://api.test/v1",
-        recorder=FileRecorder(tmp_path / "rec"),
-        mode=mode,
-        retry=FAST,
-        transport=httpx.MockTransport(handler),  # type: ignore[arg-type]
-    )
+def reader(tmp_path: Path, mode: RecordingMode = RecordingMode.LIVE) -> tuple[VisionOcr, Scripted]:
+    provider = Scripted()
+    client = LlmClient(provider, FileRecorder(tmp_path / "rec"), mode)
+    return VisionOcr(client, "vision-model"), provider
 
 
-def test_blocks_become_lines_with_normalised_geometry() -> None:
-    first, second = parse_response(RESPONSE)
-    assert [line.text for line in first.lines] == [
-        "COMMERCIAL INVOICE",
-        "No 2024-118",
-        "Item | Qty",
-        "Ball valve DN50 | 240 PCS",
-    ]
-    title = first.lines[0]
-    assert title.polygon == ((0.1, 0.05), (0.5, 0.05), (0.5, 0.07), (0.1, 0.07))
-    assert title.confidence == Decimal("0.987")
-    assert first.lines[3].polygon[0] == (0.1, 0.22)
-    assert [(line.text, line.polygon) for line in second.lines] == [
-        ("Total 48.320,00", ()),
-        ("EUR", ()),
-    ]
+async def test_each_page_is_one_call_with_its_image(tmp_path: Path) -> None:
+    ocr, provider = reader(tmp_path)
+    result = await ocr.read(blank_pdf(2), "application/pdf", sha256="a" * 64, pages=(1, 2))
+    assert [p.number for p in result.pages] == [1, 2]
+    assert len(provider.requests) == 2
+    request = provider.requests[0]
+    assert request.system == SYSTEM
+    image, text = request.user
+    assert isinstance(image, ImagePart)
+    assert image.media_type == "image/png"
+    assert text == TextPart(text="Page 1.")
+    assert len(result.traces) == 2
+    assert result.traces[0].model == "vision-model"
 
 
-async def test_live_call_sends_only_needed_pages_and_is_recorded(tmp_path: Path) -> None:
-    seen: list[httpx.Request] = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen.append(request)
-        return httpx.Response(200, json=RESPONSE)
-
-    result = await adapter(tmp_path, handler).read(
-        scan_pdf(), "application/pdf", sha256="a" * 64, pages=(1, 2)
-    )
-    body = json.loads(seen[0].content)
-    assert seen[0].headers["authorization"] == "Bearer k"
-    assert body["pages"] == [0, 1]
-    assert body["document"]["document_url"].startswith("data:application/pdf;base64,")
-    assert result.pages[0].lines[0].text == "COMMERCIAL INVOICE"
-
-    def offline(request: httpx.Request) -> httpx.Response:
-        raise AssertionError("replay must not call the provider")
-
-    replayed = await adapter(tmp_path, offline, RecordingMode.REPLAY, key=None).read(
-        scan_pdf(), "application/pdf", sha256="a" * 64, pages=(1, 2)
-    )
-    assert replayed == result
+async def test_boxes_become_clamped_polygons_and_bad_boxes_none(tmp_path: Path) -> None:
+    ocr, _ = reader(tmp_path)
+    result = await ocr.read(png_bytes(), "image/png", sha256="b" * 64, pages=(1,))
+    lines = result.pages[0].lines
+    assert lines[0].polygon == ((0.1, 0.05), (0.5, 0.05), (0.5, 0.07), (0.1, 0.07))
+    assert lines[1].polygon == ((0.0, 0.2), (1.0, 0.2), (1.0, 0.22), (0.0, 0.22))
+    assert lines[2].polygon == ()
+    assert all(line.confidence is None for line in lines)
 
 
-async def test_replay_without_recording_fails_loudly(tmp_path: Path) -> None:
-    ocr = adapter(tmp_path, lambda r: httpx.Response(200, json=RESPONSE), RecordingMode.REPLAY)
+def test_inverted_box_has_no_polygon() -> None:
+    assert polygon(Box(left=0.5, top=0.4, right=0.6, bottom=0.3)) == ()
+
+
+async def test_replay_uses_the_recording_and_a_miss_fails_loudly(tmp_path: Path) -> None:
+    ocr, _ = reader(tmp_path)
+    first = await ocr.read(blank_pdf(), "application/pdf", sha256="c" * 64, pages=(1,))
+    replay, provider = reader(tmp_path, RecordingMode.REPLAY)
+    again = await replay.read(blank_pdf(), "application/pdf", sha256="c" * 64, pages=(1,))
+    assert again.pages == first.pages
+    assert provider.requests == []
+    assert again.traces[0].replayed
     with pytest.raises(RecordingMissingError):
-        await ocr.read(b"x", "image/png", sha256="b" * 64, pages=(1,))
+        await replay.read(png_bytes(40, 30), "image/png", sha256="d" * 64, pages=(1,))
 
 
-async def test_missing_key_is_a_clear_error(tmp_path: Path) -> None:
-    ocr = adapter(tmp_path, lambda r: httpx.Response(200, json=RESPONSE), key=None)
-    with pytest.raises(ProviderError, match="MISTRAL_API_KEY"):
-        await ocr.read(b"x", "image/png", sha256="c" * 64, pages=(1,))
+def _size(image: ImagePart) -> tuple[int, int]:
+    with Image.open(io.BytesIO(base64.b64decode(image.data_base64))) as decoded:
+        return decoded.size
 
 
-async def test_rate_limits_are_retried_and_hard_errors_are_not(tmp_path: Path) -> None:
-    replies = iter(
-        [httpx.Response(429, headers={"retry-after": "0"}), httpx.Response(200, json=RESPONSE)]
-    )
-    ok = await adapter(tmp_path / "a", lambda r: next(replies)).read(
-        b"x", "image/png", sha256="d" * 64, pages=(1,)
-    )
-    assert ok.pages
-    calls = []
-
-    def bad_request(request: httpx.Request) -> httpx.Response:
-        calls.append(request)
-        return httpx.Response(400, json={"message": "bad"})
-
-    with pytest.raises(ProviderError) as error:
-        await adapter(tmp_path / "b", bad_request).read(
-            b"x", "image/png", sha256="e" * 64, pages=(1,)
-        )
-    assert error.value.status == 400
-    assert len(calls) == 1
-
-
-def test_parent_timeout_covers_all_retries() -> None:
-    policy = RetryPolicy(call_timeout_s=110, attempts=3)
-    assert policy.total_timeout_s > 110 * 3
+async def test_large_photos_are_scaled_down() -> None:
+    assert _size(await page_image(png_bytes(MAX_EDGE, 1000), "image/png", 1)) == (MAX_EDGE, 1000)
+    scaled = _size(await page_image(png_bytes(MAX_EDGE * 2, 1000), "image/png", 1))
+    assert max(scaled) == SCALED_EDGE
 
 
 async def test_apply_ocr_fills_scanned_pages_only(tmp_path: Path) -> None:
     storage = LocalDiskStorage(tmp_path / "files")
-    data = scan_pdf()
+    data = blank_pdf(2)
     ingested = await ingest_file(data, "scan.pdf", storage)
-    ocr = adapter(tmp_path, lambda r: httpx.Response(200, json=RESPONSE))
-    filled = await apply_ocr(ingested, data, ocr)
+    ocr, _ = reader(tmp_path)
+    filled, traces = await apply_ocr(ingested, data, ocr)
     assert filled.pages_needing_ocr == ()
+    assert len(traces) == 2
     first = filled.pages[0]
     assert first.text_source == "ocr"
     assert first.lines[0].line_id == f"{first.page_id}:L1"
-    assert first.lines[3].text == "Ball valve DN50 | 240 PCS"
-
-
-def test_sparse_blocks_fall_back_to_the_markdown_text_and_tables() -> None:
-    # A form returned as one table annotation: the blocks hold only the header and footer.
-    form = (
-        'TUMB\n(253)8682[{"box_2d": [82, 90], "label": "table", "caption": ["'
-        "<table><tr><td>3. Country of Origin</td></tr><tr><td>Belgium</td></tr></table>"
-        "\nNET WEIGHT 22500 KGS"
-    )
-    response: JsonValue = {
-        "pages": [
-            {
-                "index": 0,
-                "dimensions": {"width": 1000, "height": 2000},
-                "markdown": form,
-                "blocks": [
-                    {"type": "header", "content": "TUMB",
-                     "bbox": {"x0": 0, "y0": 0, "x1": 100, "y1": 20}},
-                ],
-            }
-        ]
-    }  # fmt: skip
-    (page,) = parse_response(response)
-    texts = [line.text for line in page.lines]
-    assert texts[0] == "TUMB"
-    assert texts[-3:] == ["3. Country of Origin", "Belgium", "NET WEIGHT 22500 KGS"]
-    assert all(line.polygon == () for line in page.lines)
+    assert [line.text for line in first.lines] == [
+        "COMMERCIAL INVOICE",
+        "Ball valve DN50 | 240 PCS",
+        "no box",
+    ]

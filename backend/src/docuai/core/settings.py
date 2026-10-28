@@ -42,8 +42,9 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ANTHROPIC_API_KEY", "DOCUAI_ANTHROPIC_API_KEY"),
     )
     anthropic_base_url: str = "https://api.anthropic.com"
-    ocr_model: str = "mistral-ocr-latest"
     # LLM roles are "provider:model" (docs/decisions/bakeoff-m1.md).
+    # The page reader for pages without a usable text layer (docs/decisions/ocr-comparison-m1.md).
+    ocr_model: str = "anthropic:claude-haiku-5-5"
     segment_model: str = "mistral:mistral-medium-latest"
     extract_model: str = "mistral:mistral-large-latest"
     # Service invoices (extract_services.v1). Provisional: the only model with credits when
@@ -58,7 +59,7 @@ class Settings(BaseSettings):
     # migration 0006, so another model with another size needs a new migration.
     hs_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
-    @field_validator("segment_model", "extract_model", "services_model", "hs_model")
+    @field_validator("ocr_model", "segment_model", "extract_model", "services_model", "hs_model")
     @classmethod
     def _provider_and_model(cls, value: str) -> str:
         provider, _, model = value.partition(":")

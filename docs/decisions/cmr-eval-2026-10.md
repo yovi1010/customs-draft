@@ -1,6 +1,6 @@
 # CMR accuracy and the first holdout run (2026-10-27)
 
-**No decision yet.** These are measurements. The proposal that follows from them (Haiku 5.5 as the page reader) is listed in docs/open-inputs.md.
+These are measurements. The proposal that followed from them, Haiku 5.5 as the page reader, was decided on 2026-10-28 (docs/decisions/ocr-comparison-m1.md).
 
 ## CMR accuracy against a hand-checked set
 
@@ -82,7 +82,7 @@ all of them.
   against 98 with Haiku and 94 with Opus.
 - **Next experiment:** ask the page reader to transcribe box by box, so each form box or
   table cell comes out as one line with its printed label. That is a prompt change in
-  `tools/vision_ocr.py`. It needs a new live run of every reader, because the prompt is part
+  `ingest/vision_ocr.py` (then `tools/vision_ocr.py`). It needs a new live run of every reader, because the prompt is part
   of the recording key. If Opus then keeps its number accuracy and gets Haiku's names back,
   it would be the best reader. Until then Haiku is the best overall.
 - **Effort:** `GenerationParams.effort` is new, and only the Anthropic adapter sends it. An

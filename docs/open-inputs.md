@@ -30,7 +30,6 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 |---|---|
 | **Designer's review** of the screens (`data/screens/DocuAI-screens-2026-10-20.zip`, synthetic packets only). The six quick wins of PR #1 are in; the rest waits for the designer's notes. | Design decisions are yours and the designer's. |
 | **If Claude should ever read documents** (e.g. Mistral out of credits): slim the invoice schema first, by removing a field or reading the origin statement in a separate call. | It changes what the app reads (extract/schemas/invoice.py). |
-| **Switch OCR to Claude Haiku 5.5 page reading?** On 76 hand-checked CMRs it lifts DocuAI from 65 % to 83 % (handwriting 28 % → 71 %); docs/decisions/cmr-eval-2026-10.md. Before switching, repeat the development corpus with Haiku OCR and the decided Mistral segment/extract models (`uv run poe corpus --live --ocr anthropic:claude-haiku-5-5 --tag ocr-haiku55-mistral`, about $0.5 of Mistral). | A provider decision, and it costs a live run. |
 | **Unit and country choices made without you (2026-10-27):** Turkish `KOLİ` → CT (carton; PK is the alternative); `MTS` left unmapped (metric tons or metres), so such a weight raises MASS-04; `$` not mapped to USD; `R.O.C.` → Taiwan. | `core/units.py`, `core/currencies.py`, `core/countries.py` |
 
 ## Final step: before release (decided 2026-10-18 to do last)

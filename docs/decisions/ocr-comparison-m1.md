@@ -1,8 +1,13 @@
-# OCR comparison, M1 (2026-10-17): stopped early to save costs
+# OCR comparison, M1 (2026-10-17 to 2026-10-28)
 
-**Decision:** Mistral OCR stays the OCR provider. The comparison was stopped after one
-candidate on request (cost); it can be resumed with `uv run poe corpus --live --ocr
-provider:model --tag …` (`tools/vision_ocr.py`, an experiment outside the production path).
+**Decision (2026-10-28): switched.** Pages without a usable text layer are read by Claude
+Haiku 5.5 from the page image (`ingest/vision_ocr.py`, `DOCUAI_OCR_MODEL`, default
+`anthropic:claude-haiku-5-5`). Mistral OCR and its adapter were removed (one path, rule 6).
+See the last section.
+
+**Earlier decision (2026-10-17):** Mistral OCR stays the OCR provider. The comparison was
+stopped after one candidate on request (cost); it could be resumed with `uv run poe corpus
+--live --ocr provider:model --tag …` (then `tools/vision_ocr.py`, an experiment).
 
 **Measured** on the 7 development packets: a vision LLM (mistral-medium) reading the page
 images replaces Mistral OCR on the pages without a usable text layer; everything else is
@@ -126,3 +131,34 @@ Per packet (fields; other changes):
   2026-10-19 recordings. Every other call was replayed.
 - **Caveat.** The expected values are drafts, and the corpus is mostly typed PDFs. The CMR
   evaluation is the stronger evidence for scans and handwriting.
+
+## 2026-10-28: switched to Haiku 5.5 page reading
+
+**Decided by the user:** accuracy matters most, and customers pay the tokens, so cost is
+secondary. The CMR evaluation (docs/decisions/cmr-eval-2026-10.md) is the main evidence:
+65.2 % → 82.6 % on 76 hand-checked CMRs, handwriting 27.5 % → 68.6 %. On the development corpus it
+is about neutral (the 2026-10-27 run above).
+
+- **One path.** The vision reader moved from `tools/vision_ocr.py` into the backend
+  (`ingest/vision_ocr.py`) as the production `OcrProvider`. OCR is a `provider:model` role
+  like the others (`DOCUAI_OCR_MODEL`); `ingest` now calls models through the LLM client
+  (ARCHITECTURE.md §13). The Mistral OCR adapter and its tests are deleted.
+  `uv run poe corpus --ocr …` and `uv run poe cmr-eval --ocr …` pick another page reader on
+  the same code.
+- **Recordings replay for free.** The request (prompt, schema, parameters, 150 dpi PNG) is
+  byte-identical to the experiment's, so the existing recordings answer it. Replaying the
+  development corpus with the new default gives exactly the `ocr-haiku55-mistral` numbers:
+  fields 0.910 (132/145), document types 0.835, findings precision 0.967, recall 1.000,
+  commodity codes 11/11.
+- **Baselines.** The development baseline moves to the Haiku numbers: de-hdpe 0.882 →
+  0.824 and mx-expandable-polystyrene 0.956 → 0.933 (the package-count losses described in
+  the 2026-10-27 section), tr-expanded-perlite 0.882 → 0.941. The synthetic corpus is
+  unchanged (0.996, the same findings); its two scanned packets were recorded once with
+  Haiku (2 page reads, plus their segmenting and extraction on Mistral).
+- **Trace.** The page reader's calls are now in the packet trace as the `ocr` stage
+  (`/debug/packets/{id}`, the Preparation summary), with their tokens.
+- **Photos.** A photo whose long edge is over 2600 px is scaled to 2000 px before it is
+  sent; providers limit image size and scale large images down themselves anyway. No
+  corpus or CMR image is that large, so no recording changed.
+- **Boxes.** Citations on read pages highlight roughly (the box measurements above); a line
+  whose box is empty or inverted gets no polygon.

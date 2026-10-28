@@ -7,9 +7,10 @@
     uv run poe corpus --save-baseline  # write corpus/baseline.json (scores only, committed)
     uv run poe corpus-record --extract openai:gpt-5.5 --tag gpt55   # model comparison
     uv run poe corpus-record --hs-off wco_note --tag no-wco         # HS without WCO notes
+    uv run poe corpus-record --ocr anthropic:claude-sonnet-5-5 --tag ocr-sonnet  # page reader
 
 Without those options the run scores the decided models (the Settings defaults), whatever
-.env chooses for the app. A run with --segment/--extract/--hs/--hs-off writes
+.env chooses for the app. A run with --ocr/--segment/--extract/--hs/--hs-off writes
 report.<tag>.json and skips the baseline check: it compares models, it doesn't gate a change.
 
 A scored packet whose field accuracy drops below corpus/baseline.json fails the run.
@@ -22,7 +23,6 @@ import json
 import sys
 import tempfile
 import time
-from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -30,10 +30,9 @@ from pathlib import Path
 from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.core.settings import Settings, get_settings
 from docuai.jobs.pipeline import run_packet
-from docuai.jobs.providers import build_deps, llm_role
+from docuai.jobs.providers import build_deps
 from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
 from tools.corpus_xml import xml_problems
-from tools.vision_ocr import VisionOcr
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "corpus"
@@ -45,7 +44,6 @@ async def run_one(
     mode: RecordingMode,
     storage: Path,
     fresh: bool = False,
-    ocr: str | None = None,
 ) -> PacketScore:
     expected = ExpectedPacket.model_validate_json(
         (packet_dir / "expected.json").read_text(encoding="utf-8")
@@ -64,8 +62,6 @@ async def run_one(
     recordings = storage / "fresh" / packet_dir.name if fresh else packet_dir / "recordings"
     recorder = FileRecorder(recordings)
     deps = build_deps(settings, recorder=recorder, mode=mode, storage_root=storage)
-    if ocr is not None:  # the OCR comparison: a vision model instead of Mistral OCR
-        deps = replace(deps, ocr=VisionOcr(llm_role(settings, ocr, recorder, mode)))
     started = time.perf_counter()
     on = date.fromisoformat(expected.declaration_date) if expected.declaration_date else None
     run = await run_packet(files, deps, reference_date=on)
@@ -98,7 +94,6 @@ async def run_corpus(
     mode: RecordingMode,
     only: str | None = None,
     fresh: bool = False,
-    ocr: str | None = None,
 ) -> list[PacketScore]:
     split = "holdout" if holdout else "development"
     results = []
@@ -109,7 +104,7 @@ async def run_corpus(
             raw = json.loads((packet_dir / "expected.json").read_text(encoding="utf-8"))
             if raw.get("split") != split:
                 continue
-            results.append(await run_one(packet_dir, settings, mode, Path(storage), fresh, ocr))
+            results.append(await run_one(packet_dir, settings, mode, Path(storage), fresh))
     return results
 
 
@@ -122,6 +117,7 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
     return {
         "note": "Scored against expected.json files; 'draft' expectations are not ground truth.",
         "models": {
+            "ocr": settings.ocr_model,
             "segment": settings.segment_model,
             "extract": settings.extract_model,
             "services": settings.services_model,
@@ -200,7 +196,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--hs", help="HS suggester as provider:model")
     parser.add_argument("--hs-off", nargs="+", help="knowledge sources the HS suggester skips")
     parser.add_argument("--tag", help="report name for a model comparison run")
-    parser.add_argument("--ocr", help="OCR comparison: a vision model as provider:model")
+    parser.add_argument("--ocr", help="page reader (OCR) role as provider:model")
     parser.add_argument(
         "--fresh", action="store_true", help="time real calls (no recordings): drop-to-draft"
     )
@@ -208,14 +204,13 @@ def main(argv: list[str]) -> int:
     mode = RecordingMode.LIVE if args.live or args.fresh else RecordingMode.REPLAY
     off = frozenset(args.hs_off or ())
     overrides = {
+        "ocr_model": args.ocr,
         "segment_model": args.segment,
         "extract_model": args.extract,
         "services_model": args.services,
         "hs_model": args.hs,
     }
-    comparing = (
-        any(overrides.values()) or bool(off) or args.tag is not None or args.fresh or bool(args.ocr)
-    )
+    comparing = any(overrides.values()) or bool(off) or args.tag is not None or args.fresh
     decided = {name: Settings.model_fields[name].default for name in overrides}
     chosen = decided | {name: value for name, value in overrides.items() if value}
     settings = get_settings().model_copy(update={**chosen, "hs_sources_off": off})
@@ -228,7 +223,6 @@ def main(argv: list[str]) -> int:
             mode=mode,
             only=args.packet,
             fresh=args.fresh,
-            ocr=args.ocr,
         )
     )
 

@@ -114,6 +114,7 @@ class FilePages(BaseModel):
     filename: str
     pages: tuple[Page, ...]
     segment_call_id: str | None = None
+    ocr_call_ids: tuple[str, ...] = ()  # the page reader's calls
 
 
 class PacketRun(BaseModel):
@@ -267,15 +268,17 @@ async def read_document(
     )
 
 
-async def read_pages(name: str, data: bytes, deps: PipelineDeps) -> IngestedFile:
-    """A file's pages and layout lines, OCR included (the OCR call replays from the cache)."""
+async def read_pages(
+    name: str, data: bytes, deps: PipelineDeps
+) -> tuple[IngestedFile, tuple[CallTrace, ...]]:
+    """A file's pages and layout lines, OCR included (the OCR calls replay from the cache)."""
     ingested = await ingest_file(data, name, deps.storage)
     return await apply_ocr(ingested, data, deps.ocr)
 
 
 async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
     try:
-        ingested = await read_pages(name, data, deps)
+        ingested, ocr_traces = await read_pages(name, data, deps)
         segmentation = await segment_file(ingested, deps.segment.client, deps.segment.model)
     except RecordingMissingError:
         return _FileRun(problems=(f"{name}: no recording",), missing_recordings=1)
@@ -290,7 +293,7 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
 
     documents: list[DocumentRun] = []
     observations: list[Observation] = []
-    traces = [segmentation.trace] if segmentation.trace else []
+    traces = [*ocr_traces, *([segmentation.trace] if segmentation.trace else [])]
     problems = [f"{name}: {p}" for p in segmentation.problems]
     missing = 0
     for segment in segmentation.segments:
@@ -310,5 +313,6 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
             filename=name,
             pages=ingested.pages,
             segment_call_id=segmentation.trace.call_id if segmentation.trace else None,
+            ocr_call_ids=tuple(t.call_id for t in ocr_traces),
         ),
     )

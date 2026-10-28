@@ -9,8 +9,8 @@ from docuai.db.engine import get_sessionmaker
 from docuai.draft.precedence import load_precedence
 from docuai.draft.template import load_template
 from docuai.hs.recorded import RecordedKnowledge
-from docuai.ingest.mistral_ocr import MistralOcr
 from docuai.ingest.storage import LocalDiskStorage, Storage
+from docuai.ingest.vision_ocr import VisionOcr
 from docuai.jobs.hs_knowledge import PostgresKnowledge
 from docuai.jobs.pipeline import LlmRole, PipelineDeps
 from docuai.llm.anthropic import AnthropicMessages
@@ -29,15 +29,10 @@ def build_deps(
     settings: Settings, *, recorder: Recorder, mode: RecordingMode, storage_root: Path
 ) -> PipelineDeps:
     """`recorder` is the call cache: corpus recordings (files) or the stage cache (db)."""
+    ocr = llm_role(settings, settings.ocr_model, recorder, mode)
     return PipelineDeps(
         storage=LocalDiskStorage(storage_root),
-        ocr=MistralOcr(
-            api_key=settings.mistral_api_key,
-            model=settings.ocr_model,
-            base_url=settings.mistral_base_url,
-            recorder=recorder,
-            mode=mode,
-        ),
+        ocr=VisionOcr(ocr.client, ocr.model),
         segment=llm_role(settings, settings.segment_model, recorder, mode),
         extract=llm_role(settings, settings.extract_model, recorder, mode),
         services=llm_role(settings, settings.services_model, recorder, mode),
