@@ -26,7 +26,7 @@ api → {jobs, accounts}
 jobs → {projection, ingest, extract, hs, reference, export}
 projection → {checks, draft}
 {ingest, extract, hs, reference, export} → draft → facts → core
-checks → draft (model and field keys only) · llm ← {extract, hs}; jobs only wires llm
+checks → draft (model and field keys only) · llm ← {ingest, extract, hs}; jobs only wires llm
 {facts, jobs, accounts} → db → core · nothing imports api
 ```
 

@@ -277,7 +277,6 @@ def _candidate(
         if second is None
         else second_value(spec.kind, observation, second, document.decimal_separator, value)
     )
-    confidence = observation.confidence
     if other is not None:
         confidence = min(confidence, SECOND_READING_CONFIDENCE)
     return Candidate(
