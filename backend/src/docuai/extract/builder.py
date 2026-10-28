@@ -184,14 +184,15 @@ class ObservationBuilder:
         for key, read in fields:
             self.add(key, read(row), row_id=row_id)
         printed = {o.field_key for o in self.observations[start:]}
-        # A quantity in a mass unit is the row's net mass (row data before document totals).
-        if "row.net_mass_kg" not in printed:
+        # A quantity in a mass unit is the row's net mass (row data before document totals),
+        # in a unit that is a mass on its own: "MTS" on a quantity may be metres.
+        unit = quantity.unit if quantity else None
+        if "row.net_mass_kg" not in printed and (not unit or unit_family(unit) is UnitFamily.MASS):
             mass = self.add("row.net_mass_kg", quantity, row_id=row_id, emit=False)
             if mass is not None and mass.normalized_value is not None:
                 self.derive(mass, row_id, "row_quantity_in_mass_unit")
                 printed.add("row.net_mass_kg")
         # A quantity counted in packages (bags, pallets...) is the row's package count.
-        unit = quantity.unit if quantity else None
         if (
             "row.packages_count" not in printed
             and unit
@@ -266,7 +267,8 @@ class ObservationBuilder:
             return False
         line = cited.unit_line or cited.line
         return (
-            unit_family(cited.unit or "") is not UnitFamily.MASS or line not in self.evidence.lines
+            unit_family(cited.unit or "", UnitFamily.MASS) is not UnitFamily.MASS
+            or line not in self.evidence.lines
         )
 
     def _normalize(self, key: str, cited: Value, citation: Citation) -> tuple[str | None, Decimal]:
@@ -278,7 +280,7 @@ class ObservationBuilder:
         unit = cited.unit if key in MASS_KEYS else None
         if unit:
             unit_citation = self._cite_unit(key, cited)
-            if unit_citation is None or unit_family(unit) is not UnitFamily.MASS:
+            if unit_citation is None or unit_family(unit, UnitFamily.MASS) is not UnitFamily.MASS:
                 return None, min(confidence, Decimal("0.50"))
             confidence = min(confidence, unit_citation.confidence)
         try:

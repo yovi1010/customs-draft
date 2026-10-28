@@ -344,6 +344,7 @@ export interface components {
             same_number_as?: string | null;
             /** Superseded By */
             superseded_by?: string | null;
+            upstream_kind?: components["schemas"]["UpstreamKind"] | null;
             /** Upstream Of */
             upstream_of?: string | null;
         };
@@ -431,6 +432,7 @@ export interface components {
              * @default false
              */
             remembered: boolean;
+            second_reading?: components["schemas"]["FieldValue"] | null;
             value: components["schemas"]["FieldValue"];
             /**
              * Verified
@@ -1495,6 +1497,11 @@ export interface components {
         };
         /** @enum {string} */
         Treatment: "customs_value" | "vat_base" | "neither";
+        /**
+         * UpstreamKind
+         * @enum {string}
+         */
+        UpstreamKind: "purchase" | "leg";
         /** ValidationError */
         ValidationError: {
             /** Context */

@@ -119,13 +119,17 @@ async def save_trace(
             )
     links: dict[str, tuple[str, str | None]] = {}
     for file in run.files:
-        if file.segment_call_id:
-            links[file.segment_call_id] = ("segment", None)
+        for call_id in file.segment_call_ids:
+            links[call_id] = ("segment", None)
+        for call_id in file.ocr_call_ids:
+            links[call_id] = ("ocr", None)
     for call_id in run.hs_call_ids:
         links[call_id] = ("hs_suggest", None)
     for document in run.documents:
         if document.call_id:
             links[document.call_id] = ("extract", document.info.document_id)
+        if document.second_look_call_id:
+            links[document.second_look_call_id] = ("second_look", document.info.document_id)
     await db.execute(
         delete(LlmCall).where(LlmCall.company_id == company_id, LlmCall.packet_id == packet_id)
     )

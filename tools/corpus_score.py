@@ -76,6 +76,16 @@ class HsScore(BaseModel):
     prefix6: int = 0
 
 
+class ModelUsage(BaseModel):
+    """One model's share of a packet's LLM calls (recorded usage, also when replayed)."""
+
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    live_calls: int = 0
+    live_latency_ms: int = 0  # summed over the live calls; they overlap within a packet
+
+
 class PacketScore(BaseModel):
     packet: str
     split: str
@@ -86,6 +96,12 @@ class PacketScore(BaseModel):
     hs: HsScore = Field(default_factory=HsScore)
     document_correct: int = 0
     document_total: int = 0
+    # Boundaries: where documents start inside a file (page 1 is not counted).
+    boundaries_found: int = 0  # expected and found
+    boundaries_extra: int = 0  # found, not expected
+    boundaries_missed: int = 0  # expected, not found
+    files_split_right: int = 0  # every page range of the file as expected
+    files_total: int = 0
     finding_recall: Decimal | None = None
     finding_precision: Decimal | None = None
     # Counts behind them, so the corpus total is a ratio of sums, not a mean of ratios.
@@ -101,6 +117,8 @@ class PacketScore(BaseModel):
     # Wall time of the live calls (0 when replayed); calls within a packet overlap.
     llm_latency_ms: int = 0
     seconds: Decimal | None = None  # wall-clock drop-to-draft time, with --fresh
+    live_seconds: Decimal | None = None  # wall clock of a --live run (replayed calls included)
+    by_model: dict[str, ModelUsage] = Field(default_factory=dict)  # "provider:model" →
     xml_problems: list[str] | None = None  # None: not tried; []: complete and valid BG415A
 
     @property
@@ -132,6 +150,30 @@ def score_documents(
             )
 
 
+def score_boundaries(
+    result: "PacketScore", expected: list[ExpectedDocument], run: list[RunDocument]
+) -> None:
+    """Page ranges per file, independent of the type: a document without pages is the file."""
+    for filename in dict.fromkeys(d.file for d in expected):
+        in_file = [d.pages for d in run if d.filename == filename]
+        if not in_file:
+            continue
+        last = max(pages[1] for pages in in_file)
+        wanted = {d.page_range() or (1, last) for d in expected if d.file == filename}
+        starts = {first for first, _ in wanted} - {1}
+        found = {first for first, _ in in_file} - {1}
+        result.boundaries_found += len(starts & found)
+        result.boundaries_extra += len(found - starts)
+        result.boundaries_missed += len(starts - found)
+        result.files_total += 1
+        if set(in_file) == wanted:
+            result.files_split_right += 1
+        else:
+            got = ", ".join(f"{a}-{b}" for a, b in sorted(in_file))
+            want = ", ".join(f"{a}-{b}" for a, b in sorted(wanted))
+            result.misses.append(f"boundaries {filename}: expected {want}, got {got}")
+
+
 def score(
     expected: ExpectedPacket, state: DraftState, documents: list[RunDocument] | None = None
 ) -> PacketScore:
@@ -161,6 +203,7 @@ def score(
                 _compare(result, f"lines[{index}].{name}", name, want, got, line=True)
     if documents is not None:
         score_documents(result, expected.documents, documents)
+        score_boundaries(result, expected.documents, documents)
     raised = {f.rule_id for f in state.findings if not f.accepted}
     must, must_not = set(expected.findings.must), set(expected.findings.must_not)
     result.findings_expected, result.findings_expected_raised = len(must), len(must & raised)

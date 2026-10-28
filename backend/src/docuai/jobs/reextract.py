@@ -96,7 +96,7 @@ async def reextract_document(
     )
     if document is None or file is None:
         return  # the packet was deleted meanwhile
-    ingested = await read_pages(file.filename, await deps.storage.get(file.storage_key), deps)
+    ingested, _ = await read_pages(file.filename, await deps.storage.get(file.storage_key), deps)
     pages = DocumentPages(
         document_id=document_id,
         doc_type=doc_type,

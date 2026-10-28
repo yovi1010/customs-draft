@@ -30,6 +30,8 @@ _GROUPED = {
 }
 _PLAIN = re.compile(r"[-+]?\d+([.,]\d+)?")
 _SINGLE_GROUP = re.compile(r"[-+]?\d{1,3}[.,]\d{3}")
+# A number, then words without digits ("935 PACKAGES", "40 big bags").
+_NUMBER_THEN_WORD = re.compile(r"\s*([-+]?\d[\d.,\s']*?)\s*([^\W\d_][^\d]*?)\s*")
 
 
 class ExactCustomsNumber(BaseModel):
@@ -152,6 +154,13 @@ def reads_two_ways(raw_token: str) -> bool:
         return ExactCustomsNumber.parse(raw_token, decimal_separator=None).ambiguous
     except ValueError:
         return False
+
+
+def number_and_word(text: str) -> tuple[str, str] | None:
+    """Split "935 PACKAGES" into ("935", "PACKAGES"): a number followed by words that hold
+    no digit. None for a bare number, a bare word or anything with a second number."""
+    match = _NUMBER_THEN_WORD.fullmatch(text)
+    return None if match is None else (match.group(1).strip(), match.group(2).strip())
 
 
 def _infer_separator(token: str) -> DecimalSeparator | None:

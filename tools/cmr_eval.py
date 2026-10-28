@@ -2,10 +2,11 @@
 
     uv run poe cmr-eval --gold <gold_labels.json> --limit 10            # replay (free)
     uv run poe cmr-eval --gold <gold_labels.json> --limit 10 --live     # record what's missing
-    uv run poe cmr-eval --gold <gold_labels.json> --ocr anthropic:claude-haiku-5-5 --live
+    uv run poe cmr-eval --gold <gold_labels.json> --ocr anthropic:claude-opus-5-5 --live
 
 Each gold CMR's rendered page image(s) go through ``run_packet`` as a one-file packet,
-like a dropped file: OCR, segmentation, the transport extractor, the projection. Calls are
+like a dropped file: OCR, segmentation, the transport extractor, the projection. ``--ocr``
+picks the page reader (default: the decided one, Settings.ocr_model). Calls are
 recorded per variant under ``<data>/recordings/<variant>``, so a re-run replays for free
 and a live run only pays for what isn't recorded. The scoring rules are the gold set's
 own (tools/cmr_eval_score.py); results and a summary go to ``<data>/<variant>/``.
@@ -25,6 +26,7 @@ from typing import get_args
 from docuai.core.recording import CallRecord, FileRecorder, RecordingMode
 from docuai.core.settings import Settings, get_settings
 from docuai.draft.model import DraftField, FieldStatus
+from docuai.ingest.vision_ocr import VisionOcr
 from docuai.jobs.pipeline import PacketRun, run_packet
 from docuai.jobs.providers import build_deps, llm_role
 from docuai.llm.interface import Effort
@@ -39,7 +41,6 @@ from tools.cmr_eval_report import (
     usage_summary,
     write_rows,
 )
-from tools.vision_ocr import VisionOcr
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "cmr_eval"
@@ -99,7 +100,10 @@ def readings(run: PacketRun, check_below: Decimal) -> dict[str, Reading]:
             continue
         values = {o.normalized_value or o.raw_value for o in found}
         first = found[0]
-        flagged = len(values) > 1 or not first.verified or first.confidence < check_below
+        # A second look that read it differently (READ-01 on the document's value).
+        target = f"documents[{first.source.document_id}].{key.removeprefix('document.')}"
+        doubted = any(target in f.targets for f in run.state.findings)
+        flagged = len(values) > 1 or not first.verified or first.confidence < check_below or doubted
         out[name] = Reading(value=first.normalized_value or first.raw_value, flagged=flagged)
     return out
 
@@ -111,13 +115,13 @@ async def run_cmr(
     mode: RecordingMode,
     recordings: Path,
     storage: Path,
-    ocr: str | None,
     effort: Effort | None,
 ) -> CmrResult:
     recorder = MeteredRecorder(recordings)
     deps = build_deps(settings, recorder=recorder, mode=mode, storage_root=storage)
-    if ocr is not None:  # variant B: a vision model reads the page images
-        deps = replace(deps, ocr=VisionOcr(llm_role(settings, ocr, recorder, mode), effort))
+    if effort is not None:  # the page reader at another effort
+        reader = llm_role(settings, settings.ocr_model, recorder, mode)
+        deps = replace(deps, ocr=VisionOcr(reader.client, reader.model, effort))
     files = [(Path(p).name, (gold_dir / p).read_bytes()) for p in item.page_images]
     base = CmrResult(case=item.case, file=item.file, reviewed=item.reviewed, status="scored")
     try:
@@ -144,7 +148,6 @@ async def run_all(
     settings: Settings,
     mode: RecordingMode,
     recordings: Path,
-    ocr: str | None,
     effort: Effort | None,
     workers: int,
 ) -> list[CmrResult]:
@@ -154,7 +157,7 @@ async def run_all(
         async def one(item: GoldCmr) -> CmrResult:
             async with limit:
                 result = await run_cmr(
-                    item, gold_dir, settings, mode, recordings, Path(storage), ocr, effort
+                    item, gold_dir, settings, mode, recordings, Path(storage), effort
                 )
             print(f"  {item.case:18} {result.status:12} {','.join(result.doc_types) or '-'}")
             return result
@@ -162,9 +165,7 @@ async def run_all(
         return list(await asyncio.gather(*(one(item) for item in gold)))
 
 
-def variant_name(ocr: str | None, effort: Effort | None = None) -> str:
-    if ocr is None:
-        return "default"
+def variant_name(ocr: str, effort: Effort | None = None) -> str:
     return "ocr-" + ocr.replace(":", "-") + (f"-{effort}" if effort else "")
 
 
@@ -174,7 +175,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--llama", type=Path, help="eval_gold_results.csv to compare with")
     parser.add_argument("--limit", type=int, help="only the first N gold CMRs")
     parser.add_argument("--live", action="store_true", help="call providers for missing calls")
-    parser.add_argument("--ocr", help="variant B: a vision model as OCR, provider:model")
+    parser.add_argument("--ocr", help="page reader as provider:model (default: the decided one)")
     parser.add_argument(
         "--ocr-effort", choices=get_args(Effort.__value__), help="the vision model's effort"
     )
@@ -183,11 +184,12 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--workers", type=int, default=4, help="CMRs run at once")
     args = parser.parse_args(argv)
     mode = RecordingMode.LIVE if args.live else RecordingMode.REPLAY
-    decided = {
-        name: Settings.model_fields[name].default for name in ("segment_model", "extract_model")
-    }
-    settings = get_settings().model_copy(update=decided)
-    variant = args.variant or variant_name(args.ocr, args.ocr_effort)
+    names = ("ocr_model", "segment_model", "extract_model")
+    decided = {name: Settings.model_fields[name].default for name in names}
+    settings = get_settings().model_copy(
+        update=decided | ({"ocr_model": args.ocr} if args.ocr else {})
+    )
+    variant = args.variant or variant_name(settings.ocr_model, args.ocr_effort)
     gold = load_gold(args.gold, args.limit)
     print(f"{len(gold)} gold CMRs, variant {variant}, {mode.value}")
     results = asyncio.run(
@@ -197,7 +199,6 @@ def main(argv: list[str]) -> int:
             settings,
             mode,
             args.data / "recordings" / variant,
-            args.ocr,
             args.ocr_effort,
             args.workers,
         )
@@ -208,8 +209,7 @@ def main(argv: list[str]) -> int:
     out.mkdir(parents=True, exist_ok=True)
     write_rows(rows, out / "results.csv")
     models = {
-        "ocr": (args.ocr or f"mistral:{settings.ocr_model}")
-        + (f" (effort {args.ocr_effort})" if args.ocr_effort else ""),
+        "ocr": settings.ocr_model + (f" (effort {args.ocr_effort})" if args.ocr_effort else ""),
         "segment": settings.segment_model,
         "extract": settings.extract_model,
     }

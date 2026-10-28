@@ -7,9 +7,10 @@
     uv run poe corpus --save-baseline  # write corpus/baseline.json (scores only, committed)
     uv run poe corpus-record --extract openai:gpt-5.5 --tag gpt55   # model comparison
     uv run poe corpus-record --hs-off wco_note --tag no-wco         # HS without WCO notes
+    uv run poe corpus-record --ocr anthropic:claude-sonnet-5-5 --tag ocr-sonnet  # page reader
 
 Without those options the run scores the decided models (the Settings defaults), whatever
-.env chooses for the app. A run with --segment/--extract/--hs/--hs-off writes
+.env chooses for the app. A run with --ocr/--segment/--extract/--hs/--hs-off writes
 report.<tag>.json and skips the baseline check: it compares models, it doesn't gate a change.
 
 A scored packet whose field accuracy drops below corpus/baseline.json fails the run.
@@ -22,7 +23,7 @@ import json
 import sys
 import tempfile
 import time
-from dataclasses import replace
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -30,10 +31,10 @@ from pathlib import Path
 from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.core.settings import Settings, get_settings
 from docuai.jobs.pipeline import run_packet
-from docuai.jobs.providers import build_deps, llm_role
-from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
+from docuai.jobs.providers import build_deps
+from docuai.llm.client import CallTrace
+from tools.corpus_score import ExpectedPacket, ModelUsage, PacketScore, RunDocument, score
 from tools.corpus_xml import xml_problems
-from tools.vision_ocr import VisionOcr
 
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS = ROOT / "corpus"
@@ -45,7 +46,6 @@ async def run_one(
     mode: RecordingMode,
     storage: Path,
     fresh: bool = False,
-    ocr: str | None = None,
 ) -> PacketScore:
     expected = ExpectedPacket.model_validate_json(
         (packet_dir / "expected.json").read_text(encoding="utf-8")
@@ -64,8 +64,6 @@ async def run_one(
     recordings = storage / "fresh" / packet_dir.name if fresh else packet_dir / "recordings"
     recorder = FileRecorder(recordings)
     deps = build_deps(settings, recorder=recorder, mode=mode, storage_root=storage)
-    if ocr is not None:  # the OCR comparison: a vision model instead of Mistral OCR
-        deps = replace(deps, ocr=VisionOcr(llm_role(settings, ocr, recorder, mode)))
     started = time.perf_counter()
     on = date.fromisoformat(expected.declaration_date) if expected.declaration_date else None
     run = await run_packet(files, deps, reference_date=on)
@@ -76,6 +74,8 @@ async def run_one(
         "output_tokens": sum(t.usage.output_tokens for t in run.traces),
         "llm_latency_ms": sum(t.latency_ms for t in run.traces if not t.replayed),
         "seconds": seconds if fresh else None,
+        "live_seconds": seconds if mode is RecordingMode.LIVE else None,
+        "by_model": by_model(run.traces),
     }
     base = base.model_copy(update=usage)
     if run.missing_recordings:
@@ -90,6 +90,20 @@ async def run_one(
     return result.model_copy(update=usage)
 
 
+def by_model(traces: Iterable[CallTrace]) -> dict[str, ModelUsage]:
+    """Usage per "provider:model", for pricing a run (OCR page reads are not LLM traces)."""
+    usage: dict[str, ModelUsage] = {}
+    for t in traces:
+        u = usage.setdefault(f"{t.provider}:{t.model}", ModelUsage())
+        u.calls += 1
+        u.input_tokens += t.usage.input_tokens
+        u.output_tokens += t.usage.output_tokens
+        if not t.replayed:
+            u.live_calls += 1
+            u.live_latency_ms += t.latency_ms
+    return usage
+
+
 async def run_corpus(
     corpus: Path,
     settings: Settings,
@@ -98,7 +112,6 @@ async def run_corpus(
     mode: RecordingMode,
     only: str | None = None,
     fresh: bool = False,
-    ocr: str | None = None,
 ) -> list[PacketScore]:
     split = "holdout" if holdout else "development"
     results = []
@@ -109,7 +122,7 @@ async def run_corpus(
             raw = json.loads((packet_dir / "expected.json").read_text(encoding="utf-8"))
             if raw.get("split") != split:
                 continue
-            results.append(await run_one(packet_dir, settings, mode, Path(storage), fresh, ocr))
+            results.append(await run_one(packet_dir, settings, mode, Path(storage), fresh))
     return results
 
 
@@ -122,6 +135,7 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
     return {
         "note": "Scored against expected.json files; 'draft' expectations are not ground truth.",
         "models": {
+            "ocr": settings.ocr_model,
             "segment": settings.segment_model,
             "extract": settings.extract_model,
             "services": settings.services_model,
@@ -138,6 +152,7 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
             else None
         ),
         "documents": {"correct": doc_correct, "total": doc_total},
+        "boundaries": _boundaries(scored),
         "findings": _findings(scored),
         "xml_ready": {
             "ready": sum(1 for r in scored if r.xml_problems == []),
@@ -148,6 +163,7 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
             "input_tokens": sum(r.input_tokens for r in results),
             "output_tokens": sum(r.output_tokens for r in results),
             "latency_ms": sum(r.llm_latency_ms for r in results),
+            "by_model": _total_by_model(results),
         },
         "packets": [
             r.model_dump(mode="json")
@@ -155,6 +171,41 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
             for r in results
         ],
     }
+
+
+def _total_by_model(results: list[PacketScore]) -> dict[str, object]:
+    total: dict[str, ModelUsage] = {}
+    for r in results:
+        for name, u in r.by_model.items():
+            t = total.setdefault(name, ModelUsage())
+            t.calls += u.calls
+            t.input_tokens += u.input_tokens
+            t.output_tokens += u.output_tokens
+            t.live_calls += u.live_calls
+            t.live_latency_ms += u.live_latency_ms
+    return {name: u.model_dump() for name, u in sorted(total.items())}
+
+
+def _boundaries(scored: list[PacketScore]) -> dict[str, object]:
+    """Where documents start inside files: precision, recall and files split exactly right."""
+    found = sum(r.boundaries_found for r in scored)
+    extra = sum(r.boundaries_extra for r in scored)
+    missed = sum(r.boundaries_missed for r in scored)
+    right = sum(r.files_split_right for r in scored)
+    files = sum(r.files_total for r in scored)
+    return {
+        "precision": str(_ratio(found, found + extra)) if found + extra else None,
+        "recall": str(_ratio(found, found + missed)) if found + missed else None,
+        "found": found,
+        "extra": extra,
+        "missed": missed,
+        "files_split_right": right,
+        "files": files,
+    }
+
+
+def _ratio(part: int, whole: int) -> Decimal:
+    return (Decimal(part) / whole).quantize(Decimal("0.001"))
 
 
 def _findings(scored: list[PacketScore]) -> dict[str, object]:
@@ -200,7 +251,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--hs", help="HS suggester as provider:model")
     parser.add_argument("--hs-off", nargs="+", help="knowledge sources the HS suggester skips")
     parser.add_argument("--tag", help="report name for a model comparison run")
-    parser.add_argument("--ocr", help="OCR comparison: a vision model as provider:model")
+    parser.add_argument("--ocr", help="page reader (OCR) role as provider:model")
     parser.add_argument(
         "--fresh", action="store_true", help="time real calls (no recordings): drop-to-draft"
     )
@@ -208,14 +259,13 @@ def main(argv: list[str]) -> int:
     mode = RecordingMode.LIVE if args.live or args.fresh else RecordingMode.REPLAY
     off = frozenset(args.hs_off or ())
     overrides = {
+        "ocr_model": args.ocr,
         "segment_model": args.segment,
         "extract_model": args.extract,
         "services_model": args.services,
         "hs_model": args.hs,
     }
-    comparing = (
-        any(overrides.values()) or bool(off) or args.tag is not None or args.fresh or bool(args.ocr)
-    )
+    comparing = any(overrides.values()) or bool(off) or args.tag is not None or args.fresh
     decided = {name: Settings.model_fields[name].default for name in overrides}
     chosen = decided | {name: value for name, value in overrides.items() if value}
     settings = get_settings().model_copy(update={**chosen, "hs_sources_off": off})
@@ -228,7 +278,6 @@ def main(argv: list[str]) -> int:
             mode=mode,
             only=args.packet,
             fresh=args.fresh,
-            ocr=args.ocr,
         )
     )
 
@@ -252,6 +301,7 @@ def main(argv: list[str]) -> int:
     where = f"{root.relative_to(ROOT)}/{name}"
     print(f"field accuracy (scored packets): {summary['field_accuracy']}  -> {where}")
     print(f"document type accuracy: {summary['document_type_accuracy']}")
+    print(f"boundaries: {summary['boundaries']}")
     print(f"findings: {summary['findings']}")
     hs = [r.hs for r in results]
     total = sum(h.total for h in hs)

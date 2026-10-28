@@ -1,6 +1,6 @@
 # CMR accuracy and the first holdout run (2026-10-27)
 
-**No decision yet.** These are measurements. The proposal that follows from them (Haiku 5.5 as the page reader) is listed in docs/open-inputs.md.
+These are measurements. The proposal that followed from them, Haiku 5.5 as the page reader, was decided on 2026-10-28 (docs/decisions/ocr-comparison-m1.md).
 
 ## CMR accuracy against a hand-checked set
 
@@ -82,7 +82,7 @@ all of them.
   against 98 with Haiku and 94 with Opus.
 - **Next experiment:** ask the page reader to transcribe box by box, so each form box or
   table cell comes out as one line with its printed label. That is a prompt change in
-  `tools/vision_ocr.py`. It needs a new live run of every reader, because the prompt is part
+  `ingest/vision_ocr.py` (then `tools/vision_ocr.py`). It needs a new live run of every reader, because the prompt is part
   of the recording key. If Opus then keeps its number accuracy and gets Haiku's names back,
   it would be the best reader. Until then Haiku is the best overall.
 - **Effort:** `GenerationParams.effort` is new, and only the Anthropic adapter sends it. An
@@ -90,6 +90,78 @@ all of them.
 - **Usage, Sonnet run:** 102 page reads, about 504k input and 448k output tokens. Mistral:
   about 374k input and 31k output tokens on Medium and Large. Opus run: 102 page reads, about
   504k input and 535k output tokens. Mistral: about 440k input and 31k output tokens.
+
+### Second reading of read pages (READ-01), 2026-10-28
+
+The silent errors with Haiku (37 of 293) are plausible misreads, so no plausibility rule
+catches them. After extraction, each CMR's key values (gross mass, package count and kind,
+sender, consignee; `extract/second_look.yaml`) are read once more by Haiku 5.5 from the page
+image plus a zoomed view around each value's line. Code compares the two readings; when
+they differ, the value is marked *check* (READ-01). Segmenting and extraction replayed from
+the recordings, since the second look runs after them; only the second-look calls were paid.
+Command: `uv run poe cmr-eval --gold … --llama … --live` (the page reader is now the default).
+
+| Variant (76 reviewed CMRs, 293 values) | Silent errors | Caught | Correct values newly flagged |
+|---|---|---|---|
+| Haiku page reading, plausibility checks (before) | 37 | – | – |
+| Second look shown the first reading, answers same / different | 30 | 7 | 4 |
+| Same, plus a zoomed view of each value's line | 30 | 7 | 4 |
+| **Blind second reading** (first reading not shown, code compares), zoomed views | **26** | **11** | **5** |
+
+- **Field accuracy is unchanged** (82.6 %): the second look flags, it never replaces a value.
+  Correct-or-flagged goes from 87.4 % to 91.1 %. On all 98 CMRs (381 values) the silent
+  errors go from 50 to 34.
+- **Shown the first reading, Haiku mostly agrees with it** (76 of 99 calls answered "same"
+  for every value). Not showing it removes that anchoring and leaves the comparison to code,
+  as rule 5 wants. Names are compared folded, and a name holding the other ("BRT Spa" in
+  "BRT Spa Fil 166") counts as the same, so a reading with more or less of the box isn't a
+  difference.
+- **Caught:** 4 package counts (20 for 24, 44 for 22, 42 for 1, 18 where none is printed),
+  3 gross masses (1 800 for 18 000, two invoice amounts read as the mass), and 4 names
+  (carrier or other party taken for the sender or consignee, "BIDMARCEI" for "BIOMARKET").
+- **The 5 newly flagged correct values:** two are real misreads the gold scoring accepts as
+  close enough ("Sud. Commerciа" with a Cyrillic а, "IDL Cressdock" for "Crossdock"); three
+  are second readings that took another box (a sender read as the principal named in the
+  box, "Polyblend" for "Poliblend").
+- **Still silent (26):** 10 are values that weren't read at all (an empty value; the second
+  look only checks values that exist). The rest are misreads Haiku repeats in the second
+  reading (1 355 for 1 655, 6 177 for 6 777, 264 for 33) and names with more or less of the
+  box than the gold label. A different model as second reader would decorrelate the
+  misreads: from the earlier Opus page-reading run, comparing its values with Haiku's would
+  have caught about 5 more numbers for 3 false flags, but at Opus prices.
+- **Usage:** 100 second-look calls per run on Haiku 5.5, about 714k input and 47k output
+  tokens (an image of the page and up to five zoomed views per call). Three runs were paid
+  while comparing the variants.
+- **Corpus:** development 0.910 and synthetic 0.996, unchanged. One READ-01 was raised on
+  the development corpus (tr-soap-noodles-sea: the invoice number read once as ASL20079 and
+  once as AKK2020000000174), not a forbidden finding.
+
+### LlamaParse as the page reader, 2026-10-28
+
+Is LlamaParse (LlamaCloud's page reader) a cheaper or better alternative to Haiku? Same 76
+reviewed CMRs. Mistral was paused, so every variant here extracts with Haiku 5.5 and segments
+with Sonnet 5.5; only the page reader changes. Haiku extracts worse than Mistral Large (the
+Haiku page reader scores 75.4 % here against 82.6 % with Mistral Large), so compare the rows
+with each other, not with the tables above. The LlamaParse reader and the `--segment` /
+`--extract` options were a one-off test and were not kept; the recordings stay in
+`data/cmr_eval/recordings/lp-*` (git-ignored).
+
+| Page reader | All | Sender | Consignee | Gross mass | Packages | Wrong and not flagged | Price per page |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 75.4 % | **88.0 %** | 79.2 % | **64.9 %** | 69.4 % | 63 | about $0.002 |
+| LlamaParse `cost_effective` (3 credits) | **76.5 %** | 85.3 % | **84.7 %** | **64.9 %** | **70.8 %** | **59** | $0.00375 |
+| LlamaParse `agentic` (10 credits) | 73.4 % | 85.3 % | **84.7 %** | 58.1 % | 65.3 % | 66 | $0.0125 |
+
+- **No gain worth a second provider.** `cost_effective` is level with Haiku (3 more of 293
+  values right, within noise) at about twice the price; `agentic` is worse and six times the
+  price. Haiku stays the page reader.
+- LlamaParse writes each CMR box as a table row, label then contents, which helps consignee
+  names. Its boxes for table cells are often in the wrong place, so citations and the second
+  look's zoomed views would point at the wrong area.
+- Prices: LlamaCloud $1.25 per 1 000 credits; Haiku 5.5 $0.10 / $0.50 per million input /
+  output tokens (about 4.6k input and 3.5k output tokens per page).
+- **Usage:** LlamaCloud 1 300 credits (100 pages per tier), about $1.60. Anthropic: Sonnet
+  segmenting and Haiku extraction for three runs.
 
 ## First holdout run
 

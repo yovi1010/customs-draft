@@ -79,6 +79,8 @@ class Candidate(_Frozen):
     remembered: bool = False  # the printed term's value comes from company memory
     verified: bool = True  # the cited line prints the value (CIT-01 when it doesn't)
     ambiguous_number: bool = False  # "22.000" read one of two ways (NUM-01)
+    # A second look at the page read another value (READ-01): that value, for this field.
+    second_reading: FieldValue | None = None
 
 
 class FieldDecision(_Frozen):
@@ -123,11 +125,27 @@ class UnreadValue(_Frozen):
     printed: str  # number and unit, as printed
 
 
+class SecondReading(_Frozen):
+    """A document value that is no draft field (a CMR's consignee) read differently by a
+    second look at the page (READ-01)."""
+
+    document_id: str
+    field: str  # the document key without its prefix, e.g. "consignee"
+    first: str  # as the extraction read it
+    second: str  # as the second look read it
+    observation_ids: tuple[str, ...]
+
+
 class FileFailure(_Frozen):
     """A file that was stored and opened, but OCR or segmentation failed (DOC-04)."""
 
     name: str
     reason: str
+
+
+class UpstreamKind(StrEnum):
+    PURCHASE = "purchase"  # its buyer sells the goods on another invoice of the packet
+    LEG = "leg"  # an earlier leg of transport, before the one that enters the territory
 
 
 class ActiveDocument(_Frozen):
@@ -137,7 +155,8 @@ class ActiveDocument(_Frozen):
     doc_type: str
     excluded: bool = False
     superseded_by: str | None = None
-    upstream_of: str | None = None  # an earlier purchase in the chain (draft/upstream.py)
+    upstream_of: str | None = None  # an earlier purchase or leg in the chain (draft/upstream.py)
+    upstream_kind: UpstreamKind | None = None  # which of the two, when upstream_of is set
     duplicate_of: str | None = None  # the same document again, not used (draft/duplicates.py)
     same_number_as: str | None = None  # another document of its type with its number, still used
     error: str | None = None  # reading it failed, so it gave no values (DOC-05)

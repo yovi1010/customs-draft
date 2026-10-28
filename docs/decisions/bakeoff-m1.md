@@ -433,3 +433,110 @@ Recorded with the decided models (mistral-medium / mistral-large; OpenAI blanked
 de-hdpe: the invoice prints no code; the Turkish T1's item prints 39012090 for the same
 goods, completed to `3901209000` (the filed code) instead of the suggester's plastic
 pipe (3917). **Decision:** switch to v2 (merged 2026-10-20).
+
+## 2026-10-28: Claude 5.5 models as the extract model
+
+The user's question: production pays the tokens, so which extract model is most accurate?
+Claude couldn't extract invoices until now: the invoice schema (`extract_invoice.v3`) is
+over Anthropic's structured-output grammar limit, and Settings refused an Anthropic extract
+model.
+
+**Adapter change (one path for every schema).** The Anthropic adapter no longer asks for a
+grammar. The JSON schema goes into the system prompt and the reply is one JSON object
+(`llm/anthropic.py`); the client validates every answer, as before, and now asks once more
+with the same request when an answer doesn't validate (`llm/client.py`, all providers; a
+second invalid answer is still an error and nothing invalid is cached). The Settings
+validator is gone. Two other ways were tried on the corpus first and dropped:
+
+- **A non-strict tool call** (`tools` with the schema, `tool_choice: auto`, because a forced
+  tool is a 400 on Opus 5.5 and Sonnet 5.5). Haiku 5.5 and Opus 5.5 wrapped the answer in an
+  extra `{"input": …}` object (fixed by rewording), and Sonnet 5.5 leaked tool-call markup
+  (`<parameter name="value">`) into nullable object fields, the same output on the retry:
+  9 of its supporting-document answers failed validation twice.
+- **Slimming the schema** would change what the app reads for every provider; not needed.
+
+**Setup.** The 7 development packets, page reading with Claude Haiku 5.5 (`--ocr
+anthropic:claude-haiku-5-5`, as chosen in ocr-comparison-m1.md), segmentation replayed from
+Mistral Medium recordings for every row, services and HS on Haiku 5.5 (replayed). Mistral
+Large is the recorded run `ocr-haiku55-mistral` (replay only). Command per row:
+`uv run poe corpus --live --ocr anthropic:claude-haiku-5-5 --extract <model> --tag <tag>`.
+Default effort (Opus and Haiku `medium`, Sonnet `high`). Mistral and OpenAI keys blanked
+during the live runs: no Mistral call was made. Expected values are drafts.
+
+| Extract | Fields | Doc types | Findings precision (forbidden / raised) · recall | BG415A complete | Codes exact | Extract cost per packet | Latency per call | Wall per packet |
+|---|---|---|---|---|---|---|---|---|
+| mistral-large (decided) | **0.910** (132/145) | 0.835 | 0.967 (1/30) · 1.000 | **6/7** | 11/11 | $0.013 | ≈6 s¹ | – |
+| claude-haiku-5-5 | 0.883 (128/145) | 0.835 | 0.923 (2/26) · 1.000 | 5/7 | 11/11 | **$0.007** | 5.1 s | 10.1 s |
+| claude-sonnet-5-5 | 0.862 (125/145) | 0.835 | 0.923 (2/26) · 1.000 | 3/7 | 11/11 | $0.092 | **3.1 s** | **8.2 s** |
+| claude-opus-5-5 | 0.883 (128/145) | 0.835 | **1.000** (0/22) · 1.000 | 5/7 | 11/11 | $0.221 | 6.0 s | 11.7 s |
+
+¹ From the 2026-10-27 live run, averaged with the Mistral Medium segment calls in it.
+Cost: tokens of the extract role × list prices (Haiku $0.10/$0.50, Sonnet $2/$10, Opus
+$4/$20, Mistral Large $0.50/$1.50 per million in/out). Claude reads about twice the input
+tokens (the schema is in the prompt, and another tokenizer). "Wall per packet" is the whole
+packet with only the extract calls live.
+
+**Synthetic packets** (20, verified expectations; same setup, `poe corpus-synthetic`):
+
+| Extract | Fields | Doc types | Findings precision · recall | BG415A complete |
+|---|---|---|---|---|
+| mistral-large | 0.994 (474/477) | 0.987 | 1.000 (0/103) · 1.000 | 19/20 |
+| claude-haiku-5-5 | 0.994 (474/477) | 0.987 | 1.000 (0/87) · 1.000 | 19/20 |
+| claude-opus-5-5 | **0.998** (476/477) | 0.987 | 1.000 (0/83) · 1.000 | 19/20 |
+
+`syn-scan-cmr`'s CMR is unread in all three rows (its segment call isn't recorded and
+Mistral's budget is exhausted), so that packet scores 0.958 everywhere. Opus gets the
+`syn-turkish` row package counts (+2); Haiku gets those and loses the same two on
+`syn-packages-disagree`.
+
+**Per field, development corpus** (against Mistral Large):
+
+- `mx-expandable-polystyrene-sea-2023`, **−5 for every Claude model.** The packing lists
+  print `16 SS6` (a supplier's own code for super sacks). Claude reports it as quantity 16
+  with unit `SS6`; Mistral reports it as a package count with kind `SS6`. A quantity in an
+  unknown unit doesn't become a package count, so five row counts and the header count stay
+  empty. Claude follows "values exactly as printed" and doesn't guess what `SS6` is.
+- `tr-expanded-perlite-road-2024`, **−1 for every Claude model.** The invoice prints
+  `Exworks`; the schema says "Three-letter Incoterm only, e.g. FCA", so Claude returns null
+  and Mistral returns `Exworks` (which the code maps to EXW).
+- `de-hdpe-granules-road-2024`, **+2 for Haiku and Opus.** They report the packing list and
+  CMR count as `935` (Mistral as `935 BAGS`, which the count normaliser drops, so the bill of
+  lading's 990 won). Opus also removes a forbidden MASS-01. Sonnet reads 17 instead.
+- Sonnet only: the invoice currency (printed `USD` once, `$` at the amounts) is missed on
+  two packets (−2), and one more line misses its gross mass.
+
+So the totals differ by 4 fields of 145, and 6 of those fields come from two instructions
+that Claude follows to the letter (the M1 pattern again: "never infer" rewards the model
+that bends it). Both are data fixes, not model choices: the incoterm description should
+accept a printed name, and the packing-list prompt should say that a count next to a
+package code is the package count. With them, Opus and Haiku would be about level with
+Mistral Large, not clearly ahead.
+
+**Full Claude** (segment too; extract Opus 5.5), to check that a Mistral outage isn't fatal:
+
+| Segment | Fields | Doc types | Findings precision | BG415A |
+|---|---|---|---|---|
+| mistral-medium (replayed) | 0.883 | 0.835 | 1.000 (0/22) | 5/7 |
+| claude-haiku-5-5 | 0.883 | 0.812 | 0.926 (2/27) | 4/7 |
+| claude-sonnet-5-5 | 0.883 | 0.812 | 1.000 (0/23) | 5/7 |
+
+The field score doesn't move; segmentation loses 2 of 85 documents (the 10-page A.TR file
+split into 10, a temporary-storage document typed as a transport order; Haiku also types
+the e-FATURA as a commercial invoice, which raises MASS-01/02). Sonnet 5.5 segments for
+$0.08 per packet at 1.8 s per call. A full-Claude setup (Sonnet segment, Opus or Haiku
+extract, Haiku pages) is viable: a few points below the decided pair on this corpus, no
+lost goods lines.
+
+**Spend:** about $10 of Anthropic tokens over all runs, including two discarded rounds
+(the tool-call attempts), the synthetic and full-Claude rows. No Mistral or OpenAI tokens:
+the one Mistral call attempted (the `syn-scan-cmr` segment call) was refused, budget exhausted.
+
+**Decision: the extract model stays `mistral:mistral-large-latest`.** No Claude model is
+clearly more accurate: on the development corpus every one is 4–7 fields behind, for
+reasons that are instructions rather than reading; on the synthetic set Opus is 2 fields
+ahead (one packet). Claude can now extract invoices, so `DOCUAI_EXTRACT_MODEL=
+anthropic:claude-opus-5-5` is a working alternative (for example while Mistral's quota is
+paused until 2026-11-01). Among the Claude models, Opus 5.5 is the most accurate (no
+forbidden finding, best synthetic score); Haiku 5.5 matches its field score at 1/30 of the
+cost; Sonnet 5.5 is last. Next: the two data fixes above, then compare Opus and Mistral
+Large again (that needs Mistral re-recordings, so after the quota returns).

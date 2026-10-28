@@ -56,7 +56,9 @@ export function AttentionPane({
   const labelled = (params: Record<string, string>) => {
     const field = params.field;
     if (!field) return params;
-    const key = [`field.header.${field}`, `field.line.${field}`].find(isMessageKey);
+    const key = [`field.header.${field}`, `field.line.${field}`, `field.document.${field}`].find(
+      isMessageKey,
+    );
     return key ? { ...params, field: t(key) } : params;
   };
   const headers = useRef(new Map<string, HTMLButtonElement>());

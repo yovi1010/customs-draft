@@ -8,8 +8,10 @@ Ported from customs_automation core/measurement_units.py. Changes (docs/porting.
 - Canonical codes are UN/ECE Rec. 20 commercial units (KGM, PCE …) and
   Rec. 21 package kinds (PX, CT …).
 - Pallets are PACKAGES and pieces are COUNT. They never compare (ARCHITECTURE.md §6.3).
-- A token that means two things ("MTS": metric tons or metres) stays out: a mass in a
-  unit nobody can read is shown to the user (MASS-04), never guessed.
+- A token that means two things ("MTS": metric tons or metres) is read by the kind of
+  field it is on, from ``_BY_DIMENSION``: on a mass field it is tonnes, on a length field
+  metres. Alone, or on a field of another kind, it stays unread; a mass in a unit nobody
+  can read is shown to the user (MASS-04), never guessed.
 """
 
 from decimal import Decimal
@@ -22,6 +24,7 @@ class UnitFamily(StrEnum):
     COUNT = "count"
     PACKAGES = "packages"
     VOLUME = "volume"
+    LENGTH = "length"
     UNKNOWN = "unknown"
 
 
@@ -58,13 +61,27 @@ _ALIASES: Final[dict[UnitFamily, dict[str, str]]] = {
         "ml": "MLT", "mlt": "MLT",
         "m3": "MTQ", "cbm": "MTQ", "mtq": "MTQ",
     },
+    UnitFamily.LENGTH: {
+        "m": "MTR", "mtr": "MTR", "metre": "MTR", "metres": "MTR", "meter": "MTR",
+        "meters": "MTR", "lm": "MTR",
+        "cm": "CMT", "cmt": "CMT", "mm": "MMT", "mmt": "MMT",
+    },
 }  # fmt: skip
+
+# Tokens that mean two things, read by the kind of field they are on (UN/ECE Rec. 20).
+# "MTS" is metric tons in bulk trade and metres in textiles and pipes.
+_BY_DIMENSION: Final[dict[UnitFamily, dict[str, str]]] = {
+    UnitFamily.MASS: {"mts": "TNE", "mtons": "TNE"},
+    UnitFamily.LENGTH: {"mts": "MTR"},
+}
 
 _TOKEN_TO_CODE: Final[dict[str, str]] = {
     token: code for aliases in _ALIASES.values() for token, code in aliases.items()
 }
 _CODE_TO_FAMILY: Final[dict[str, UnitFamily]] = {
-    code: family for family, aliases in _ALIASES.items() for code in aliases.values()
+    code: family
+    for family, aliases in (*_ALIASES.items(), *_BY_DIMENSION.items())
+    for code in aliases.values()
 }
 _KG_PER_UNIT: Final[dict[str, Decimal]] = {
     "KGM": Decimal(1),
@@ -79,18 +96,33 @@ def _fold(token: str) -> str:
     return "".join(char for char in folded if char.isalnum())
 
 
-def canonical_unit(token: str) -> str | None:
-    """Return the canonical code for a unit token, or None when it isn't in the lexicon."""
-    return _TOKEN_TO_CODE.get(_fold(token))
+def canonical_unit(token: str, dimension: UnitFamily | None = None) -> str | None:
+    """The canonical code for a unit token, or None when it isn't in the lexicon.
+
+    ``dimension`` is the kind of field the token is on (a mass field: MASS); it settles a
+    token that means two things. Without it such a token stays None."""
+    folded = _fold(token)
+    code = _TOKEN_TO_CODE.get(folded)
+    if code is None and dimension is not None:
+        code = _BY_DIMENSION.get(dimension, {}).get(folded)
+    return code
 
 
-def unit_family(token: str) -> UnitFamily:
-    code = canonical_unit(token)
+def unit_family(token: str, dimension: UnitFamily | None = None) -> UnitFamily:
+    code = canonical_unit(token, dimension)
     return UnitFamily.UNKNOWN if code is None else _CODE_TO_FAMILY[code]
+
+
+_MEASURES: Final = frozenset({UnitFamily.MASS, UnitFamily.VOLUME, UnitFamily.LENGTH})
+
+
+def is_measure(token: str) -> bool:
+    """A unit of what is weighed or measured (kg, litres, metres), under any reading."""
+    return any(unit_family(token, d) in _MEASURES for d in (None, *_BY_DIMENSION))
 
 
 def to_kg(amount: Decimal, token: str) -> Decimal | None:
     """Convert a mass amount to kilograms; None when the unit is not a mass unit."""
-    code = canonical_unit(token)
+    code = canonical_unit(token, UnitFamily.MASS)
     factor = _KG_PER_UNIT.get(code) if code else None
     return None if factor is None else amount * factor

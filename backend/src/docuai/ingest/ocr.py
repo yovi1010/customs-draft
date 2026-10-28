@@ -1,8 +1,9 @@
 """OCR behind one interface (ARCHITECTURE.md §8.1): pages that need it get layout lines.
 
-Providers return lines with polygons (normalised 0..1) and confidence. A provider that
-can't place a line returns it with an empty polygon; citations to it then highlight
-nothing rather than the wrong place.
+Providers return lines with polygons (normalised 0..1) and, when they have one, a
+confidence. A provider that can't place a line returns it with an empty polygon;
+citations to it then highlight nothing rather than the wrong place. The model calls an
+OCR made are returned with the pages, for the trace (§10.2).
 """
 
 from decimal import Decimal
@@ -11,6 +12,7 @@ from typing import Protocol
 from pydantic import BaseModel, ConfigDict
 
 from docuai.facts.layout import IngestedFile, LayoutLine, MediaType, Point
+from docuai.llm.client import CallTrace
 
 
 class OcrLine(BaseModel):
@@ -34,6 +36,7 @@ class OcrResult(BaseModel):
     provider: str
     model: str
     pages: tuple[OcrPage, ...]
+    traces: tuple[CallTrace, ...] = ()  # the model calls that read the pages
 
 
 class OcrProvider(Protocol):
@@ -46,11 +49,13 @@ class OcrProvider(Protocol):
         ...
 
 
-async def apply_ocr(ingested: IngestedFile, data: bytes, provider: OcrProvider) -> IngestedFile:
+async def apply_ocr(
+    ingested: IngestedFile, data: bytes, provider: OcrProvider
+) -> tuple[IngestedFile, tuple[CallTrace, ...]]:
     """Fill the layout lines of every page that needs OCR. Native pages are untouched."""
     wanted = ingested.pages_needing_ocr
     if not wanted:
-        return ingested
+        return ingested, ()
     result = await provider.read(
         data, ingested.file.media_type, sha256=ingested.file.sha256, pages=wanted
     )
@@ -72,4 +77,4 @@ async def apply_ocr(ingested: IngestedFile, data: bytes, provider: OcrProvider) 
             for index, line in enumerate((ln for ln in ocr.lines if ln.text.strip()), start=1)
         )
         pages.append(page.model_copy(update={"lines": lines, "needs_ocr": False}))
-    return ingested.model_copy(update={"pages": tuple(pages)})
+    return ingested.model_copy(update={"pages": tuple(pages)}), result.traces

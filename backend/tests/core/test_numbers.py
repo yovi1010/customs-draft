@@ -6,6 +6,7 @@ from docuai.core.numbers import (
     DecimalSeparator,
     ExactCustomsNumber,
     document_separator,
+    number_and_word,
     reads_two_ways,
     settled_separator,
 )
@@ -122,3 +123,19 @@ def test_numbers_settle_a_separator_only_when_they_agree(
 )
 def test_a_single_group_of_three_reads_two_ways(token: str, two_ways: bool) -> None:
     assert reads_two_ways(token) is two_ways
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("935 PACKAGES", ("935", "PACKAGES")),
+        ("935BAGS", ("935", "BAGS")),
+        ("1.250 big bags", ("1.250", "big bags")),
+        ("935", None),
+        ("PACKAGES", None),
+        ("935 BAGS ON 33 PALLETS", None),
+        ("BAGS 935", None),
+    ],
+)
+def test_number_and_word(text: str, expected: tuple[str, str] | None) -> None:
+    assert number_and_word(text) == expected

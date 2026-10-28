@@ -51,8 +51,12 @@ class MistypedInvoice:
 
     async def complete(self, request: LlmRequest) -> LlmCompletion:
         if request.schema_name == "SegmentationAnswer":
-            other = {"first_page": 1, "last_page": 1, "doc_type": "other", "certainty": "high"}
-            answer: object = {"documents": [other]}
+            other = {
+                "page": 1, "doc_type": "other", "certainty": "high", "heading": True,
+                "page_number": None, "page_total": None, "references": [], "issuer": None,
+                "continued": False,
+            }  # fmt: skip
+            answer: object = {"pages": [other]}
         else:
             self.extractions += 1
             header = dict.fromkeys(
@@ -85,6 +89,7 @@ def deps(tmp_path: Path, provider: MistypedInvoice) -> PipelineDeps:
     replay = RecordingMode.REPLAY
     return PipelineDeps(
         storage=LocalDiskStorage(tmp_path / "files"), ocr=NoOcr(),
+        reader=LlmRole(client=llm, model="r"),
         segment=LlmRole(client=llm, model="s"), extract=LlmRole(client=llm, model="e"),
         services=LlmRole(client=llm, model="v"),
         hs=LlmRole(client=llm, model="h"), knowledge=RecordedKnowledge(None, recorder, replay),

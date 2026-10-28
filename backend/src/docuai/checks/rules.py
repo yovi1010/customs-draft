@@ -7,7 +7,11 @@ from collections.abc import Iterator
 from decimal import Decimal
 
 from docuai.checks.catalogue import CheckInput, Rule
-from docuai.checks.citations import number_reads_two_ways, value_not_on_cited_line
+from docuai.checks.citations import (
+    number_reads_two_ways,
+    readings_differ,
+    value_not_on_cited_line,
+)
 from docuai.checks.coherence import (
     currencies_differ,
     gross_mass_disagrees,
@@ -52,7 +56,7 @@ from docuai.checks.units import mass_unit_unread
 from docuai.draft.currency import invoice_totals, line_currencies
 from docuai.draft.document_types import load_document_types
 from docuai.draft.findings import CommandTemplate, Finding, Severity
-from docuai.draft.model import OutcomeStatus
+from docuai.draft.model import OutcomeStatus, UpstreamKind
 
 
 def net_exceeds_gross(rule: Rule, data: CheckInput) -> Iterator[Finding]:
@@ -229,15 +233,16 @@ def no_invoice(rule: Rule, data: CheckInput) -> Iterator[Finding]:
 
 
 def upstream_invoices(rule: Rule, data: CheckInput) -> Iterator[Finding]:
-    """DOC-03: a document of an earlier purchase in the chain is not used (draft/upstream.py)."""
+    """DOC-03: a document of an earlier purchase or leg is not used (draft/upstream.py)."""
     for document in data.documents:
         if document.upstream_of is not None and not document.excluded:
+            kind = document.upstream_kind or UpstreamKind.PURCHASE
             yield Finding(
                 rule_id=rule.rule_id,
                 severity=rule.severity,
                 targets=(f"documents[{document.document_id}]",),
                 message_key=rule.message_key,
-                params={},
+                params={"kind": kind.value},
             )
 
 
@@ -317,6 +322,7 @@ RULES: tuple[Rule, ...] = (
     Rule("DUTY-01", Severity.INFO, ("row.commodity_code", "row.origin"), further_duties),
     Rule("CIT-01", Severity.CHECK, (), value_not_on_cited_line),
     Rule("NUM-01", Severity.CHECK, (), number_reads_two_ways),
+    Rule("READ-01", Severity.CHECK, (), readings_differ),
     Rule("MASS-04", Severity.CHECK, _MASS_FIELDS, mass_unit_unread),
     Rule("MASS-05", Severity.CHECK, ("header.gross_mass_kg",), gross_mass_implausible),
     Rule("PKG-03", Severity.CHECK, ("header.packages_count",), packages_implausible),

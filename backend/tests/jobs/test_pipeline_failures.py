@@ -50,8 +50,12 @@ class Scripted:
         if request.schema_name in self.raise_on and self.only_for in text:
             raise self.raise_on.pop(request.schema_name)
         if request.schema_name == "SegmentationAnswer":
-            invoice = {"first_page": 1, "last_page": 1, "doc_type": "commercial_invoice"}
-            answer: object = {"documents": [invoice | {"certainty": "high"}]}
+            invoice = {
+                "page": 1, "doc_type": "commercial_invoice", "certainty": "high", "heading": True,
+                "page_number": None, "page_total": None, "references": [], "issuer": None,
+                "continued": False,
+            }  # fmt: skip
+            answer: object = {"pages": [invoice]}
         else:
             header = dict.fromkeys(
                 ["invoice_number", "invoice_date", "incoterm", "incoterm_place", "gross_mass",
@@ -87,6 +91,7 @@ def deps(tmp_path: Path, provider: Scripted) -> PipelineDeps:
     return PipelineDeps(
         storage=LocalDiskStorage(tmp_path / "files"),
         ocr=NoOcr(),
+        reader=LlmRole(client=llm, model="r"),
         segment=LlmRole(client=llm, model="s"),
         extract=LlmRole(client=llm, model="e"),
         services=LlmRole(client=llm, model="v"),

@@ -42,9 +42,12 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("ANTHROPIC_API_KEY", "DOCUAI_ANTHROPIC_API_KEY"),
     )
     anthropic_base_url: str = "https://api.anthropic.com"
-    ocr_model: str = "mistral-ocr-latest"
     # LLM roles are "provider:model" (docs/decisions/bakeoff-m1.md).
-    segment_model: str = "mistral:mistral-medium-latest"
+    # The page reader for pages without a usable text layer (docs/decisions/ocr-comparison-m1.md).
+    ocr_model: str = "anthropic:claude-haiku-5-5"
+    # As accurate as Mistral Medium on document types, the most stable splits
+    # (docs/decisions/segmentation-2026-10.md).
+    segment_model: str = "anthropic:claude-sonnet-5-5"
     extract_model: str = "mistral:mistral-large-latest"
     # Service invoices (extract_services.v1). Provisional: the only model with credits when
     # it was built (docs/decisions/service-invoices.md); compare on the corpus later.
@@ -58,28 +61,12 @@ class Settings(BaseSettings):
     # migration 0006, so another model with another size needs a new migration.
     hs_embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
-    @field_validator("segment_model", "extract_model", "services_model", "hs_model")
+    @field_validator("ocr_model", "segment_model", "extract_model", "services_model", "hs_model")
     @classmethod
     def _provider_and_model(cls, value: str) -> str:
         provider, _, model = value.partition(":")
         if not provider or not model:
             raise ValueError(f"expected 'provider:model', got {value!r}")
-        return value
-
-    @field_validator("extract_model")
-    @classmethod
-    def _extract_model_takes_the_invoice_schema(cls, value: str) -> str:
-        """Refused at start-up, not on every invoice: Anthropic compiles a structured-output
-        schema into a grammar, and the invoice schema is over its size limit ("The compiled
-        grammar is too large", extract/schemas/invoice.py), so every invoice would fail and
-        the draft would have no goods lines. Service invoices (services_model) and HS
-        suggestions (hs_model) fit and may use Anthropic."""
-        if value.partition(":")[0] == "anthropic":
-            raise ValueError(
-                "extract_model can't be an Anthropic model: the invoice schema is over "
-                "Anthropic's structured-output grammar limit (extract/schemas/invoice.py). "
-                "Use the decided mistral:mistral-large-latest, or shrink the schema first."
-            )
         return value
 
 

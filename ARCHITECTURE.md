@@ -352,9 +352,12 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 
 | Stage | Input key | Output |
 |---|---|---|
-| `ingest` | file sha256 | pages + render + layout lines. Native text via PDFium (pypdfium2); Mistral OCR when the text layer is missing or poor. |
+| `ingest` | file sha256 | pages + render + layout lines. Native text via PDFium (pypdfium2); a vision model reads the page image when the text layer is missing or poor (§8.1). |
 | `segment` | file sha256 + segmenter version | documents (page ranges + type) |
+
+**Segmentation** (`extract/segment.py`, docs/decisions/segmentation-2026-10.md). Page-stream segmentation in two steps. The segment model describes every page on its own (`segment_pages.v1`): the type of the document it belongs to, whether it starts with a heading, the printed page number and count, the document's own reference numbers, the issuer and a continuation cue. A page shows its first 45 and last 10 lines; files over 6 pages go in concurrent windows of 6 pages. Code then groups the pages (`extract/boundaries.py`): for each page the cues against the page before are weighed (`extract/segment_rules.yaml`, data) and a sum above the threshold starts a new document; the document's type is a vote of its pages. Documents are contiguous and cover every page once; an answer that misses a page or names an unknown type makes the file one `other` document.
 | `extract` | document id + doc type + extractor version | observations with citations |
+| `second_look` | document id + key fields + page images + extractor version | for a document read from page images: its key fields read once more by the page reader (§8.1); stored as `.second_reading` observations |
 | `reread` | document id + field + page region + extractor version | a focused second look at one field, triggered only by a check (§10.1) |
 | `hs_suggest` | description + article + origin + date + suggester version | HS suggestions (company memory → invoice code → bounded HS agent, §10.1). Runs after the reference stage for lines without a valid code (`jobs/enrich.py`); the packet view replays it from the cache and never calls a model. Knowledge lookups are recorded like provider calls (`hs/recorded.py`), so the corpus replays without the database. |
 | `reference` | commodity code + origin + date | TARIC measures (duty, supplementary unit), exchange rate |
@@ -374,27 +377,15 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
   - Characters are grouped into words at spaces and into layout lines at PDFium's line breaks. Polygons are normalised to the unrotated crop box; the page's rotation is stored separately.
   - A text layer whose fonts don't map to real characters (control characters, or garbled glyphs) counts as unreadable, so those pages go to OCR.
   - On the corpus (M1 start): 9 of 10 commercial invoices are scans, and 78 of 128 development-packet pages need OCR. OCR is on the critical path.
-- **Scans and photos:** OCR through an `OcrProvider` interface. It returns layout lines with polygons, plus confidence per line or word.
-  - Mistral OCR lines come from its blocks (with boxes). When the blocks hold less than half of the page's text (a form returned as one table annotation), the page's markdown is used instead, without polygons: text and table rows in reading order.
-  - The default is Mistral OCR: good on printed text, and an EU-based provider.
+- **Scans and photos:** OCR through an `OcrProvider` interface. It returns layout lines with polygons, plus confidence per line when the provider gives one.
+  - **The page reader is a vision model** (`ingest/vision_ocr.py`, the `ocr` role, `DOCUAI_OCR_MODEL`, default `anthropic:claude-haiku-5-5`; decided 2026-10-28, docs/decisions/ocr-comparison-m1.md). Each page is rendered as PNG at 150 dpi (a photo whose long edge is over 2600 px is scaled to 2000 px) and read in one structured call through the LLM client, so it is recorded and cached like every other call and appears in the trace as the `ocr` stage. The model writes every text line as printed, a table row as one line with its cells separated by " | ", each with a box as fractions of the page.
+  - On 76 hand-checked CMRs it reads 82.6 % of the values right against 65.2 % with Mistral OCR (handwriting 68.6 % against 27.5 %); on the development corpus it is about neutral (docs/decisions/cmr-eval-2026-10.md). Mistral OCR, the earlier default, was removed with the switch (rule 6).
 - **Geometry and confidence matter as much as the text.** Citations need line- or word-level boxes.
-  - Confirm what granularity Mistral OCR returns; the old code normalises block, token and table boxes (`batch/ocr.py:1102`).
-  - If it only returns blocks, highlights will cover a block rather than the exact value.
+  - The vision model's boxes are estimates: half of its lines sit within 0.6 % of the page height of Mistral OCR's measured box, one in ten is off by 8 % or more. A citation on such a page highlights the right line roughly. A box that is empty or inverted gives the line no polygon, so its citations highlight nothing rather than the wrong place.
+  - It gives no confidence, so OCR lines carry none.
 - **Handwriting and poor scans** are common on CMRs: weights, plates, stamps. Low-confidence lines, and fields that fail a check, go to the targeted re-read (§10.1): a vision LLM reads the cropped image, and the citation keeps the crop's polygon.
-- **Bake-off in M1** on the 10 real packets. Compare:
-  - Mistral OCR;
-  - Azure Document Intelligence;
-  - Google Document AI;
-  - a vision LLM reading page images directly.
-
-  Azure and Google are both strong on handwriting and return word-level polygons. Measure:
-  - **downstream field accuracy**, not character accuracy;
-  - accuracy on handwritten fields;
-  - geometry granularity;
-  - latency and cost per page;
-  - EU data residency.
-
-  The default can differ by document class, e.g. one engine for print and another for handwriting-heavy CMRs.
+- **Second reading** (`extract/second_look.py`, wired by `jobs/second_look.py`, built 2026-10-28). A plausible misread passes every check, so every document with values read from page images gets one more call to the page reader after extraction: the page images, a zoomed view (300 dpi) around each key value's cited line, and the list of key fields for its type (`extract/second_look.yaml`, data). The model is not shown the first reading and compares nothing; it writes what the page prints for each field. Each answer is an observation of its own under the field's key plus `.second_reading`, citing the first reading's place (facts stay immutable; a type change keeps them). Projection step 2 (`draft/slots.py`) compares the two readings with the same normalisation; a real difference lowers the candidate's confidence (so the field shows *check*) and READ-01 shows both, with "Use the second reading". Document values that are no draft field (a CMR's sender and consignee) get the finding on `documents[<id>].<field>`. A failed or missing second look never fails the document. Measured on the CMR set: wrong values nobody flagged 37 → 26 of 293 (docs/decisions/cmr-eval-2026-10.md).
+- **Bake-off in M1, done** (docs/decisions/ocr-comparison-m1.md, docs/decisions/cmr-eval-2026-10.md): Mistral OCR, mistral-medium, Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 reading page images, measured by downstream field accuracy, handwritten values, box quality and cost. Azure Document Intelligence and Google Document AI are out of scope (docs/open-inputs.md).
 - **OCR is not "agentic".** The agentic part is the re-read, which runs when a check flags a problem.
 
 ## 9. Coherence checks
@@ -436,6 +427,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `DOC-06` | The same document twice (same number and date, or same totals and same rows): the later one is not used; or two documents of a type share a number (both used) |
 | `CIT-01` | A chosen value is not printed on the line it was read from (the citation check failed) |
 | `NUM-01` | A chosen number reads two ways (`22.000`: 22 or 22 000) and none of the document's numbers of its kind (amounts; quantities and masses) settle the decimal separator |
+| `READ-01` | A second reading of a scanned page gives another value than the first (§8.1): the chosen value, or a document's own value such as a CMR's consignee (check) |
 | `HS-00` | A line has no declarable 10-digit code (none, too short, or an HS suggestion nobody confirmed); "Use suggested code" is the first action when there is one |
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
 | `HS-02` | Code incomplete (6/8 digits) → candidates offered |
@@ -465,7 +457,7 @@ On the corpus it is measured now as precision: the share of raised rules (per pa
 
 ## 10. LLM usage
 
-- **One provider interface** (`llm/`). Adapters: Mistral chat completions, OpenAI Responses and Anthropic Messages (official SDK), all with JSON-schema structured output. Each pipeline role (segment, extract, services, hs) is configured as `provider:model` (`DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`, `DOCUAI_SERVICES_MODEL`, `DOCUAI_HS_MODEL`); `services` reads service invoices (`extract_services`); the corpus gate always scores the decided models (the settings defaults), whatever `.env` chooses for the app; `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
+- **One provider interface** (`llm/`). Adapters: Mistral chat completions and OpenAI Responses with strict JSON-schema structured output; Anthropic Messages (official SDK) with the JSON schema in the prompt, because Anthropic's grammar-constrained output refuses the invoice schema as too large (`llm/anthropic.py`). The client validates every answer and asks once more if it doesn't validate. Each pipeline role (ocr, segment, extract, services, hs) is configured as `provider:model` (`DOCUAI_OCR_MODEL`, `DOCUAI_SEGMENT_MODEL`, `DOCUAI_EXTRACT_MODEL`, `DOCUAI_SERVICES_MODEL`, `DOCUAI_HS_MODEL`); `services` reads service invoices (`extract_services`); the corpus gate always scores the decided models (the settings defaults), whatever `.env` chooses for the app; `jobs/providers.py` is the only place adapters are chosen. Further adapters are added only when a comparison needs them.
   - **Structured outputs only:** JSON schema generated from the Pydantic model.
   - The interface **never silently drops a parameter**. An unsupported parameter raises an error.
 - **One model per task, set in config:**
@@ -607,7 +599,7 @@ How it works today (`draft/attribution.py`, pure; served by `jobs/attribution.py
 - PostgreSQL 16 for data, the job queue, LISTEN/NOTIFY, and pgvector (the customs knowledge index for the HS agent).
 - fastembed (ONNX runtime) for local multilingual embeddings of the HS knowledge; no provider, no key.
 - PDFium (pypdfium2) for the text layer and page rendering; Pillow for images. Both permissively licensed (PyMuPDF, AGPL, was replaced in M1).
-- Mistral OCR for scans.
+- A vision model (Claude Haiku 5.5) as OCR for scans and photos.
 - lxml for XML/XSD.
 - openpyxl and reportlab for exports.
 
@@ -664,11 +656,11 @@ api → {jobs, accounts}
 jobs → {projection, ingest, extract, hs, reference, export}
 projection → {checks, draft}
 {ingest, extract, hs, reference, export} → draft → facts → core
-checks → draft (model and field keys only) · llm ← {extract, hs}; jobs only wires llm
+checks → draft (model and field keys only) · llm ← {ingest, extract, hs}; jobs only wires llm
 {facts, jobs, accounts} → db → core · nothing imports api
 ```
 
-`jobs` is the composition root: it builds providers and clients (`jobs/providers.py`) and passes them to the stages, but only `extract` and `hs` call models.
+`jobs` is the composition root: it builds providers and clients (`jobs/providers.py`) and passes them to the stages, but only `ingest` (the page reader, §8.1), `extract` and `hs` call models. `ingest` joined them on 2026-10-28, when OCR became a vision-model call.
 
 `project()` lives in `projection/`, not in `draft/`, because step 8 runs the checks and the checks read the draft model. Keeping it in `draft/` would make `draft` and `checks` import each other.
 
