@@ -15,7 +15,7 @@ that invoice's lines. Only a text worded as a declaration counts (origin_stateme
 from collections.abc import Iterable, Mapping, Sequence
 from decimal import Decimal
 
-from docuai.core.currencies import currency_code
+from docuai.draft.currency_signs import currency_signs
 from docuai.draft.document_types import load_document_types
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import ValueKind
@@ -35,6 +35,8 @@ def supporting_documents(
     statements: Sequence[OriginStatement] = (),
 ) -> tuple[SupportingDocument, ...]:
     separators = {d.document_id: d.decimal_separator for d in documents}
+    observations = tuple(observations)
+    signs = currency_signs(observations)
     values: dict[str, dict[str, str | Decimal]] = {}
     origins: dict[str, list[str]] = {}
     refs: dict[str, list[str]] = {}
@@ -56,7 +58,9 @@ def supporting_documents(
             amount = normalize_value(ValueKind.AMOUNT, raw, separators.get(document_id))
             if isinstance(amount, Decimal):
                 found.setdefault("amount", amount)
-        elif key == "document.currency" and (code := currency_code(observation.raw_value)):
+        elif key == "document.currency" and (
+            code := signs.code(observation.raw_value, document_id)
+        ):
             found.setdefault("currency", code)
         elif key == "document.origin":
             found.setdefault("origin", observation.raw_value)

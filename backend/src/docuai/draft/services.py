@@ -7,7 +7,8 @@ inside the Union. A carriage that starts outside and ends inside crosses the ent
 nothing in the packet says yet how much of it lies before the border, so the whole amount
 counts as before entry and a check says so (SVC-01). A line whose place can't be told but
 whose invoice charges VAT is a supply inside the country: after entry. A line without a
-currency takes the document's. Pure; no I/O.
+currency takes the document's; a sign several currencies print ("$") is read from its
+document (draft/currency_signs.py). Pure; no I/O.
 """
 
 from collections.abc import Iterable, Mapping
@@ -19,8 +20,8 @@ import yaml
 from pydantic import BaseModel, ConfigDict
 
 from docuai.core.countries import country_of_place
-from docuai.core.currencies import currency_code
 from docuai.core.numbers import DecimalSeparator
+from docuai.draft.currency_signs import CurrencySigns, currency_signs
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import ValueKind
 from docuai.draft.model import ActiveDocument
@@ -66,6 +67,8 @@ def service_charges(
     rules: ServiceRules,
 ) -> tuple[ServiceCharge, ...]:
     """Every service line of the usable service documents, in document and row order."""
+    observations = tuple(observations)
+    signs = currency_signs(observations)
     separators = {d.document_id: d.decimal_separator for d in documents}
     usable = {d.document_id: d.doc_type for d in active if d.usable}
     rows: dict[str, dict[str, dict[str, Observation]]] = {}
@@ -92,13 +95,17 @@ def service_charges(
         for row_id, row in lines.items():  # in extraction order: the document's order
             if "service.currency" not in row and "document.currency" in head:
                 row = {**row, "service.currency": head["document.currency"]}
-            found.append(_charge(document_id, doc_type, row_id, row, charged, separator, rules))
+            found.append(
+                _charge(document_id, doc_type, row_id, row, charged, separator, rules, signs)
+            )
         total = head.get("document.amount")
         if not lines and total is not None:
             fields = {"service.amount": total}
             if "document.currency" in head:
                 fields["service.currency"] = head["document.currency"]
-            found.append(_charge(document_id, doc_type, None, fields, charged, separator, rules))
+            found.append(
+                _charge(document_id, doc_type, None, fields, charged, separator, rules, signs)
+            )
     return tuple(found)
 
 
@@ -110,6 +117,7 @@ def _charge(
     vat_charged: bool,
     separator: DecimalSeparator | None,
     rules: ServiceRules,
+    signs: CurrencySigns,
 ) -> ServiceCharge:
     described = row.get("service.description")
     read = described.normalized_value if described is not None else None
@@ -134,7 +142,7 @@ def _charge(
         description=described.raw_value if described else None,
         kind=kind,
         amount=_amount(row.get("service.amount"), separator),
-        currency=currency_code(currency.raw_value) if currency else None,
+        currency=signs.code(currency.raw_value, document_id) if currency else None,
         segment=segment,
         vat_charged=vat_charged,
         observation_ids=tuple(o.observation_id for o in row.values()),

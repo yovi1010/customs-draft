@@ -16,6 +16,7 @@ from docuai.core.currencies import currency_code
 from docuai.core.incoterms import incoterm_code
 from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber, number_and_word
 from docuai.core.units import UnitFamily, canonical_unit, is_measure, unit_family
+from docuai.draft.currency_signs import INFERRED_CONFIDENCE, CurrencySigns, currency_signs
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import (
     FieldSpec,
@@ -135,8 +136,11 @@ def build_slots(
     memory: CompanyMemory | None = None,
 ) -> Slots:
     """Candidates from usable documents only. Unregistered keys are ignored here. A package
-    kind the unit tables don't know takes the company's remembered code, if any."""
+    kind the unit tables don't know takes the company's remembered code, if any; a currency
+    sign several currencies print is read from its document (draft/currency_signs.py)."""
     memory = memory or CompanyMemory()
+    observations = tuple(observations)
+    signs = currency_signs(observations)
     info = {doc.document_id: doc for doc in documents}
     usable = [doc for doc in active if doc.usable and doc.document_id in info]
     order = {doc.document_id: index for index, doc in enumerate(usable)}
@@ -160,7 +164,9 @@ def build_slots(
         spec = spec_for_observation_key(observation.field_key)
         if document_id not in order or spec is None:
             continue
-        candidate = _candidate(spec, observation, info[document_id], doc_type[document_id], memory)
+        candidate = _candidate(
+            spec, observation, info[document_id], doc_type[document_id], memory, signs
+        )
         if candidate is None:
             continue
         if spec.scope is Scope.HEADER:
@@ -214,12 +220,20 @@ def _candidate(
     document: DocumentInfo,
     doc_type: str,
     memory: CompanyMemory | None = None,
+    signs: CurrencySigns | None = None,
 ) -> Candidate | None:
     value = normalize(spec.kind, observation, document.decimal_separator)
     remembered = False
+    confidence = observation.confidence
     if value is None and spec.kind is ValueKind.PACKAGE_KIND and memory is not None:
         value = memory.package_kind(observation.raw_value)
         remembered = value is not None
+    if value is None and spec.kind is ValueKind.CURRENCY and signs is not None:
+        reading = signs.read(observation.raw_value, document.document_id)
+        if reading is not None:
+            value = reading.code
+            if reading.inferred:
+                confidence = min(confidence, INFERRED_CONFIDENCE)
     if value is None:
         return None
     source = observation.source
@@ -228,7 +242,7 @@ def _candidate(
         observation_ids=(observation.observation_id,),
         document_id=document.document_id,
         doc_type=doc_type,
-        confidence=observation.confidence,
+        confidence=confidence,
         evidence=Evidence(
             file_sha256=source.file_sha256,
             page_number=source.page_number,
