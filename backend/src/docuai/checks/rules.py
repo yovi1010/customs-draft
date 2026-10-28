@@ -52,7 +52,7 @@ from docuai.checks.units import mass_unit_unread
 from docuai.draft.currency import invoice_totals, line_currencies
 from docuai.draft.document_types import load_document_types
 from docuai.draft.findings import CommandTemplate, Finding, Severity
-from docuai.draft.model import OutcomeStatus
+from docuai.draft.model import OutcomeStatus, UpstreamKind
 
 
 def net_exceeds_gross(rule: Rule, data: CheckInput) -> Iterator[Finding]:
@@ -229,15 +229,16 @@ def no_invoice(rule: Rule, data: CheckInput) -> Iterator[Finding]:
 
 
 def upstream_invoices(rule: Rule, data: CheckInput) -> Iterator[Finding]:
-    """DOC-03: a document of an earlier purchase in the chain is not used (draft/upstream.py)."""
+    """DOC-03: a document of an earlier purchase or leg is not used (draft/upstream.py)."""
     for document in data.documents:
         if document.upstream_of is not None and not document.excluded:
+            kind = document.upstream_kind or UpstreamKind.PURCHASE
             yield Finding(
                 rule_id=rule.rule_id,
                 severity=rule.severity,
                 targets=(f"documents[{document.document_id}]",),
                 message_key=rule.message_key,
-                params={},
+                params={"kind": kind.value},
             )
 
 

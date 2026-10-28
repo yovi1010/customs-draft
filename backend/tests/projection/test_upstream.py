@@ -59,7 +59,7 @@ def test_the_invoice_to_the_exporter_is_upstream_and_not_used() -> None:
     assert [d.upstream_of for d in state.documents] == ["seller", None]
     assert state.draft.header["invoice_total"].value == Decimal("30000.00")
     assert len(state.draft.lines) == 1
-    assert [f.rule_id for f in state.findings if f.rule_id == "DOC-03"] == ["DOC-03"]
+    assert [f.params for f in state.findings if f.rule_id == "DOC-03"] == [{"kind": "purchase"}]
 
 
 def test_a_user_who_sets_the_type_overrides_the_detection() -> None:
