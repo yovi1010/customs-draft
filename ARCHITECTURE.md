@@ -355,6 +355,7 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
 | `ingest` | file sha256 | pages + render + layout lines. Native text via PDFium (pypdfium2); a vision model reads the page image when the text layer is missing or poor (§8.1). |
 | `segment` | file sha256 + segmenter version | documents (page ranges + type) |
 | `extract` | document id + doc type + extractor version | observations with citations |
+| `second_look` | document id + key fields + page images + extractor version | for a document read from page images: its key fields read once more by the page reader (§8.1); stored as `.second_reading` observations |
 | `reread` | document id + field + page region + extractor version | a focused second look at one field, triggered only by a check (§10.1) |
 | `hs_suggest` | description + article + origin + date + suggester version | HS suggestions (company memory → invoice code → bounded HS agent, §10.1). Runs after the reference stage for lines without a valid code (`jobs/enrich.py`); the packet view replays it from the cache and never calls a model. Knowledge lookups are recorded like provider calls (`hs/recorded.py`), so the corpus replays without the database. |
 | `reference` | commodity code + origin + date | TARIC measures (duty, supplementary unit), exchange rate |
@@ -381,6 +382,7 @@ Each stage is keyed by an input hash and stored in `stage_results(stage, input_h
   - The vision model's boxes are estimates: half of its lines sit within 0.6 % of the page height of Mistral OCR's measured box, one in ten is off by 8 % or more. A citation on such a page highlights the right line roughly. A box that is empty or inverted gives the line no polygon, so its citations highlight nothing rather than the wrong place.
   - It gives no confidence, so OCR lines carry none.
 - **Handwriting and poor scans** are common on CMRs: weights, plates, stamps. Low-confidence lines, and fields that fail a check, go to the targeted re-read (§10.1): a vision LLM reads the cropped image, and the citation keeps the crop's polygon.
+- **Second reading** (`extract/second_look.py`, wired by `jobs/second_look.py`, built 2026-10-28). A plausible misread passes every check, so every document with values read from page images gets one more call to the page reader after extraction: the page images, a zoomed view (300 dpi) around each key value's cited line, and the list of key fields for its type (`extract/second_look.yaml`, data). The model is not shown the first reading and compares nothing; it writes what the page prints for each field. Each answer is an observation of its own under the field's key plus `.second_reading`, citing the first reading's place (facts stay immutable; a type change keeps them). Projection step 2 (`draft/slots.py`) compares the two readings with the same normalisation; a real difference lowers the candidate's confidence (so the field shows *check*) and READ-01 shows both, with "Use the second reading". Document values that are no draft field (a CMR's sender and consignee) get the finding on `documents[<id>].<field>`. A failed or missing second look never fails the document. Measured on the CMR set: wrong values nobody flagged 37 → 26 of 293 (docs/decisions/cmr-eval-2026-10.md).
 - **Bake-off in M1, done** (docs/decisions/ocr-comparison-m1.md, docs/decisions/cmr-eval-2026-10.md): Mistral OCR, mistral-medium, Claude Haiku 5.5, Sonnet 5.5 and Opus 5.5 reading page images, measured by downstream field accuracy, handwritten values, box quality and cost. Azure Document Intelligence and Google Document AI are out of scope (docs/open-inputs.md).
 - **OCR is not "agentic".** The agentic part is the re-read, which runs when a check flags a problem.
 
@@ -423,6 +425,7 @@ Checks are a **catalogue**, not procedural code. Each rule is a small pure funct
 | `DOC-06` | The same document twice (same number and date, or same totals and same rows): the later one is not used; or two documents of a type share a number (both used) |
 | `CIT-01` | A chosen value is not printed on the line it was read from (the citation check failed) |
 | `NUM-01` | A chosen number reads two ways (`22.000`: 22 or 22 000) and none of the document's numbers of its kind (amounts; quantities and masses) settle the decimal separator |
+| `READ-01` | A second reading of a scanned page gives another value than the first (§8.1): the chosen value, or a document's own value such as a CMR's consignee (check) |
 | `HS-00` | A line has no declarable 10-digit code (none, too short, or an HS suggestion nobody confirmed); "Use suggested code" is the first action when there is one |
 | `HS-01` | Printed HS code not valid in TARIC on the declaration date |
 | `HS-02` | Code incomplete (6/8 digits) → candidates offered |

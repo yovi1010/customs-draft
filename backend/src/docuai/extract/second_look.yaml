@@ -1,0 +1,29 @@
+# Second look at read pages (extract/second_look.py, ARCHITECTURE.md §8.1).
+# `fields`: how the model is told what each value is. `types`: per document type, the key
+# values that get a second look when they were read from a page without a text layer.
+# A type that isn't listed gets none. Changing this file is a new extractor version.
+version: 1
+fields:
+  header.gross_mass_kg: the total gross weight of the shipment
+  header.packages_count: the total number of packages
+  header.packages_kind: the kind of packages (pallets, bags, cartons ...)
+  header.invoice_total: the invoice's total amount
+  header.invoice_currency: the invoice's currency
+  header.incoterm: the delivery terms (Incoterm)
+  header.exporter_name: the seller's (exporter's) company name
+  header.importer_name: the buyer's (importer's) company name
+  document.number: the document's number
+  document.shipper: the sender's (shipper's) company name
+  document.consignee: the consignee's company name
+  document.origin: the country of origin of the goods
+types:
+  cmr: &transport [header.gross_mass_kg, header.packages_count, header.packages_kind, document.shipper, document.consignee]
+  bill_of_lading: *transport
+  sea_waybill: *transport
+  commercial_invoice: &invoice [header.invoice_total, header.invoice_currency, header.incoterm, header.gross_mass_kg, header.packages_count, header.exporter_name, header.importer_name, document.number]
+  proforma_invoice: *invoice
+  packing_list: [header.gross_mass_kg, header.packages_count, header.packages_kind]
+  eur1: &origin [document.origin]
+  eur_med: *origin
+  origin_declaration: *origin
+  certificate_of_origin: *origin

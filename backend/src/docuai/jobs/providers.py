@@ -29,10 +29,11 @@ def build_deps(
     settings: Settings, *, recorder: Recorder, mode: RecordingMode, storage_root: Path
 ) -> PipelineDeps:
     """`recorder` is the call cache: corpus recordings (files) or the stage cache (db)."""
-    ocr = llm_role(settings, settings.ocr_model, recorder, mode)
+    reader = llm_role(settings, settings.ocr_model, recorder, mode)
     return PipelineDeps(
         storage=LocalDiskStorage(storage_root),
-        ocr=VisionOcr(ocr.client, ocr.model),
+        ocr=VisionOcr(reader.client, reader.model),
+        reader=reader,
         segment=llm_role(settings, settings.segment_model, recorder, mode),
         extract=llm_role(settings, settings.extract_model, recorder, mode),
         services=llm_role(settings, settings.services_model, recorder, mode),

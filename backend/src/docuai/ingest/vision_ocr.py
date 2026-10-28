@@ -13,6 +13,7 @@ import asyncio
 import base64
 import hashlib
 import io
+from collections.abc import Sequence
 
 from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
@@ -36,6 +37,10 @@ DPI = 150
 # limit the image size and downscale large images themselves anyway.
 MAX_EDGE = 2600
 SCALED_EDGE = 2000
+# A second look's zoomed view of one value: the page around its line, rendered finer.
+ZOOM_DPI = 300
+CROP_MARGIN = (0.15, 0.05)  # around the line, fractions of the page width and height
+CROP_MIN_WIDTH = 0.4
 
 
 # The answer models keep their names and have no docstrings: both are part of the schema,
@@ -126,3 +131,36 @@ def polygon(box: Box) -> tuple[Point, ...]:
 
 def _clamp(value: float) -> float:
     return min(max(value, 0.0), 1.0)
+
+
+async def region_image(
+    data: bytes, media_type: MediaType, number: int, area: Sequence[Point]
+) -> ImagePart | None:
+    """The page around ``area`` (a line's polygon), rendered finer: a zoomed view for a
+    second look. None when the area is empty."""
+    if len(area) < 3:
+        return None
+    png = await asyncio.to_thread(_crop, data, media_type, number, area)
+    return ImagePart(
+        media_type="image/png",
+        data_base64=base64.b64encode(png).decode("ascii"),
+        sha256=hashlib.sha256(png).hexdigest(),
+    )
+
+
+def _crop(data: bytes, media_type: MediaType, number: int, area: Sequence[Point]) -> bytes:
+    xs, ys = [x for x, _ in area], [y for _, y in area]
+    left, right = _clamp(min(xs) - CROP_MARGIN[0]), _clamp(max(xs) + CROP_MARGIN[0])
+    if right - left < CROP_MIN_WIDTH:
+        left = _clamp(min(left, 1 - CROP_MIN_WIDTH))
+        right = _clamp(left + CROP_MIN_WIDTH)
+    top, bottom = _clamp(min(ys) - CROP_MARGIN[1]), _clamp(max(ys) + CROP_MARGIN[1])
+    png = render_page_png(data, media_type, number, ZOOM_DPI)
+    with Image.open(io.BytesIO(png)) as page:
+        width, height = page.size
+        box = (int(left * width), int(top * height), int(right * width), int(bottom * height))
+        region = page.crop(box)
+        region.thumbnail((SCALED_EDGE, SCALED_EDGE))
+        out = io.BytesIO()
+        region.save(out, format="PNG")
+        return out.getvalue()

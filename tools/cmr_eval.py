@@ -100,7 +100,10 @@ def readings(run: PacketRun, check_below: Decimal) -> dict[str, Reading]:
             continue
         values = {o.normalized_value or o.raw_value for o in found}
         first = found[0]
-        flagged = len(values) > 1 or not first.verified or first.confidence < check_below
+        # A second look that read it differently (READ-01 on the document's value).
+        target = f"documents[{first.source.document_id}].{key.removeprefix('document.')}"
+        doubted = any(target in f.targets for f in run.state.findings)
+        flagged = len(values) > 1 or not first.verified or first.confidence < check_below or doubted
         out[name] = Reading(value=first.normalized_value or first.raw_value, flagged=flagged)
     return out
 

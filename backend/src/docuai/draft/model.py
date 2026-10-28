@@ -79,6 +79,8 @@ class Candidate(_Frozen):
     remembered: bool = False  # the printed term's value comes from company memory
     verified: bool = True  # the cited line prints the value (CIT-01 when it doesn't)
     ambiguous_number: bool = False  # "22.000" read one of two ways (NUM-01)
+    # A second look at the page read another value (READ-01): that value, for this field.
+    second_reading: FieldValue | None = None
 
 
 class FieldDecision(_Frozen):
@@ -121,6 +123,17 @@ class UnreadValue(_Frozen):
     document_id: str
     observation_id: str
     printed: str  # number and unit, as printed
+
+
+class SecondReading(_Frozen):
+    """A document value that is no draft field (a CMR's consignee) read differently by a
+    second look at the page (READ-01)."""
+
+    document_id: str
+    field: str  # the document key without its prefix, e.g. "consignee"
+    first: str  # as the extraction read it
+    second: str  # as the second look read it
+    observation_ids: tuple[str, ...]
 
 
 class FileFailure(_Frozen):

@@ -3,13 +3,17 @@
 header.gross_mass_kg
 lines[<line_key>].commodity_code      lines[<line_key>]
 documents[<document_id>].type         documents[<document_id>]
+documents[<document_id>].consignee    (a document value that is no draft field)
 """
 
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from docuai.draft.field_keys import header_spec, line_spec
+from docuai.draft.field_keys import DOCUMENT_KEYS, header_spec, line_spec
+
+# A document's own attributes: its type, and its values that are no draft field.
+DOCUMENT_ATTRIBUTES = frozenset({"type"} | {k.removeprefix("document.") for k in DOCUMENT_KEYS})
 
 
 class HeaderPath(BaseModel):
@@ -36,7 +40,7 @@ class DocumentPath(BaseModel):
     model_config = ConfigDict(frozen=True)
     scope: Literal["document"] = "document"
     document_id: str
-    attribute: Literal["type"] | None = None
+    attribute: str | None = None  # one of DOCUMENT_ATTRIBUTES
 
     def __str__(self) -> str:
         suffix = f".{self.attribute}" if self.attribute else ""
@@ -75,7 +79,7 @@ def parse_target(target: str) -> TargetPath:
                 if attribute is not None and line_spec(attribute) is None:
                     raise ValueError(f"unknown line field: {target}")
                 return LinePath(line_key=key, field=attribute)
-            if attribute not in (None, "type"):
+            if attribute is not None and attribute not in DOCUMENT_ATTRIBUTES:
                 raise ValueError(f"unknown document attribute: {target}")
-            return DocumentPath(document_id=key, attribute="type" if attribute else None)
+            return DocumentPath(document_id=key, attribute=attribute)
     raise ValueError(f"malformed target: {target}")

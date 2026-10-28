@@ -128,6 +128,8 @@ async def save_trace(
     for document in run.documents:
         if document.call_id:
             links[document.call_id] = ("extract", document.info.document_id)
+        if document.second_look_call_id:
+            links[document.second_look_call_id] = ("second_look", document.info.document_id)
     await db.execute(
         delete(LlmCall).where(LlmCall.company_id == company_id, LlmCall.packet_id == packet_id)
     )

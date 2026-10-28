@@ -85,6 +85,7 @@ def deps(tmp_path: Path, provider: MistypedInvoice) -> PipelineDeps:
     replay = RecordingMode.REPLAY
     return PipelineDeps(
         storage=LocalDiskStorage(tmp_path / "files"), ocr=NoOcr(),
+        reader=LlmRole(client=llm, model="r"),
         segment=LlmRole(client=llm, model="s"), extract=LlmRole(client=llm, model="e"),
         services=LlmRole(client=llm, model="v"),
         hs=LlmRole(client=llm, model="h"), knowledge=RecordedKnowledge(None, recorder, replay),
