@@ -23,6 +23,7 @@ import json
 import sys
 import tempfile
 import time
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -31,7 +32,8 @@ from docuai.core.recording import FileRecorder, RecordingMode
 from docuai.core.settings import Settings, get_settings
 from docuai.jobs.pipeline import run_packet
 from docuai.jobs.providers import build_deps
-from tools.corpus_score import ExpectedPacket, PacketScore, RunDocument, score
+from docuai.llm.client import CallTrace
+from tools.corpus_score import ExpectedPacket, ModelUsage, PacketScore, RunDocument, score
 from tools.corpus_xml import xml_problems
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,6 +74,8 @@ async def run_one(
         "output_tokens": sum(t.usage.output_tokens for t in run.traces),
         "llm_latency_ms": sum(t.latency_ms for t in run.traces if not t.replayed),
         "seconds": seconds if fresh else None,
+        "live_seconds": seconds if mode is RecordingMode.LIVE else None,
+        "by_model": by_model(run.traces),
     }
     base = base.model_copy(update=usage)
     if run.missing_recordings:
@@ -84,6 +88,20 @@ async def run_one(
     result.problems = list(run.problems)
     result.xml_problems = xml_problems(run.state)
     return result.model_copy(update=usage)
+
+
+def by_model(traces: Iterable[CallTrace]) -> dict[str, ModelUsage]:
+    """Usage per "provider:model", for pricing a run (OCR page reads are not LLM traces)."""
+    usage: dict[str, ModelUsage] = {}
+    for t in traces:
+        u = usage.setdefault(f"{t.provider}:{t.model}", ModelUsage())
+        u.calls += 1
+        u.input_tokens += t.usage.input_tokens
+        u.output_tokens += t.usage.output_tokens
+        if not t.replayed:
+            u.live_calls += 1
+            u.live_latency_ms += t.latency_ms
+    return usage
 
 
 async def run_corpus(
@@ -144,6 +162,7 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
             "input_tokens": sum(r.input_tokens for r in results),
             "output_tokens": sum(r.output_tokens for r in results),
             "latency_ms": sum(r.llm_latency_ms for r in results),
+            "by_model": _total_by_model(results),
         },
         "packets": [
             r.model_dump(mode="json")
@@ -151,6 +170,19 @@ def report(results: list[PacketScore], settings: Settings) -> dict[str, object]:
             for r in results
         ],
     }
+
+
+def _total_by_model(results: list[PacketScore]) -> dict[str, object]:
+    total: dict[str, ModelUsage] = {}
+    for r in results:
+        for name, u in r.by_model.items():
+            t = total.setdefault(name, ModelUsage())
+            t.calls += u.calls
+            t.input_tokens += u.input_tokens
+            t.output_tokens += u.output_tokens
+            t.live_calls += u.live_calls
+            t.live_latency_ms += u.live_latency_ms
+    return {name: u.model_dump() for name, u in sorted(total.items())}
 
 
 def _findings(scored: list[PacketScore]) -> dict[str, object]:

@@ -29,7 +29,6 @@ Docker Desktop installed; `MISTRAL_API_KEY` and `OPENAI_API_KEY` in `.env`; cons
 | What | Why |
 |---|---|
 | **Designer's review** of the screens (`data/screens/DocuAI-screens-2026-10-20.zip`, synthetic packets only). The six quick wins of PR #1 are in; the rest waits for the designer's notes. | Design decisions are yours and the designer's. |
-| **If Claude should ever read documents** (e.g. Mistral out of credits): slim the invoice schema first, by removing a field or reading the origin statement in a separate call. | It changes what the app reads (extract/schemas/invoice.py). |
 
 ## Final step: before release (decided 2026-10-18 to do last)
 
@@ -61,6 +60,7 @@ Done once the UI flow is good and a declaration is easy to produce. Most of thes
 
 | What | Where |
 |---|---|
+| **Two instructions a literal extract model follows against us** (bake-off 2026-10-28): the incoterm field accepts only a three-letter code, so a printed `Exworks` is dropped; a packing-list count printed with a supplier's package code (`16 SS6`) is read as a quantity in unit `SS6`, so no package count reaches the draft. Fix both in the schema/prompt data, then compare Claude Opus 5.5 and Mistral Large again (needs Mistral re-recordings). | `extract/schemas/invoice.py`, `llm/prompts/extract_packing_list.*` |
 | **Changing a document's type doesn't re-read it.** The holdout run (2026-10-27, field accuracy 0.780) lost every goods line of tr-soap-noodles-road-2020 because its commercial invoice was segmented as "other"; a user who corrects the type still gets no lines. Re-extract on `SetDocumentType` (ARCHITECTURE §5 promises it). | `jobs/`, `api/` |
 | **Implausible CMR numbers pass silently:** the CMR evaluation shows package counts such as 1 920 001 and a "gross mass" that is an HS code (89429090). A plausibility check (packages ≤ gross mass in kg, a mass that looks like a commodity code) would turn these into findings. | `checks/` |
 | **Further measures in the inspector:** DUTY-01 names anti-dumping and other measures the estimate leaves out, but the inspector doesn't list `draft.further_measures` yet (needs a component, a `/design` entry and a DESIGN.md section). | `frontend/src/workspace` |

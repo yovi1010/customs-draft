@@ -116,18 +116,31 @@ async def test_unsupported_parameters_are_refused_not_dropped(tmp_path: Path) ->
     assert provider.requests == []
 
 
-async def test_invalid_answers_are_errors_not_repaired(tmp_path: Path) -> None:
-    provider = ScriptedProvider('{"amount": 12}')
+async def test_two_invalid_answers_are_an_error_not_repaired(tmp_path: Path) -> None:
+    provider = ScriptedProvider('{"amount": 12}', '{"amount": 13}')
     with pytest.raises(StructuredOutputError, match="Total"):
         await client(tmp_path, provider).structured(
             model="m", system="s", user=(), response_model=Total, params=PARAMS
         )
+    assert len(provider.requests) == 2
+    assert provider.requests[0] == provider.requests[1]  # the same request, no repair prompt
+
+
+async def test_an_invalid_answer_is_asked_once_more(tmp_path: Path) -> None:
+    good = '{"amount": "12", "currency": null, "lines": []}'
+    provider = ScriptedProvider("not json", good)
+    value, trace = await client(tmp_path, provider).structured(
+        model="m", system="s", user=(), response_model=Total, params=PARAMS
+    )
+    assert value.amount == "12"
+    assert (trace.usage.input_tokens, trace.usage.output_tokens) == (20, 10)  # both counted
+    assert trace.output == good
 
 
 async def test_an_invalid_answer_is_not_recorded(tmp_path: Path) -> None:
     """A bad answer must not be replayed forever from the cache: the next run asks again."""
     with pytest.raises(StructuredOutputError):
-        await client(tmp_path, ScriptedProvider('{"amount": 12}')).structured(
+        await client(tmp_path, ScriptedProvider('{"amount": 12}', "{}")).structured(
             model="m", system="s", user=(), response_model=Total, params=PARAMS
         )
     with pytest.raises(RecordingMissingError):

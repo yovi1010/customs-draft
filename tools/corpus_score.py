@@ -76,6 +76,16 @@ class HsScore(BaseModel):
     prefix6: int = 0
 
 
+class ModelUsage(BaseModel):
+    """One model's share of a packet's LLM calls (recorded usage, also when replayed)."""
+
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    live_calls: int = 0
+    live_latency_ms: int = 0  # summed over the live calls; they overlap within a packet
+
+
 class PacketScore(BaseModel):
     packet: str
     split: str
@@ -101,6 +111,8 @@ class PacketScore(BaseModel):
     # Wall time of the live calls (0 when replayed); calls within a packet overlap.
     llm_latency_ms: int = 0
     seconds: Decimal | None = None  # wall-clock drop-to-draft time, with --fresh
+    live_seconds: Decimal | None = None  # wall clock of a --live run (replayed calls included)
+    by_model: dict[str, ModelUsage] = Field(default_factory=dict)  # "provider:model" →
     xml_problems: list[str] | None = None  # None: not tried; []: complete and valid BG415A
 
     @property

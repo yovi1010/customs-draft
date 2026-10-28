@@ -1,8 +1,10 @@
 """Structured LLM calls with record/replay and validation (ARCHITECTURE.md §10, §10.2).
 
 Each call is keyed by (provider, model, prompt hash, schema hash, input hash, params).
-The answer must validate against the response model; if it doesn't, the call fails
-with StructuredOutputError; there is no repair pass.
+The answer must validate against the response model. An invalid answer is never stored:
+the same request is sent once more (no repair prompt, nothing of the bad answer is
+shown), and a second invalid answer fails the call with StructuredOutputError. Adapters
+without grammar-constrained output (llm/anthropic.py) rely on this.
 """
 
 import time
@@ -25,6 +27,8 @@ from docuai.llm.interface import (
     check_params,
 )
 from docuai.llm.schema import schema_hash, strict_schema
+
+ANSWER_ATTEMPTS = 2  # an answer that doesn't validate is asked for once more
 
 
 class CallTrace(BaseModel):
@@ -96,10 +100,24 @@ class LlmClient:
 
         async def call() -> JsonValue:
             calls_made.append(True)
-            completion = await self._provider.complete(request)
-            _parse(completion, response_model, model)  # an invalid answer is never stored
-            dumped: JsonValue = completion.model_dump(mode="json")
-            return dumped
+            spent = Usage()
+            for attempt in range(1, ANSWER_ATTEMPTS + 1):
+                completion = await self._provider.complete(request)
+                spent = Usage(
+                    input_tokens=spent.input_tokens + completion.usage.input_tokens,
+                    output_tokens=spent.output_tokens + completion.usage.output_tokens,
+                )
+                try:
+                    _parse(completion, response_model, model)  # an invalid answer isn't stored
+                except StructuredOutputError:
+                    if attempt == ANSWER_ATTEMPTS:
+                        raise
+                    continue
+                dumped: JsonValue = completion.model_copy(update={"usage": spent}).model_dump(
+                    mode="json"
+                )
+                return dumped
+            raise AssertionError("unreachable")
 
         raw = await recorded_call(
             self._recorder, self._mode, kind="llm", request=identity, call=call
