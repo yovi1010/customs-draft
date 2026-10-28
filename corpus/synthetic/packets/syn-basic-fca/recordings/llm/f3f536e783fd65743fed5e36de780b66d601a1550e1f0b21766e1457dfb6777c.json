@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "f3f536e783fd65743fed5e36de780b66d601a1550e1f0b21766e1457dfb6777c",
+ "request": {
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "prompt_hash": "c1e2ada0ebe23a8618e4f5e1fc371226965a961604963dde98c3664deb0dd872",
+  "schema_hash": "b75f3fbc61e2b371e0dbead9b65555c0242d784144851e4947d01c60ae83ab8a",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 8000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\"pages\":[{\"page\":1,\"doc_type\":\"commercial_invoice\",\"certainty\":\"high\",\"heading\":true,\"page_number\":null,\"page_total\":null,\"references\":[\"INV-2566\"],\"issuer\":\"Anatolia Polymer Ltd\",\"continued\":false}]}",
+  "usage": {
+   "input_tokens": 2972,
+   "output_tokens": 93
+  },
+  "finish_reason": "end_turn"
+ },
+ "recorded_at": "2026-10-28T11:59:16.252162Z"
+}

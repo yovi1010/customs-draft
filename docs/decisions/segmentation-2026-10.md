@@ -109,3 +109,5 @@ change after the full pipeline is re-recorded.
   recordings that the web smoke test replays (`uv run poe corpus-synthetic --live --packet
   syn-basic-fca`). Until then `uv run poe corpus` reports `not_recorded` and the web smoke
   test cannot replay the segmentation call. Save the baselines after that run.
+
+**Switched 2026-10-28:** `segment_model` defaults to `anthropic:claude-sonnet-5-5`. The dev corpus with the final setup (Haiku page reading, Sonnet segmenting, Mistral Large extracting, second look) scores fields 0.924, document types 0.847, findings precision 1.000; synthetic 0.998 (one CMR not yet re-extractable, see docs/open-inputs.md).

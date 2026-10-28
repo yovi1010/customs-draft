@@ -1,0 +1,25 @@
+{
+ "kind": "llm",
+ "key": "59524c69c05805c8d0de51137fcfbdfc3bdd3e075499dca4b5a61d81c1c950a6",
+ "request": {
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "prompt_hash": "2b2d070a029b0d78787c4bc5dd58754b092db3b0c69f571caff4d4aa6ec34e05",
+  "schema_hash": "b75f3fbc61e2b371e0dbead9b65555c0242d784144851e4947d01c60ae83ab8a",
+  "input_hash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "params": {
+   "max_output_tokens": 8000,
+   "temperature": null,
+   "seed": null
+  }
+ },
+ "response": {
+  "text": "{\"pages\":[{\"page\":1,\"doc_type\":\"packing_list\",\"certainty\":\"high\",\"heading\":true,\"page_number\":null,\"page_total\":null,\"references\":[\"INV-2566\"],\"issuer\":null,\"continued\":false}]}",
+  "usage": {
+   "input_tokens": 2855,
+   "output_tokens": 78
+  },
+  "finish_reason": "end_turn"
+ },
+ "recorded_at": "2026-10-28T11:59:15.517601Z"
+}

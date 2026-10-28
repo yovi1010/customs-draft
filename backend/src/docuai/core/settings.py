@@ -45,7 +45,9 @@ class Settings(BaseSettings):
     # LLM roles are "provider:model" (docs/decisions/bakeoff-m1.md).
     # The page reader for pages without a usable text layer (docs/decisions/ocr-comparison-m1.md).
     ocr_model: str = "anthropic:claude-haiku-5-5"
-    segment_model: str = "mistral:mistral-medium-latest"
+    # As accurate as Mistral Medium on document types, the most stable splits
+    # (docs/decisions/segmentation-2026-10.md).
+    segment_model: str = "anthropic:claude-sonnet-5-5"
     extract_model: str = "mistral:mistral-large-latest"
     # Service invoices (extract_services.v1). Provisional: the only model with credits when
     # it was built (docs/decisions/service-invoices.md); compare on the corpus later.
