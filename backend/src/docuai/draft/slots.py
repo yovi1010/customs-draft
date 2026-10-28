@@ -15,7 +15,7 @@ from docuai.core.countries import country_of_place, place_without_country
 from docuai.core.currencies import currency_code
 from docuai.core.incoterms import incoterm_code
 from docuai.core.numbers import DecimalSeparator, ExactCustomsNumber, number_and_word
-from docuai.core.units import UnitFamily, canonical_unit, unit_family
+from docuai.core.units import UnitFamily, canonical_unit, is_measure, unit_family
 from docuai.draft.documents import DocumentInfo
 from docuai.draft.field_keys import (
     FieldSpec,
@@ -112,14 +112,11 @@ def _number(kind: ValueKind, text: str, separator: DecimalSeparator | None) -> D
     return value
 
 
-# Words that name what was weighed or measured, not what was counted: "935 KGS" is no count.
-_NOT_COUNTED = frozenset({UnitFamily.MASS, UnitFamily.VOLUME})
-
-
 def _count_number(text: str) -> str:
-    """A count printed with what it counts ("935 PACKAGES", "40 big bags") is its number."""
+    """A count printed with what it counts ("935 PACKAGES", "40 big bags") is its number;
+    one printed with what was weighed or measured ("935 KGS") is no count."""
     split = number_and_word(text)
-    if split is None or unit_family(split[1]) in _NOT_COUNTED:
+    if split is None or is_measure(split[1]):
         return text
     return split[0]
 

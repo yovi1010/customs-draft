@@ -134,6 +134,7 @@ def test_a_count_printed_with_a_word_keeps_its_number() -> None:
     assert normalize_value(ValueKind.COUNT, "40 big bags", None) == Decimal(40)
     # A word that is a mass or volume unit is not a count; two numbers are not one count.
     assert normalize_value(ValueKind.COUNT, "935 KGS", None) is None
+    assert normalize_value(ValueKind.COUNT, "935 MTS", None) is None  # tonnes or metres
     assert normalize_value(ValueKind.COUNT, "935 BAGS ON 33 PALLETS", None) is None
     assert normalize_value(ValueKind.COUNT, "PACKAGES", None) is None
     assert normalize_value(ValueKind.AMOUNT, "935 BAGS", None) is None  # only counts
