@@ -136,6 +136,33 @@ Command: `uv run poe cmr-eval --gold … --llama … --live` (the page reader is
   the development corpus (tr-soap-noodles-sea: the invoice number read once as ASL20079 and
   once as AKK2020000000174), not a forbidden finding.
 
+### LlamaParse as the page reader, 2026-10-28
+
+Is LlamaParse (LlamaCloud's page reader) a cheaper or better alternative to Haiku? Same 76
+reviewed CMRs. Mistral was paused, so every variant here extracts with Haiku 5.5 and segments
+with Sonnet 5.5; only the page reader changes. Haiku extracts worse than Mistral Large (the
+Haiku page reader scores 75.4 % here against 82.6 % with Mistral Large), so compare the rows
+with each other, not with the tables above. The LlamaParse reader and the `--segment` /
+`--extract` options were a one-off test and were not kept; the recordings stay in
+`data/cmr_eval/recordings/lp-*` (git-ignored).
+
+| Page reader | All | Sender | Consignee | Gross mass | Packages | Wrong and not flagged | Price per page |
+|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | 75.4 % | **88.0 %** | 79.2 % | **64.9 %** | 69.4 % | 63 | about $0.002 |
+| LlamaParse `cost_effective` (3 credits) | **76.5 %** | 85.3 % | **84.7 %** | **64.9 %** | **70.8 %** | **59** | $0.00375 |
+| LlamaParse `agentic` (10 credits) | 73.4 % | 85.3 % | **84.7 %** | 58.1 % | 65.3 % | 66 | $0.0125 |
+
+- **No gain worth a second provider.** `cost_effective` is level with Haiku (3 more of 293
+  values right, within noise) at about twice the price; `agentic` is worse and six times the
+  price. Haiku stays the page reader.
+- LlamaParse writes each CMR box as a table row, label then contents, which helps consignee
+  names. Its boxes for table cells are often in the wrong place, so citations and the second
+  look's zoomed views would point at the wrong area.
+- Prices: LlamaCloud $1.25 per 1 000 credits; Haiku 5.5 $0.10 / $0.50 per million input /
+  output tokens (about 4.6k input and 3.5k output tokens per page).
+- **Usage:** LlamaCloud 1 300 credits (100 pages per tier), about $1.60. Anthropic: Sonnet
+  segmenting and Haiku extraction for three runs.
+
 ## First holdout run
 
 Command: `uv run poe corpus --holdout --live`. These are 3 packets never used for tuning. Run on `main` plus the fix that stops invalid answers from being cached.
