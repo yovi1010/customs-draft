@@ -54,8 +54,12 @@ class Scripted:
 
     async def complete(self, request: LlmRequest) -> LlmCompletion:
         if request.schema_name == "SegmentationAnswer":
-            invoice = {"first_page": 1, "last_page": 1, "doc_type": "commercial_invoice"}
-            answer: object = {"documents": [invoice | {"certainty": "high"}]}
+            invoice = {
+                "page": 1, "doc_type": "commercial_invoice", "certainty": "high", "heading": True,
+                "page_number": None, "page_total": None, "references": [], "issuer": None,
+                "continued": False,
+            }  # fmt: skip
+            answer: object = {"pages": [invoice]}
         else:
             header = dict.fromkeys(
                 ["invoice_number", "invoice_date", "incoterm", "incoterm_place", "gross_mass",

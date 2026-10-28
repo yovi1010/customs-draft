@@ -107,13 +107,13 @@ class DocumentRun(BaseModel):
 
 
 class FilePages(BaseModel):
-    """A file's pages with their layout lines, and its segmentation call (trace, §10.2)."""
+    """A file's pages with their layout lines, and its segmentation calls (trace, §10.2)."""
 
     model_config = ConfigDict(frozen=True)
 
     filename: str
     pages: tuple[Page, ...]
-    segment_call_id: str | None = None
+    segment_call_ids: tuple[str, ...] = ()
 
 
 class PacketRun(BaseModel):
@@ -290,7 +290,7 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
 
     documents: list[DocumentRun] = []
     observations: list[Observation] = []
-    traces = [segmentation.trace] if segmentation.trace else []
+    traces = list(segmentation.traces)
     problems = [f"{name}: {p}" for p in segmentation.problems]
     missing = 0
     for segment in segmentation.segments:
@@ -309,6 +309,6 @@ async def _run_file(name: str, data: bytes, deps: PipelineDeps) -> _FileRun:
         pages=FilePages(
             filename=name,
             pages=ingested.pages,
-            segment_call_id=segmentation.trace.call_id if segmentation.trace else None,
+            segment_call_ids=tuple(t.call_id for t in segmentation.traces),
         ),
     )

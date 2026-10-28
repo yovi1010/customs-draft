@@ -65,6 +65,8 @@ corpus/packets/<packet-id>/
 | Metric | Meaning |
 |---|---|
 | field accuracy | % of expected header + line fields that match exactly after normalisation |
+| document type accuracy | % of expected documents (file + page range) found with the expected type |
+| boundaries | where documents start inside a file (page 1 not counted): found / extra / missed, and files whose page ranges are all as expected |
 | finding recall | % of `must` findings raised |
 | finding precision | 1 − (raised `must_not` findings / raised findings) |
 | HS@10 / HS@6 | % of lines whose top suggestion matches at 10 / 6 digits |
